@@ -8,6 +8,7 @@ prices and portal configuration carry their own names (lookup_key, PORTAL_TAG)."
 import json
 import logging
 from datetime import datetime, timezone as dt_timezone
+from decimal import Decimal
 
 import stripe
 from django.conf import settings
@@ -31,6 +32,11 @@ def metadata(obj):
 
 def enabled():
     return bool(settings.GROWTH_PAYMENTS and settings.STRIPE_SECRET_KEY and settings.STRIPE_WEBHOOK_SECRET)
+
+
+def connected():
+    """Running packages can be managed and canceled, also while GROWTH_PAYMENTS is off (no new orders)."""
+    return bool(settings.STRIPE_SECRET_KEY)
 
 
 def _client():
@@ -196,6 +202,19 @@ def period_end(sub):
         items = (sub.get("items") or {}).get("data") or []
         ts = items[0].get("current_period_end") if items else None
     return datetime.fromtimestamp(ts, tz=dt_timezone.utc) if ts else None
+
+
+def canceled_on(sub):
+    """When the customer canceled, by Stripe's clock (canceled_at of a subscription dict), or None. The news can
+    reach us days later, and the bank gets this date in a dispute."""
+    ts = sub.get("canceled_at")
+    return datetime.fromtimestamp(ts, tz=dt_timezone.utc) if ts else None
+
+
+def monthly_amount(sub):
+    """The price of a subscription dict in dollars, or None (no price in it, or another currency)."""
+    price = (((sub.get("items") or {}).get("data") or [{}])[0]).get("price") or {}
+    return Decimal(price["unit_amount"]) / 100 if price.get("unit_amount") and price.get("currency") == "usd" else None
 
 
 def invoice_subscription(invoice):

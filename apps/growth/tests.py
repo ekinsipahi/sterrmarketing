@@ -70,7 +70,7 @@ class Paying(TestCase):
                                                 note=note, handle_label=handle_label, known_handle=sub.handle))
             return SimpleNamespace(id=SESSION_ID, url="https://checkout.stripe.test/pay")
 
-        for name, value in (("enabled", lambda: True), ("create_checkout", create_checkout),
+        for name, value in (("enabled", lambda: True), ("connected", lambda: True), ("create_checkout", create_checkout),
                             ("retrieve_subscription", lambda sid: stripe_sub())):
             patcher = mock.patch.object(billing, name, value)
             patcher.start()
@@ -621,6 +621,9 @@ class LastDay(TestCase):
         self.assertFalse(self.sub.cancel_at_period_end)
         self.event(cancel_at=end + 40 * 86400)        # ends later: this month still renews
         self.assertFalse(self.sub.cancel_at_period_end)
+        days_ago = timezone.now().replace(microsecond=0) - timedelta(days=3)
+        self.event(cancel_at=end, canceled_at=int(days_ago.timestamp()))          # we hear of it late: the date is Stripe's
+        self.assertEqual(self.sub.cancel_requested_at, days_ago)
 
     def test_an_old_event_that_arrives_late_does_not_take_a_cancel_back(self):
         self.renews_in(hours=20)
@@ -701,7 +704,19 @@ class LastDay(TestCase):
             self.assertEqual(last_day.run(), 0)
         self.sub.refresh_from_db()
         self.assertIsNone(self.sub.last_day_for)
+        self.assertEqual(self.sub.mail_error, "Son gün e-postası: mail server down")      # the team sees it in the admin
         self.assertEqual(last_day.run(), 1)
+        self.sub.refresh_from_db()
+        self.assertEqual(self.sub.mail_error, "")
+
+    def test_the_email_names_the_price_stripe_will_take(self):
+        ends = {"current_period_end": int(self.renews_in(hours=20).timestamp())}
+        self.event(items={"data": [{**ends, "price": {"unit_amount": 14999, "currency": "usd"}}]})     # changed there by hand
+        self.assertEqual(str(self.sub.amount), "149.99")
+        self.event(items={"data": [{**ends, "price": {"unit_amount": 500000, "currency": "try"}}]})    # we only sell in dollars
+        self.assertEqual(str(self.sub.amount), "149.99")
+        self.assertEqual(last_day.run(), 1)
+        self.assertIn("$149.99", mail.outbox[-1].body)
 
     def test_the_networks_visit_starts_the_check(self):
         url = reverse("growth:api_subscriptions")

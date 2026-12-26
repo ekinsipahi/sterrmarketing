@@ -9,7 +9,7 @@
 - The webhook endpoint: created, or its events updated. A new endpoint's signing
   secret is written to .env (STRIPE_WEBHOOK_SECRET), never printed.
 
-    python manage.py setup_stripe
+    python manage.py setup_stripe --site-url https://sterrmarketing.com
 """
 import re
 from pathlib import Path
@@ -35,6 +35,10 @@ WEBHOOK_EVENTS = [
     "charge.dispute.created",
     "charge.dispute.closed",
 ]
+
+
+SECRET_NOTE = ("The signing secret is always in Stripe: dashboard.stripe.com/webhooks, open this address, Click to reveal. "
+               "Put it into STRIPE_WEBHOOK_SECRET under the service's Environment on Render.")
 
 
 class Command(BaseCommand):
@@ -91,13 +95,13 @@ class Command(BaseCommand):
         if endpoints:
             client.v1.webhook_endpoints.update(endpoints[0].id, params={"enabled_events": WEBHOOK_EVENTS,
                                                                         "description": "Sterr Marketing packages"})
-            self.stdout.write(f"Webhook {endpoints[0].id}: events updated ({', '.join(WEBHOOK_EVENTS)})")
+            self.stdout.write(f"Webhook {endpoints[0].id}: events updated ({', '.join(WEBHOOK_EVENTS)}). {SECRET_NOTE}")
             return
         endpoint = client.v1.webhook_endpoints.create(params={"url": url, "enabled_events": WEBHOOK_EVENTS,
                                                               "description": "Sterr Marketing packages"})
         self._write_env(opts["env_file"], "STRIPE_WEBHOOK_SECRET", endpoint.secret)
-        self.stdout.write(f"Created webhook {endpoint.id} → {url}; its secret is in {opts['env_file']} "
-                          "(copy STRIPE_WEBHOOK_SECRET to Render → Environment)")
+        self.stdout.write(f"Created webhook {endpoint.id} → {url}; its secret is in {opts['env_file']}. "
+                          f"{SECRET_NOTE}")
 
     def _price(self, client, key, cents, name, description, meta):
         """One monthly price and its product, unless today's amount already stands under this lookup key."""

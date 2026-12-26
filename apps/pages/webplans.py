@@ -115,3 +115,32 @@ def on_paid(session):
         source_page=(meta.get("source_page") or "")[:300], message="Stripe Checkout ile ödendi.")
     notify(lead)
     return lead
+
+
+CHANGES = {"failed": "ÖDEME ALINAMADI", "canceling": "iptal edildi, dönem sonunda biter",
+           "resumed": "iptal geri alındı", "ended": "BİTTİ"}
+
+
+def on_change(subscription_id, what=""):
+    """The card of a paid plan failed (what="failed"), or its subscription changed at Stripe: a cancel, a cancel
+    taken back and the end are told to the team once, and the lead keeps a dated line. A subscription that is not
+    a website plan of ours is skipped."""
+    from django.utils import timezone
+
+    from .models import Lead
+
+    lead = Lead.objects.filter(paid=True, stripe_subscription_id=subscription_id or "-").first()
+    if lead is None:
+        return
+    if not what:
+        now = billing.retrieve_subscription(subscription_id)
+        what = "ended" if now.get("status") == "canceled" else "canceling" if billing.canceling(now) else "resumed"
+    last = lead.note.rsplit("\n", 1)[-1]
+    if (what != "failed" and last.endswith(CHANGES[what])) or (what == "resumed" and not last.endswith(CHANGES["canceling"])):
+        return
+    lead.note = f"{lead.note}\n{timezone.localtime():%d.%m.%Y} plan {CHANGES[what]}".strip()
+    lead.save(update_fields=["note"])
+    _send(f"[{settings.TEAM_MAIL_SITE}] Web sitesi planı {CHANGES[what]}: {lead.business or lead.name}",
+          f"Plan: {lead.plan or '-'} {lead.amount}\nAd: {lead.name}\nTelefon: {lead.phone or '-'}\nE-posta: {lead.email or '-'}\n\n"
+          f"Admin: {settings.SITE_URL}/admin/pages/lead/{lead.pk}/change/\n",
+          list(dict.fromkeys([*settings.LEAD_NOTIFY_EMAILS, *settings.GROWTH_NOTIFY_EMAILS])))

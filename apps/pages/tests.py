@@ -12,6 +12,7 @@ from django.core import mail
 from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.html import escape
 
 from apps.core.company import COMPANY
@@ -447,6 +448,32 @@ class WebsitePlans(TestCase):
         lead.refresh_from_db()
         self.assertTrue(lead.notified)
         self.assertEqual(mail.outbox[-1].reply_to, ["ada@example.com"])
+
+    def test_the_team_hears_when_a_card_fails_and_when_a_plan_is_cancelled_or_ends(self):
+        from apps.growth import views as growth
+        lead = Lead.objects.create(name="Ada", email="ada@example.com", plan="spark", lang="en", paid=True, amount="$749 / ay",
+                                   stripe_subscription_id="sub_web_1")
+        end = int(timezone.now().timestamp()) + 86400
+        at_stripe = {"id": "sub_web_1", "status": "active", "current_period_end": end}
+
+        def event(**changes):
+            at_stripe.update(changes)
+            growth._on_subscription(dict(at_stripe))
+
+        with override_settings(LEAD_NOTIFY_EMAILS=["owner@example.com"], GROWTH_NOTIFY_EMAILS=[]), \
+                mock.patch.object(billing, "retrieve_subscription", lambda sub_id: dict(at_stripe)):
+            event()                                          # nothing changed that the team must hear
+            self.assertFalse(mail.outbox)
+            growth._on_invoice_failed({"subscription": "sub_web_1"})
+            event(cancel_at=end)                             # in Stripe's portal
+            event()                                          # the same news a second time
+            event(cancel_at=None)
+            event(status="canceled")
+            growth._on_subscription({"id": "sub_of_another_site", "status": "canceled"})
+        self.assertEqual([m.subject.split("Web sitesi planı ")[1] for m in mail.outbox],
+                         ["ÖDEME ALINAMADI: Ada", "iptal edildi, dönem sonunda biter: Ada", "iptal geri alındı: Ada", "BİTTİ: Ada"])
+        lead.refresh_from_db()
+        self.assertEqual(len(lead.note.splitlines()), 4)
 
     def test_a_paid_plan_is_recorded_once(self):
         session = {"id": "cs_web_1", "payment_status": "paid", "subscription": "sub_web_1", "customer": "cus_web_1",

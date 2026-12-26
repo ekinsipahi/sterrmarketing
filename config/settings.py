@@ -132,7 +132,7 @@ GROWTH_NOTIFY_EMAILS = env.list("GROWTH_NOTIFY_EMAILS", default=["ekinsipahi8@gm
 # configuration and its webhook endpoint.
 STRIPE_SECRET_KEY = "" if TESTING else env("STRIPE_SECRET_KEY", default="")
 STRIPE_WEBHOOK_SECRET = "" if TESTING else env("STRIPE_WEBHOOK_SECRET", default="")
-# Off: an order is a request (team email, acknowledgement to the buyer). On: the order goes to Stripe Checkout.
+# Off: the package buttons lead to the contact page. On: the order goes to Stripe Checkout.
 GROWTH_PAYMENTS = env.bool("GROWTH_PAYMENTS", default=False)
 LOGIN_URL = "growth:login"
 # Sign in with Google (Google Cloud → OAuth client, Web application). Authorized redirect URI:

@@ -150,6 +150,7 @@ def _dashboard(owner, code, readonly=False):
     ui = ui_for(code)
     subs = []
     actions = billing.enabled() and not readonly
+    manages = billing.connected() and not readonly
     with translation.override(code):
         def day(value):
             return formats.date_format(value, "DATE_FORMAT")
@@ -190,9 +191,9 @@ def _dashboard(owner, code, readonly=False):
                 # Paid, but the username typed at Stripe could not be read: the dashboard asks for it.
                 "needs_handle": not s.handle and s.started_at is not None and s.status != "canceled",
                 "can_pay": actions and s.status == "pending",
-                "can_manage": actions and bool(s.stripe_customer_id),
-                "can_cancel": actions and _cancelable(s) and not s.cancel_at_period_end,
-                "can_resume": actions and _cancelable(s) and s.cancel_at_period_end,
+                "can_manage": manages and bool(s.stripe_customer_id),
+                "can_cancel": manages and _cancelable(s) and not s.cancel_at_period_end,
+                "can_resume": manages and _cancelable(s) and s.cancel_at_period_end,
             })
     summary = []
     live = [item["s"] for item in subs if item["s"].started_at]
@@ -315,7 +316,7 @@ def pay(request, sub_id):
 
 
 def _cancelable(sub):
-    return bool(sub.stripe_subscription_id) and sub.status in ("active", "past_due") and billing.enabled()
+    return bool(sub.stripe_subscription_id) and sub.status in ("active", "past_due") and billing.connected()
 
 
 def cancel(request, sub_id):
@@ -385,7 +386,7 @@ def billing_portal(request):
         return redirect(f"{reverse('growth:login')}?lang={code}")
     customer = stripe_customer(request.user)
     back = f"{settings.SITE_URL}{reverse('growth:account')}?lang={code}"
-    if not customer or not billing.enabled():
+    if not customer or not billing.connected():
         return redirect(back)
     try:
         response = redirect(billing.portal_url(customer, back, code))

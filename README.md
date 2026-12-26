@@ -10,16 +10,15 @@ Django 5.2, server-rendered, English and Turkish. No build step: one CSS file, o
 | `apps/pages/content/en.py`, `tr.py` | Every page's words. One dictionary per page; prices and ranges are filled in from the code that charges them. |
 | `apps/pages/site.py` | The addresses of the pages in each language. |
 | `apps/pages/validate.py` | The house rules for the copy (see below). |
-| `apps/growth/` | Packages, the order form, Stripe, accounts, the customer dashboard, the API the delivery network reads. |
-| `apps/growth/ui/` | The words of the order form, the dashboard and the emails. |
+| `apps/growth/` | Packages, Stripe, accounts, the customer dashboard, the API the delivery network reads. |
+| `apps/growth/ui/` | The words of the payment page, the dashboard and the emails. |
 | `apps/pages/webplans.py` | The three website plans and their Stripe checkout. |
 | `templates/`, `static/css/site.css`, `static/js/site.js` | The design. |
 
 ## The order, and why it is this short
 
-1. On any page: pick a package, type the Instagram username, **Continue**.
-2. The order page: check it, tick the terms box, **Continue to secure payment**.
-3. Stripe Checkout asks for email, phone and card, once.
+1. On any page: press the button of a package. The sentence under it says that this accepts the terms.
+2. Stripe Checkout asks for the Instagram or TikTok username, the email, the phone and the card, once.
 
 There is no sign-up step. After the payment the account is made from the email typed at Stripe
 (`apps/growth/views.py: claim`), the buyer lands on the success page already signed in, and the welcome
@@ -35,7 +34,7 @@ cp .env.example .env
 .venv/bin/python manage.py runserver 8765
 ```
 
-Without Stripe keys, orders are taken as requests by email (`GROWTH_PAYMENTS=False`).
+Without Stripe keys, or with `GROWTH_PAYMENTS=False`, the package buttons lead to the contact page.
 
 ```
 .venv/bin/python manage.py test          # the order flow, accounts, every page in both languages
@@ -61,7 +60,9 @@ Keep it to pages a person would write by hand: this site is deliberately small.
 In this order; each step says what it needs from the one before.
 
 1. **A database of its own.** The table names are the same as the other Sterr site's; the two must not share one.
-   Copy the *session pooler* address of the new database: it is `DATABASE_URL`. Left empty, the site refuses to
+   Give it a password of letters and digits only: a `/` or a `?` in it breaks the address, and the build stops with
+   "Port could not be cast to integer value". Copy the *session pooler* address of the new database (Connect → Session
+   pooler, port 5432), put the password in, no quotes: it is `DATABASE_URL`. Left empty, the site refuses to
    start on Render (a file on the server would be lost at the next deploy).
 2. **Render → New → Blueprint → this repository** (`render.yaml`). Fill in what it asks for. Empty at first:
    `GROWTH_PAYMENTS` (off: the package buttons lead to the contact page), `STRIPE_WEBHOOK_SECRET` (step 5 makes it).
@@ -69,7 +70,8 @@ In this order; each step says what it needs from the one before.
 3. **The address.** `sterrmarketing.com` and `www`: two CNAME records to the service's `onrender.com` address.
    In Cloudflare "DNS only" until Render shows the certificate, no AAAA record.
 4. **Email.** Verify `sterrmarketing.com` in Resend so `noreply@sterrmarketing.com` can send; create the mailbox
-   `hello@sterrmarketing.com`.
+   `hello@sterrmarketing.com`. Do this before step 5: until Resend says "Verified" it refuses every email, and the emails
+   of an order or a message are not sent a second time.
 5. **Stripe**, in the service's Shell: `python manage.py setup_stripe --site-url https://sterrmarketing.com` makes the
    products and prices of the packages and the website plans, the customer portal and the webhook
    (`/growth/stripe/webhook/`). Run it again whenever you like: it makes nothing twice. The secret it writes stays on

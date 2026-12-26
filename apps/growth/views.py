@@ -277,6 +277,7 @@ def sync(stripe_sub, sub_id=None, source="stripe"):
         sub.stripe_subscription_id = stripe_sub["id"]
         sub.stripe_customer_id = stripe_sub.get("customer") or sub.stripe_customer_id
         sub.current_period_end = billing.period_end(stripe_sub) or sub.current_period_end
+        sub.amount = billing.monthly_amount(stripe_sub) or sub.amount
         sub.cancel_at_period_end = billing.canceling(stripe_sub)
         if status:
             if status == "active" and sub.started_at is None:
@@ -286,7 +287,7 @@ def sync(stripe_sub, sub_id=None, source="stripe"):
             sub.status = status
         if sub.status != "canceled" and sub.cancel_at_period_end != was_canceling:
             change = "cancel_requested" if sub.cancel_at_period_end else "resumed"
-            sub.cancel_requested_at = timezone.now() if sub.cancel_at_period_end else None
+            sub.cancel_requested_at = (billing.canceled_on(stripe_sub) or timezone.now()) if sub.cancel_at_period_end else None
             sub.cancel_source = source if sub.cancel_at_period_end else ""
         if was_status == "active" and sub.status == "past_due":
             payment = "payment_failed"
@@ -460,6 +461,9 @@ def _on_invoice_failed(obj):
     stripe_id = billing.invoice_subscription(obj)
     if stripe_id and AgencySubscription.objects.filter(stripe_subscription_id=stripe_id).exists():
         sync(billing.retrieve_subscription(stripe_id))  # Stripe has it as past_due now
+    else:
+        from apps.pages import webplans
+        webplans.on_change(stripe_id, "failed")
 
 
 def _on_invoice_upcoming(obj):
@@ -475,7 +479,10 @@ def _on_subscription(obj):
     not read from the event: an old event must not take a cancel back."""
     before = AgencySubscription.objects.filter(stripe_subscription_id=obj.get("id") or "-").values_list("status", flat=True).first()
     if before is None:
-        return   # another site's subscription on the same Stripe account
+        # A website plan of ours, or another site's subscription on the same Stripe account (then nothing happens).
+        from apps.pages import webplans
+        webplans.on_change(obj.get("id"))
+        return
     sub = sync(billing.retrieve_subscription(obj["id"]))
     if sub is not None and before != "canceled" and sub.status == "canceled":
         notify_team(sub, "canceled")
