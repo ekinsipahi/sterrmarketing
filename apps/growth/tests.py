@@ -717,6 +717,17 @@ class LastDay(TestCase):
         self.assertEqual(str(self.sub.amount), "149.99")
         self.assertEqual(last_day.run(), 1)
         self.assertIn("$149.99", mail.outbox[-1].body)
+        AgencySubscription.objects.filter(pk=self.sub.pk).update(amount="79.99", last_day_for=None)      # the news never reached us
+        self.at_stripe["items"] = {"data": [{**ends, "price": {"unit_amount": 14999, "currency": "usd"}}]}
+        self.assertEqual((last_day.run(), last_day.run()), (0, 1))                                        # taken over, then sent
+        self.assertIn("$149.99", mail.outbox[-1].body)
+
+    def test_a_cancel_we_hear_of_only_after_the_end_is_on_record(self):
+        end = int(self.renews_in(hours=20).timestamp())
+        days_ago = timezone.now().replace(microsecond=0) - timedelta(days=9)
+        self.event(status="canceled", cancel_at=end, canceled_at=int(days_ago.timestamp()))
+        self.assertEqual((self.sub.status, self.sub.cancel_requested_at, self.sub.cancel_source), ("canceled", days_ago, "stripe"))
+        self.assertNotIn("never canceled", str(evidence.build(self.sub)))
 
     def test_the_networks_visit_starts_the_check(self):
         url = reverse("growth:api_subscriptions")

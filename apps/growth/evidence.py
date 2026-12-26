@@ -104,7 +104,7 @@ def build(sub):
 
     product = (
         f"Sterr Marketing {sub.get_plan_display()}: a monthly growth-agency subscription (${sub.amount:.2f} a month) for the "
-        f"customer's {sub.platform_name} account @{sub.handle} ({profile}), "
+        f"customer's {sub.platform_name} account @{sub.handle} ({profile}). "
         f"During every 30-day period we promote the customer's public {w['profile']} to real people through our partner "
         f"network and ask them to {joins}; each person decides whether to do so (typically {low:,}-{high:,} new {w['audience']} a month, "
         f"described on the site as a typical range, not a fixed count). It is a digital service delivered every day "
@@ -129,8 +129,8 @@ def build(sub):
     if sub.reminded_for:
         rebuttal += f" The renewal reminder, saying how to cancel, was emailed to {sub.email} before the renewal of {_utc(sub.reminded_for)}."
     if sub.last_day_for:
-        rebuttal += (f" A second email, on the last day before the renewal of {_utc(sub.last_day_for)}, gave the amount and "
-                     f"the link to sign in and cancel.")
+        rebuttal += (f" On the last day before the renewal of {_utc(sub.last_day_for)} an email to {sub.email} gave the amount and "
+                     "the link to sign in and cancel.")
     disclosure += " " + policy
     rebuttal += " " + policy + " " + carryover
     summary = [
