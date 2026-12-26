@@ -3,6 +3,7 @@ import sys
 from pathlib import Path
 
 import environ
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -71,6 +72,9 @@ WSGI_APPLICATION = "config.wsgi.application"
 
 # Postgres from DATABASE_URL (Supabase "Session pooler": Render has no IPv6), otherwise SQLite.
 # Tests always run on SQLite so they never create databases on the server.
+if env("RENDER", default="") and not TESTING and not env("DATABASE_URL", default=""):
+    raise ImproperlyConfigured("DATABASE_URL is empty. A SQLite file on Render is lost with every deploy: paste the Supabase "
+                               "session pooler address under Environment.")
 if TESTING or not env("DATABASE_URL", default=""):
     DATABASES = {"default": env.db_url_config(f"sqlite:///{BASE_DIR / 'db.sqlite3'}")}
 else:

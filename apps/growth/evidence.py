@@ -58,7 +58,7 @@ def activity_log(sub):
 
 
 CARRYOVER_POLICY = (
-    "Current merchant commitment (terms section 2a.1, effective 2026-11-13): monthly growth can fall below "
+    "Current merchant commitment (terms section 1.1, effective 2026-12-26): monthly growth can fall below "
     "the applicable target (for example 1,000 {audience}). Verified shortfalls for paid periods are recorded "
     "and completed in addition to later months' normal growth, at no extra charge. Canceling the subscription, "
     "stopping Stripe automatic payments or removing the payment method does not erase this obligation; no new "
@@ -159,8 +159,8 @@ def build(sub):
         "cancellation_policy_disclosure": disclosure,
         "cancellation_rebuttal": rebuttal,
         "refund_policy_disclosure": ("Paid months are not refunded: the service starts with the payment and is delivered "
-                                     "across the month. Shown on the order form, in Stripe Checkout, in the welcome email "
-                                     f"and in the terms (section 2a): {terms_url}"),
+                                     "across the month. Said under the package button, in Stripe Checkout, in the welcome email "
+                                     f"and in the terms (section 1): {terms_url}"),
         "refund_refusal_explanation": (
             "Delivery records and the reviewed balance are supplied for assessment. We do not assert full "
             "delivery solely because a subscription existed or a shortfall is scheduled for completion. "

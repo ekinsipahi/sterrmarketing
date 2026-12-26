@@ -1,8 +1,9 @@
-"""Stripe setup for the monthly influencer packages. Safe to run again.
+"""Stripe setup for the monthly packages and the website plans. Safe to run again.
 
-- One product + one monthly USD price per platform and package (Instagram and TikTok: 6 in all), found again
-  by lookup key `sterrmarketing_<platform>_<package>_monthly_usd`. A changed amount in plan.py gets
-  a new price; the lookup key moves to it (transfer_lookup_key).
+- One product + one monthly USD price per platform and package (Instagram and TikTok: 6) and per website plan (3),
+  found again by lookup key (`sterrmarketing_<platform>_<package>_monthly_usd`, `sterrmarketing_website_<plan>_monthly_usd`).
+  A changed amount gets a new price; the lookup key moves to it (transfer_lookup_key). Every product carries the
+  name for the card statement: the Stripe account is shared with other sites.
 - The customer portal configuration (card, invoices, cancel at period end), tagged
   metadata.app = sterrmarketing so billing.portal_url finds it.
 - The webhook endpoint: created, or its events updated. A new endpoint's signing
@@ -19,8 +20,9 @@ from django.core.management.base import BaseCommand, CommandError
 import stripe
 
 from apps.growth import plan
-from apps.growth.billing import PORTAL_TAG, lookup_key, metadata
+from apps.growth.billing import PORTAL_TAG, STATEMENT, lookup_key, metadata
 from apps.growth.constants import PLATFORM_NAMES, PLATFORMS, words
+from apps.pages import webplans
 
 WEBHOOK_EVENTS = [
     "checkout.session.completed",
@@ -36,7 +38,7 @@ WEBHOOK_EVENTS = [
 
 
 class Command(BaseCommand):
-    help = "Create the influencer package products/prices, the customer portal and the webhook in Stripe."
+    help = "Create the products and prices of the packages and website plans, the customer portal and the webhook in Stripe."
 
     def add_arguments(self, parser):
         parser.add_argument("--site-url", default=settings.SITE_URL, help="Public origin for the webhook URL.")
@@ -50,31 +52,23 @@ class Command(BaseCommand):
 
         for platform in PLATFORMS:
             for package in plan.PLANS:
-                key = lookup_key(platform, package["key"])
-                existing = client.v1.prices.list(params={"lookup_keys": [key], "active": True, "limit": 1}).data
-                if existing and existing[0].unit_amount == plan.cents(package) and existing[0].recurring:
-                    self.stdout.write(f"Price exists: {key} ({existing[0].id})")
-                    continue
                 low, high = package["followers"]
                 w = words(platform)
-                product = client.v1.products.create(params={
-                    "name": f"{plan.NAMES[package['key']]} · {PLATFORM_NAMES[platform]}",
-                    "description": (f"Monthly influencer package, spread over 30 days: real people who {w['follow']}, like, watch "
-                                    f"and comment (typically {low:,}-{high:,} new {w['audience']} a month). No bots, no password."),
-                    "metadata": {"platform": platform, "plan": package["key"]},
-                })
-                price = client.v1.prices.create(params={
-                    "product": product.id, "currency": "usd", "unit_amount": plan.cents(package),
-                    "recurring": {"interval": "month"}, "lookup_key": key, "transfer_lookup_key": True,
-                    "metadata": {"platform": platform, "plan": package["key"]},
-                })
-                self.stdout.write(f"Created {key}: ${package['price']} / month ({price.id})")
+                self._price(client, lookup_key(platform, package["key"]), plan.cents(package),
+                            f"{plan.NAMES[package['key']]} · {PLATFORM_NAMES[platform]}",
+                            f"Monthly influencer package, spread over 30 days: real people who {w['follow']}, like, watch "
+                            f"and comment (typically {low:,}-{high:,} new {w['audience']} a month). No bots, no password.",
+                            {"platform": platform, "plan": package["key"]})
+        for key in webplans.KEYS:
+            self._price(client, webplans.lookup_key(key), webplans.PRICES[key]["usd"] * 100, webplans.product_name(key),
+                        "A website built start to finish, the work that brings customers to it, and visibility on Google and in AI answers. Monthly.",
+                        {"app": webplans.APP, "plan": key})
 
         portal = {
             "business_profile": {"headline": "Sterr Marketing: manage your influencer package",
                                  "privacy_policy_url": f"{site}/privacy/", "terms_of_service_url": f"{site}/terms/"},
             "features": {
-                "customer_update": {"enabled": True, "allowed_updates": ["email", "address"]},
+                "customer_update": {"enabled": True, "allowed_updates": ["address"]},
                 "invoice_history": {"enabled": True},
                 "payment_method_update": {"enabled": True},
                 "subscription_cancel": {"enabled": True, "mode": "at_period_end",
@@ -104,6 +98,18 @@ class Command(BaseCommand):
         self._write_env(opts["env_file"], "STRIPE_WEBHOOK_SECRET", endpoint.secret)
         self.stdout.write(f"Created webhook {endpoint.id} → {url}; its secret is in {opts['env_file']} "
                           "(copy STRIPE_WEBHOOK_SECRET to Render → Environment)")
+
+    def _price(self, client, key, cents, name, description, meta):
+        """One monthly price and its product, unless today's amount already stands under this lookup key."""
+        existing = client.v1.prices.list(params={"lookup_keys": [key], "active": True, "limit": 1}).data
+        if existing and existing[0].unit_amount == cents and existing[0].recurring:
+            self.stdout.write(f"Price exists: {key} ({existing[0].id})")
+            return
+        product = client.v1.products.create(params={"name": name, "description": description, "statement_descriptor": STATEMENT, "metadata": meta})
+        price = client.v1.prices.create(params={
+            "product": product.id, "currency": "usd", "unit_amount": cents, "recurring": {"interval": "month"},
+            "lookup_key": key, "transfer_lookup_key": True, "metadata": meta})
+        self.stdout.write(f"Created {key}: ${cents / 100:,.2f} / month ({price.id})")
 
     def _write_env(self, path, name, value):
         env = Path(path)

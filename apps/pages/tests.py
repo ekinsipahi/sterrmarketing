@@ -421,6 +421,33 @@ class WebsitePlans(TestCase):
         from .content import CHROME
         self.assertContains(self.client.get(site.PATHS["websites"]["en"] + "?canceled=1"), escape(CHROME["en"]["web_canceled"]))
 
+    def test_a_plan_is_sold_under_this_sites_name(self):
+        for price in ("price_web_1", ""):                     # the price setup_stripe made; before it has run, an inline one
+            client = mock.Mock()
+            with mock.patch.object(billing, "_client", return_value=client), mock.patch.object(billing, "price_by_key", return_value=price) as by_key:
+                webplans.create_session("spark")
+            by_key.assert_called_once_with("sterrmarketing_website_spark_monthly_usd", 74900)
+            params = client.v1.checkout.sessions.create.call_args.kwargs["params"]
+            self.assertEqual(params["branding_settings"], {"display_name": "Sterr Marketing"})
+            line = params["line_items"][0]
+            self.assertEqual(line.get("price", ""), price)
+            if not price:
+                self.assertEqual(line["price_data"]["unit_amount"], 74900)
+
+    def test_notified_means_that_an_email_left(self):
+        lead = Lead.objects.create(name="Ada", email="ada@example.com", plan="spark", lang="en", paid=True, amount="$749 / ay")
+        for change in ({"EMAIL_BACKEND": "django.core.mail.backends.console.EmailBackend", "LEAD_NOTIFY_EMAILS": ["owner@example.com"]},
+                       {"LEAD_NOTIFY_EMAILS": [], "GROWTH_NOTIFY_EMAILS": []}):
+            with override_settings(**change), mock.patch("sys.stdout"):
+                self.assertFalse(webplans.notify(lead))
+            lead.refresh_from_db()
+            self.assertFalse(lead.notified, change)
+        with override_settings(LEAD_NOTIFY_EMAILS=["owner@example.com"]):
+            self.assertTrue(webplans.notify(lead))
+        lead.refresh_from_db()
+        self.assertTrue(lead.notified)
+        self.assertEqual(mail.outbox[-1].reply_to, ["ada@example.com"])
+
     def test_a_paid_plan_is_recorded_once(self):
         session = {"id": "cs_web_1", "payment_status": "paid", "subscription": "sub_web_1", "customer": "cus_web_1",
                    "metadata": {"app": webplans.APP, "plan": "spark"},

@@ -6,10 +6,10 @@ prices are in lira + KDV and need an invoice, so the button leads to the contact
 through the growth webhook (apps.growth.views._on_checkout), which hands every session whose metadata.app is
 APP to on_paid()."""
 from django.conf import settings
-from django.core.mail import EmailMessage
 from django.urls import reverse
 
 from apps.growth import billing
+from apps.growth.notifications import _send
 
 from . import site
 
@@ -43,17 +43,28 @@ def for_page(code):
              "ask_url": site.contact_url(code, k)} for k in KEYS]
 
 
+def product_name(key):
+    return f"Sterr Marketing · {key.capitalize()} · website + customer acquisition"
+
+
+def lookup_key(key):
+    return f"sterrmarketing_website_{key}_monthly_usd"
+
+
 def create_session(key, source="", back="", email="", customer=""):
     """A Stripe Checkout session for a monthly plan in US dollars; returns its URL. `back`: where a buyer who
     leaves without paying returns (a path of ours). `customer` / `email`: the signed-in buyer's Stripe customer,
     or their email, so a plan bought from the dashboard lands on the same account."""
     meta = {"app": APP, "plan": key, "currency": "usd", "lang": "en", "source_page": source[:300]}
     back = settings.SITE_URL + (back or site.PATHS["websites"]["en"])
+    price = billing.price_by_key(lookup_key(key), PRICES[key]["usd"] * 100)
     params = {
         "mode": "subscription",
-        "line_items": [{"quantity": 1, "price_data": {
+        # The price setup_stripe made (its product puts this site's name on the card statement), else an inline one.
+        "line_items": [{"quantity": 1, "price": price} if price else {"quantity": 1, "price_data": {
             "currency": "usd", "unit_amount": PRICES[key]["usd"] * 100, "recurring": {"interval": "month"},
-            "product_data": {"name": f"Sterr Marketing · {key.capitalize()} · website + customer acquisition"}}}],
+            "product_data": {"name": product_name(key)}}}],
+        "branding_settings": billing.BRANDING,
         "billing_address_collection": "auto",
         "custom_fields": [{"key": "business", "type": "text", "label": {"type": "custom", "custom": "Business name"}}],
         "success_url": f"{settings.SITE_URL}{reverse('pages:done')}?paid=1",
@@ -77,12 +88,7 @@ def notify(lead):
     body = (f"{title}\nSite: {settings.TEAM_MAIL_SITE} (Sterr Marketing sitesinden geldi)\n\nAd: {lead.name}\nİşletme: {lead.business or '-'}\nPlan: {lead.plan or '-'} {lead.amount}\n"
             f"Telefon: {lead.phone or '-'}\nE-posta: {lead.email or '-'}\nDil: {lead.lang}\n\n{lead.message}\n\n"
             f"Admin: {settings.SITE_URL}/admin/pages/lead/{lead.pk}/change/\n")
-    try:
-        EmailMessage(subject=f"[{settings.TEAM_MAIL_SITE}] {title}: {lead.business or lead.name}", body=body, from_email=settings.DEFAULT_FROM_EMAIL,
-                     to=to, reply_to=[lead.email] if lead.email else None).send(fail_silently=False)
-    except Exception:
-        import logging
-        logging.getLogger(__name__).exception("Lead email failed for #%s", lead.pk)
+    if not _send(f"[{settings.TEAM_MAIL_SITE}] {title}: {lead.business or lead.name}", body, to, reply_to=[lead.email] if lead.email else None):
         return False
     type(lead).objects.filter(pk=lead.pk).update(notified=True)
     return True

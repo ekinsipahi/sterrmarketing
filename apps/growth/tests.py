@@ -1,6 +1,12 @@
 """The purchase: a button, Stripe, then the account. Stripe is replaced by small fakes."""
+import os
 import re
+import runpy
+import sys
+import tempfile
 from datetime import timedelta
+from io import StringIO
+from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
@@ -8,6 +14,8 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.cache import cache
+from django.core.exceptions import ImproperlyConfigured
+from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import formats, timezone, translation
@@ -17,7 +25,7 @@ from apps.core.testing import Browser, pressed, stamp_from
 from apps.pages import site, webplans
 from apps.pages.models import Lead
 
-from . import billing, last_day, linksterr, notifications, views
+from . import billing, evidence, last_day, linksterr, notifications, views
 from .constants import TERMS_VERSION
 from .models import AgencySubscription
 from .ui import ui
@@ -515,9 +523,23 @@ class LastDay(TestCase):
         self.sub = AgencySubscription.objects.create(
             email="me@example.com", handle="brand", location="Worldwide", plan="starter", platform="instagram", amount="79.99",
             status="active", started_at=timezone.now() - timedelta(days=29), stripe_subscription_id="sub_1")
+        self.at_stripe = {}   # what Stripe has and we do not know yet
+        patcher = mock.patch.object(billing, "retrieve_subscription", side_effect=self.stripe_has)
+        self.retrieve = patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def stripe_has(self, sub_id):
+        sub = AgencySubscription.objects.get(stripe_subscription_id=sub_id)
+        return stripe_sub(**{"id": sub_id, "current_period_end": int(sub.current_period_end.timestamp()), **self.at_stripe})
+
+    def event(self, **at_stripe):
+        """Stripe has the subscription like this now and tells us."""
+        self.at_stripe = at_stripe
+        views._on_subscription(self.stripe_has("sub_1"))
+        self.sub.refresh_from_db()
 
     def renews_in(self, **delta):
-        end = timezone.now() + timedelta(**delta)
+        end = timezone.now().replace(microsecond=0) + timedelta(**delta)   # Stripe counts in seconds
         AgencySubscription.objects.filter(pk=self.sub.pk).update(current_period_end=end)
         self.sub.refresh_from_db()
         return end
@@ -529,23 +551,137 @@ class LastDay(TestCase):
             self.assertEqual((last_day.run(), last_day.run()), (1, 0))
         self.assertEqual([m.to for m in mail.outbox], [["me@example.com"]])
         sent = mail.outbox[0]
-        self.assertTrue(sent.subject.startswith("Your Starter Creator package renews tomorrow ("), sent.subject)
+        self.assertEqual(sent.subject, "Your Starter Creator package renews tomorrow")
         with translation.override("en"):
             day = formats.date_format(end, "F j, Y")
-        for words in ("$79.99", "@brand on Instagram", "If you'd like to cancel, sign in to your account here", "/account/", day,
-                      "Sterr Marketing"):
+        # The card is charged at an hour, and for half the world that is another day: the hour and UTC stand with the date.
+        for words in ("$79.99", "@brand on Instagram", "If you'd like to cancel, sign in to your account here", "/account/",
+                      f"renews tomorrow: on {day} at {end:%H:%M} UTC, less than 24 hours from now", "Sterr Marketing"):
             self.assertIn(words, sent.body)
         self.assertNotIn("{", sent.subject + sent.body)
         with mock.patch("django.utils.timezone.now", return_value=noon + timedelta(days=30)):   # the next month gets its own
             AgencySubscription.objects.filter(pk=self.sub.pk).update(current_period_end=end + timedelta(days=30))
             self.assertEqual(last_day.run(), 1)
 
-    def test_says_today_when_it_goes_out_late(self):
-        morning = timezone.now().replace(hour=6, minute=0, second=0, microsecond=0)
-        with mock.patch("django.utils.timezone.now", return_value=morning):
-            self.renews_in(hours=5)
-            last_day.run()
-        self.assertIn("renews today (", mail.outbox[0].subject)
+    def test_going_out_late_it_counts_the_hours(self):
+        for left, words in (({"hours": 23, "minutes": 50}, "tomorrow"), ({"hours": 5, "minutes": 10}, "in 5 hours"),
+                            ({"hours": 1, "minutes": 10}, "in an hour"), ({"minutes": 20}, "within the hour")):
+            mail.outbox.clear()
+            self.renews_in(**left)
+            self.assertEqual(last_day.run(), 1)
+            self.assertEqual(mail.outbox[0].subject, f"Your Starter Creator package renews {words}")
+
+    def test_no_reminder_on_top_of_it(self):
+        self.renews_in(hours=23)
+        call_command("send_renewal_reminders", stdout=StringIO())
+        self.assertEqual([m.subject for m in mail.outbox], ["Your Starter Creator package renews tomorrow"])
+
+    def test_the_reminder_the_terms_promise_needs_no_setting_in_stripe(self):
+        self.renews_in(days=3, hours=1)
+        self.assertEqual(last_day.remind_ahead(), 0)                              # not yet
+        self.renews_in(days=2, hours=23)
+        self.assertEqual((last_day.remind_ahead(), last_day.remind_ahead(), last_day.run()), (1, 0, 0))
+        views._on_invoice_upcoming({"parent": {"subscription_details": {"subscription": "sub_1"}}})   # Stripe's notice comes too
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertTrue(mail.outbox[0].subject.startswith("Your Starter Creator package renews in 3 days ("), mail.outbox[0].subject)
+
+    def test_stripes_notice_and_our_own_check_at_the_same_moment(self):
+        self.renews_in(days=2, hours=23)
+        one, other = AgencySubscription.objects.get(), AgencySubscription.objects.get()
+        self.assertEqual((views.send_reminder(one), views.send_reminder(other)), (True, False))
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_no_reminder_for_a_cancel_we_did_not_hear_of_and_a_failed_one_is_tried_again(self):
+        end = self.renews_in(days=2)
+        with mock.patch("apps.growth.notifications.EmailMessage.send", side_effect=OSError("mail server down")), self.assertLogs("apps.growth", "ERROR"):
+            self.assertEqual(last_day.remind_ahead(), 0)
+        self.sub.refresh_from_db()
+        self.assertIsNone(self.sub.reminded_for)
+        self.at_stripe = {"cancel_at": int(end.timestamp())}
+        self.assertEqual(last_day.remind_ahead(), 0)
+        self.assertFalse([m for m in mail.outbox if "renews" in m.subject])
+        self.sub.refresh_from_db()
+        self.assertTrue(self.sub.cancel_at_period_end)
+
+    def test_the_check_looks_after_both_emails(self):
+        with mock.patch.object(last_day, "run") as run, mock.patch.object(last_day, "remind_ahead") as ahead, \
+                mock.patch.object(last_day, "connection"):
+            last_day._background()
+            run.assert_called_once_with()
+            ahead.assert_called_once_with()
+
+    def test_a_cancel_in_stripes_portal_counts(self):
+        """The portal writes cancel_at and leaves cancel_at_period_end False (flexible billing)."""
+        end = int(self.renews_in(hours=20).timestamp())
+        self.event(cancel_at=end)
+        self.assertEqual((self.sub.cancel_at_period_end, self.sub.cancel_source, self.sub.status), (True, "stripe", "active"))
+        self.assertEqual(sum(m.subject.startswith("Cancellation confirmed") for m in mail.outbox), 1)
+        self.assertEqual(last_day.run(), 0)
+        self.event(cancel_at=None)                    # taken back in the portal
+        self.assertFalse(self.sub.cancel_at_period_end)
+        self.event(cancel_at=end + 40 * 86400)        # ends later: this month still renews
+        self.assertFalse(self.sub.cancel_at_period_end)
+
+    def test_an_old_event_that_arrives_late_does_not_take_a_cancel_back(self):
+        self.renews_in(hours=20)
+        self.event(cancel_at_period_end=True)
+        views._on_subscription(stripe_sub(id="sub_1", current_period_end=int(self.sub.current_period_end.timestamp())))
+        self.sub.refresh_from_db()
+        self.assertTrue(self.sub.cancel_at_period_end)
+
+    def test_another_sites_subscription_is_not_asked_for(self):
+        views._on_subscription(stripe_sub(id="sub_other"))
+        self.retrieve.assert_not_called()
+
+    def test_taking_back_a_cancel_clears_the_field_that_holds_it(self):
+        end = int(self.renews_in(hours=20).timestamp())
+        client = mock.Mock()
+        client.v1.subscriptions.update.return_value.to_dict.return_value = stripe_sub()
+        for at_stripe, params in (({"cancel_at": end}, {"cancel_at": ""}),
+                                  ({"cancel_at": end, "cancel_at_period_end": True}, {"cancel_at_period_end": False})):
+            self.at_stripe = at_stripe
+            with mock.patch.object(billing, "_client", return_value=client):
+                billing.set_cancel("sub_1", False)
+            client.v1.subscriptions.update.assert_called_with("sub_1", params=params)
+
+    def test_stripe_is_asked_before_it_leaves(self):
+        end = self.renews_in(hours=20)
+        self.at_stripe = {"cancel_at": int(end.timestamp())}      # canceled there, no message reached us
+        self.assertEqual(last_day.run(), 0)
+        self.sub.refresh_from_db()
+        self.assertEqual((self.sub.cancel_at_period_end, self.sub.last_day_for), (True, None))
+        self.assertFalse([m for m in mail.outbox if "renews" in m.subject])
+        self.assertEqual((last_day.run(), self.retrieve.call_count), (0, 1))      # it is no longer on the list
+
+    def test_it_waits_while_stripe_does_not_answer(self):
+        self.renews_in(hours=20)
+        self.retrieve.side_effect = OSError("no answer")
+        with self.assertLogs("apps.growth.last_day", "ERROR"):
+            self.assertEqual(last_day.run(), 0)
+        self.assertFalse(mail.outbox)
+        self.retrieve.side_effect = self.stripe_has
+        self.assertEqual(last_day.run(), 1)
+
+    @override_settings(EMAIL_BACKEND="apps.core.resend_backend.ResendEmailBackend", RESEND_API_KEY="re_test")
+    def test_it_goes_once_even_if_the_mail_services_answer_is_lost(self):
+        self.renews_in(hours=20)
+        with mock.patch("apps.core.resend_backend.requests.post", side_effect=TimeoutError("no answer")) as post:
+            self.assertEqual(last_day.run(), 0)                                   # taken or not? we cannot know
+        name = post.call_args.kwargs["headers"]["Idempotency-Key"]
+        with mock.patch("apps.core.resend_backend.requests.post", return_value=mock.Mock(status_code=409, text="used")) as post:
+            self.assertEqual((last_day.run(), last_day.run()), (1, 0))            # "I have one of this name": it is sent
+        self.assertEqual(post.call_args.kwargs["headers"]["Idempotency-Key"], name)
+        with mock.patch("apps.core.resend_backend.requests.post", return_value=mock.Mock(status_code=409, text="other")):
+            with self.assertRaises(RuntimeError):                                 # an email without a name: an error stays an error
+                mail.EmailMessage("s", "b", "a@example.com", ["b@example.com"]).send()
+
+    def test_the_health_check_is_the_sites_own_clock(self):
+        with mock.patch("apps.core.health.last_day.run_soon") as run_soon:
+            self.assertEqual(self.client.get("/healthz").content, b"ok")
+            run_soon.assert_called_once_with()
+            run_soon.side_effect = RuntimeError("no thread left")
+            with self.assertLogs("apps.core.health", "ERROR"):
+                self.assertEqual(self.client.get("/healthz").content, b"ok")
 
     def test_only_for_packages_that_renew(self):
         for hours in (30, -1):                                    # not the last day yet; over
@@ -578,3 +714,82 @@ class LastDay(TestCase):
 
     def test_the_welcome_says_that_we_ask_and_each_one_decides(self):
         self.assertIn("ask them to {joins}. Each of them decides", notifications.PAID_BODY)
+
+
+class FakeStripe:
+    """Remembers what setup_stripe makes, like an empty Stripe account."""
+
+    def __init__(self):
+        self.products, self.prices, self.portals, self.hooks = [], [], [], []
+        made = lambda shelf, prefix: lambda params: shelf.append(SimpleNamespace(id=f"{prefix}_{len(shelf) + 1}", **params)) or shelf[-1]   # noqa: E731
+        listed = lambda found: SimpleNamespace(data=found)                                                                                # noqa: E731
+        hook = made(self.hooks, "we")
+        self.v1 = SimpleNamespace(
+            products=SimpleNamespace(create=made(self.products, "prod")),
+            prices=SimpleNamespace(create=made(self.prices, "price"),
+                                   list=lambda params: listed([p for p in self.prices if p.lookup_key in params["lookup_keys"]])),
+            billing_portal=SimpleNamespace(configurations=SimpleNamespace(
+                create=made(self.portals, "bpc"), list=lambda params: listed(self.portals), update=lambda pk, params: None)),
+            webhook_endpoints=SimpleNamespace(
+                create=lambda params: setattr(hook(params), "secret", "whsec_new") or self.hooks[-1], list=lambda params: listed(self.hooks),
+                update=lambda pk, params: None))
+
+
+class GoingLive(TestCase):
+    """What happens on the day the site is set up, in the order it is done."""
+
+    def setUp(self):
+        cache.clear()
+
+    def setup_stripe(self, account):
+        with tempfile.TemporaryDirectory() as folder, mock.patch("stripe.StripeClient", return_value=account), \
+                override_settings(STRIPE_SECRET_KEY="sk_test_x"):
+            out, env = StringIO(), Path(folder) / ".env"
+            call_command("setup_stripe", site_url="https://sterrmarketing.com", env_file=str(env), stdout=out)
+            return out.getvalue(), env.read_text() if env.exists() else ""
+
+    def test_setup_stripe_makes_everything_once_under_this_sites_name(self):
+        account = FakeStripe()
+        said, env = self.setup_stripe(account)
+        self.assertEqual((len(account.products), len(account.prices), len(account.portals), len(account.hooks)), (9, 9, 1, 1))
+        # The Stripe account is shared: the card statement must name this site.
+        self.assertEqual({p.statement_descriptor for p in account.products}, {"STERRMARKETING"})
+        self.assertLessEqual(len(billing.STATEMENT), 22)
+        self.assertEqual(account.hooks[0].url, "https://sterrmarketing.com/growth/stripe/webhook/")
+        self.assertEqual(set(account.hooks[0].enabled_events), set(views.HANDLERS))
+        self.assertEqual(account.portals[0].features["customer_update"]["allowed_updates"], ["address"])   # one address: the one they sign in with
+        self.assertNotIn("whsec_new", said)
+        self.assertIn("STRIPE_WEBHOOK_SECRET=whsec_new", env)
+        self.setup_stripe(account)
+        self.assertEqual((len(account.products), len(account.prices), len(account.portals), len(account.hooks)), (9, 9, 1, 1))
+        with mock.patch.object(billing, "_client", return_value=account):
+            self.assertEqual(billing.price_id("tiktok", "pro"), next(p.id for p in account.prices if p.lookup_key == "sterrmarketing_tiktok_pro_monthly_usd"))
+
+    def test_no_payment_before_the_site_can_hear_stripe(self):
+        for key, secret, on, expected in (("sk", "whsec", True, True), ("sk", "", True, False), ("", "whsec", True, False), ("sk", "whsec", False, False)):
+            with override_settings(STRIPE_SECRET_KEY=key, STRIPE_WEBHOOK_SECRET=secret, GROWTH_PAYMENTS=on):
+                self.assertEqual(billing.enabled(), expected, (key, secret, on))
+
+    def test_the_payment_page_carries_this_sites_name(self):
+        sub = AgencySubscription(pk=7, plan="rising", platform="instagram", lang="en", amount="149.99")
+        client = mock.Mock()
+        with mock.patch.object(billing, "_client", return_value=client), mock.patch.object(billing, "price_id", return_value="price_1"):
+            billing.create_checkout(sub, "https://x/ok", "https://x/no")
+        self.assertEqual(client.v1.checkout.sessions.create.call_args.kwargs["params"]["branding_settings"], {"display_name": "Sterr Marketing"})
+
+    def test_a_server_without_a_database_address_refuses_to_start(self):
+        with mock.patch.dict(os.environ, {"RENDER": "true", "DATABASE_URL": ""}), mock.patch.object(sys, "argv", ["gunicorn"]):
+            with self.assertRaisesMessage(ImproperlyConfigured, "DATABASE_URL is empty"):
+                runpy.run_path(str(settings.BASE_DIR / "config" / "settings.py"))
+        with mock.patch.dict(os.environ, {"RENDER": "", "DATABASE_URL": ""}), mock.patch.object(sys, "argv", ["manage.py", "runserver"]):
+            local = runpy.run_path(str(settings.BASE_DIR / "config" / "settings.py"))
+        self.assertTrue(local["DATABASES"]["default"]["ENGINE"].endswith("sqlite3"))    # at home it stays easy
+
+    def test_the_evidence_speaks_of_this_site(self):
+        sub = AgencySubscription.objects.create(email="me@example.com", handle="brand", location="Worldwide", plan="starter", platform="instagram",
+                                                amount="79.99", status="active", started_at=timezone.now(), current_period_end=timezone.now())
+        sub.refresh_from_db()
+        text = " ".join(str(v) for v in evidence.build(sub).values())
+        self.assertIn("terms section 1.1, effective 2026-12-26", text)
+        self.assertNotIn("2a", text)
+        self.assertNotIn("Sterr Agency", text)

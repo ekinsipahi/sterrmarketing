@@ -1,6 +1,7 @@
 """Stripe for the monthly packages: Checkout in subscription mode and the customer portal (card, invoices,
-cancel). Payments run only with GROWTH_PAYMENTS on and STRIPE_SECRET_KEY set; otherwise the buy buttons
-become "write to us" links.
+cancel). Payments run only with GROWTH_PAYMENTS on and both STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET set:
+without the second one a payment would reach Stripe and nobody here would hear of it. Otherwise the buy
+buttons become "write to us" links.
 
 The Stripe account is shared with our other sites: every lookup is by an id this site stored, and its
 prices and portal configuration carry their own names (lookup_key, PORTAL_TAG)."""
@@ -29,7 +30,7 @@ def metadata(obj):
 
 
 def enabled():
-    return bool(settings.GROWTH_PAYMENTS and settings.STRIPE_SECRET_KEY)
+    return bool(settings.GROWTH_PAYMENTS and settings.STRIPE_SECRET_KEY and settings.STRIPE_WEBHOOK_SECRET)
 
 
 def _client():
@@ -40,16 +41,26 @@ def lookup_key(platform, plan_key):
     return f"sterrmarketing_{platform}_{plan_key}_monthly_usd"
 
 
+# The Stripe account is shared: without these the payment page and the card statement show the account's own name,
+# the usual cause of "I don't recognise this charge". The second one is stored on the products (setup_stripe).
+BRANDING = {"display_name": "Sterr Marketing"}
+STATEMENT = "STERRMARKETING"
+
+
 def price_id(platform, plan_key):
-    """The monthly Stripe price created by `setup_stripe`, if its amount still matches
-    plan.py ("" otherwise). Cached for an hour."""
-    key = lookup_key(platform, plan_key)
+    """The package's monthly Stripe price ("" when there is none for today's amount)."""
+    return price_by_key(lookup_key(platform, plan_key), plan.cents(plan.PLAN_BY_KEY[plan_key]))
+
+
+def price_by_key(key, cents):
+    """The Stripe price created by `setup_stripe` under this lookup key, if its amount still is `cents`
+    ("" otherwise). Cached for an hour."""
     found = cache.get(f"stripe-price:{key}")
     if found is None:
         found = ""
         try:
             prices = _client().v1.prices.list(params={"lookup_keys": [key], "active": True, "limit": 1}).data
-            if prices and prices[0].unit_amount == plan.cents(plan.PLAN_BY_KEY[plan_key]):
+            if prices and prices[0].unit_amount == cents:
                 found = prices[0].id
         except stripe.StripeError:
             logger.exception("Stripe price lookup failed for %s", key)
@@ -91,6 +102,7 @@ def create_checkout(sub, success_url, cancel_url, customer="", note="", handle_l
         "metadata": metadata,
         "subscription_data": {"metadata": metadata, "description": name},
         "custom_fields": [field],
+        "branding_settings": BRANDING,
         # 3D Secure whenever the card supports it: a fraud chargeback on an authenticated
         # payment is the card issuer's liability.
         "payment_method_options": {"card": {"request_three_d_secure": "any"}},
@@ -132,9 +144,24 @@ def retrieve_subscription(subscription_id):
     return _plain(_client().v1.subscriptions.retrieve(subscription_id))
 
 
+def canceling(sub):
+    """True when a subscription dict ends instead of renewing. Our own cancel button sets
+    cancel_at_period_end. Stripe's portal sets cancel_at and leaves the other one False
+    (flexible billing, what Checkout creates since API 2025-09-30). A cancel_at beyond this
+    period means that it renews once more."""
+    at, end = sub.get("cancel_at"), period_end(sub)
+    return bool(sub.get("cancel_at_period_end") or (at and (end is None or at <= end.timestamp())))
+
+
 def set_cancel(subscription_id, cancel):
-    """Cancel at the end of the paid period (True) or take that back (False)."""
-    return _plain(_client().v1.subscriptions.update(subscription_id, params={"cancel_at_period_end": cancel}))
+    """Cancel at the end of the paid period (True) or take that back (False), whichever way
+    it was canceled."""
+    params = {"cancel_at_period_end": cancel}
+    if not cancel:
+        now = retrieve_subscription(subscription_id)
+        if now.get("cancel_at") and not now.get("cancel_at_period_end"):
+            params = {"cancel_at": ""}   # canceled in Stripe's portal
+    return _plain(_client().v1.subscriptions.update(subscription_id, params=params))
 
 
 def portal_configuration():

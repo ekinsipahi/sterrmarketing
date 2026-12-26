@@ -1,5 +1,6 @@
 """Names shared by the growth app. This site sells the packages for Instagram and TikTok (the same packages and
 prices on both); the delivery network and the subscriptions API speak the same language as our other site."""
+from datetime import timedelta
 
 PLATFORMS = ("instagram", "tiktok")
 DEFAULT_PLATFORM = "instagram"
@@ -21,3 +22,8 @@ def words(platform):
 
 # Version of the terms a customer accepts by pressing a package button; bump it when the package terms change.
 TERMS_VERSION = "2026-12-26"
+
+# The two emails before a renewal (last_day.py): the reminder the terms promise goes out this long ahead,
+# "renews tomorrow" in the last stretch.
+AHEAD = timedelta(days=3)
+LAST_DAY = timedelta(hours=24)

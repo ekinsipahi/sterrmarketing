@@ -1,32 +1,23 @@
-"""Renewal reminders for packages that renew within --days
-(default 3). Each billing period gets one reminder, whether it went from here or from
-Stripe's invoice.upcoming webhook. The "renews tomorrow" email of the last day goes with it (last_day.py). Safe to run as often as you like (e.g. a daily cron).
+"""The two emails before a renewal, by hand (last_day.py): the reminder for packages that renew within --days
+(default 3) and "renews tomorrow" for the last 24 hours. The site sends both by itself; each billing period
+gets each of them once, so running this as well does no harm.
 
     python manage.py send_renewal_reminders
 """
 from datetime import timedelta
 
 from django.core.management.base import BaseCommand
-from django.db.models import F, Q
-from django.utils import timezone
 
 from apps.growth import last_day
-from apps.growth.models import AgencySubscription
-from apps.growth.views import send_reminder
+from apps.growth.constants import AHEAD
 
 
 class Command(BaseCommand):
     help = "Email the renewal reminder to packages that renew within --days."
 
     def add_arguments(self, parser):
-        parser.add_argument("--days", type=int, default=3)
+        parser.add_argument("--days", type=int, default=AHEAD.days)
 
     def handle(self, *args, **opts):
-        now = timezone.now()
-        due = (AgencySubscription.objects.filter(status="active", cancel_at_period_end=False,
-                                                 current_period_end__gt=now,
-                                                 current_period_end__lte=now + timedelta(days=opts["days"]))
-               .exclude(stripe_subscription_id="")
-               .filter(Q(reminded_for__isnull=True) | ~Q(reminded_for=F("current_period_end"))))
-        sent = sum(send_reminder(sub) for sub in due)
-        self.stdout.write(f"Reminders sent: {sent}, last-day emails sent: {last_day.run()}")
+        ahead = last_day.remind_ahead(timedelta(days=opts["days"]))
+        self.stdout.write(f"Reminders sent: {ahead}, last-day emails sent: {last_day.run()}")

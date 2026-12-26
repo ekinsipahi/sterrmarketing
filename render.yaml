@@ -12,7 +12,7 @@ services:
     startCommand: >-
       python manage.py migrate --noinput &&
       python manage.py ensure_superuser &&
-      gunicorn config.wsgi --bind 0.0.0.0:$PORT --workers ${WEB_CONCURRENCY:-2} --timeout 60 --access-logfile -
+      gunicorn config.wsgi --bind 0.0.0.0:$PORT --workers ${WEB_CONCURRENCY:-2} --threads 4 --timeout 60 --access-logfile -
     domains:
       - sterrmarketing.com
       - www.sterrmarketing.com
@@ -41,18 +41,21 @@ services:
         sync: false
       - key: DJANGO_SUPERUSER_PASSWORD
         sync: false
-      # Off: an order is a request by email. On: orders go to Stripe Checkout.
-      # Turn on after STRIPE_* are set and `python manage.py setup_stripe` has run once.
+      # Empty or False: the package buttons lead to the contact page. True: orders go to Stripe Checkout.
+      # Set it to True under the service's Environment after `python manage.py setup_stripe` has run and both STRIPE_*
+      # values are in. It stands here without a value on purpose: a value would switch payments off again at the
+      # next Blueprint sync.
       - key: GROWTH_PAYMENTS
-        value: "False"
+        sync: false
       - key: STRIPE_SECRET_KEY
         sync: false
       - key: STRIPE_WEBHOOK_SECRET
         sync: false
-      # The token the delivery network sends when it reads this site's paid packages.
+      # Opens the whole growth API to a tool of our own. Leave it empty; the network's token never goes in here.
       - key: GROWTH_API_TOKEN
         sync: false
-      # The same value as on the delivery network's service (numbers for the dashboard, audience chart).
+      # The delivery network's token, the same value as on its service: it reads this site's paid packages with it,
+      # and this site reads the delivery numbers and the audience chart with it.
       - key: LINKSTERR_AGENCY_TOKEN
         sync: false
       # Google Cloud → OAuth client (Web). Redirect URI: https://sterrmarketing.com/account/google/complete/

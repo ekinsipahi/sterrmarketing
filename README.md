@@ -58,14 +58,24 @@ Keep it to pages a person would write by hand: this site is deliberately small.
 
 ## Going live
 
-1. **Database of its own.** The table names are the same as the other Sterr site's; the two must not share one.
-2. Render → New → Blueprint → this repository (`render.yaml`). Fill in the secrets it asks for.
-3. Point `sterrmarketing.com` and `www` at the service.
-4. Email: verify `sterrmarketing.com` in Resend so `noreply@sterrmarketing.com` can send; create `hello@sterrmarketing.com`.
-5. Stripe: `python manage.py setup_stripe --site-url https://sterrmarketing.com` creates the prices, the customer
-   portal and the webhook (`/growth/stripe/webhook/`). Put the webhook secret in `STRIPE_WEBHOOK_SECRET`, then set
-   `GROWTH_PAYMENTS=True`.
-6. Delivery: the network reads `/growth/api/subscriptions/` with the shared token (`LINKSTERR_AGENCY_TOKEN`, the same
+In this order; each step says what it needs from the one before.
+
+1. **A database of its own.** The table names are the same as the other Sterr site's; the two must not share one.
+   Copy the *session pooler* address of the new database: it is `DATABASE_URL`. Left empty, the site refuses to
+   start on Render (a file on the server would be lost at the next deploy).
+2. **Render → New → Blueprint → this repository** (`render.yaml`). Fill in what it asks for. Empty at first:
+   `GROWTH_PAYMENTS` (off: the package buttons lead to the contact page), `STRIPE_WEBHOOK_SECRET` (step 5 makes it).
+   Empty always: `GROWTH_API_TOKEN`. The Turnstile keys: both or neither.
+3. **The address.** `sterrmarketing.com` and `www`: two CNAME records to the service's `onrender.com` address.
+   In Cloudflare "DNS only" until Render shows the certificate, no AAAA record.
+4. **Email.** Verify `sterrmarketing.com` in Resend so `noreply@sterrmarketing.com` can send; create the mailbox
+   `hello@sterrmarketing.com`.
+5. **Stripe**, in the service's Shell: `python manage.py setup_stripe --site-url https://sterrmarketing.com` makes the
+   products and prices of the packages and the website plans, the customer portal and the webhook
+   (`/growth/stripe/webhook/`). Run it again whenever you like: it makes nothing twice. The secret it writes stays on
+   that machine, so copy it from Stripe → Developers → Webhooks → this address → Signing secret into
+   `STRIPE_WEBHOOK_SECRET`, then set `GROWTH_PAYMENTS=True`. Without the secret payments stay off.
+6. **Delivery.** The network reads `/growth/api/subscriptions/` with the shared token (`LINKSTERR_AGENCY_TOKEN`, the same
    value on both services). This site is a source in the network's code since 26 December 2026; it is read once
    `STERRMARKETING_URL=https://sterrmarketing.com` is set on the network's service. Set it only when this site answers:
    an address that cannot be read holds back the pausing and ending of the other sites' campaigns too. Campaigns the
@@ -73,4 +83,7 @@ Keep it to pages a person would write by hand: this site is deliberately small.
    Sterr Marketing (sterrmarketing.com)". The notes this site sends to the team start with `[sterrmarketing.com]`.
 7. Google sign-in (optional): add `https://sterrmarketing.com/account/google/complete/` as a redirect URI.
 8. Search Console: verify the domain, submit `/sitemap.xml`.
-9. Cron (Render cron job or similar), daily: `python manage.py send_renewal_reminders` and `python manage.py sync_linksterr`. The email of the last day ("renews tomorrow, to cancel sign in here", `apps/growth/last_day.py`) needs no cron: the network's read of the subscriptions every 15 minutes starts it.
+
+No cron job is needed. The two emails before a renewal (three days ahead, and "renews tomorrow, to cancel sign in
+here" on the last day, `apps/growth/last_day.py`) start from Render's health check. Optional, once a day:
+`python manage.py sync_linksterr` fetches the delivery numbers of customers who do not open their dashboard.
