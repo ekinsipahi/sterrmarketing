@@ -36,11 +36,11 @@ PATHS = {
     "terms": {"en": "/terms/", "tr": "/tr/kosullar/"},
     "privacy": {"en": "/privacy/", "tr": "/tr/gizlilik/"},
 }
-# Pages for buyers who come from an ad, a social profile or a message: noindex for Googlebot and out of the sitemap,
-# because another site of the company already answers those searches. Everybody else may show them. The tests check it.
-NOINDEX = ("promotion", "tiktok", "marketing", "influencer", "websites", "plumbers", "electricians", "g_cost")
-# Kept out in one language only, for the same reason.
-NOINDEX_IN = {("g_followers", "tr")}
+# Pages to keep out of Google (noindex for Googlebot, not in the sitemap). None since 26 December 2026: the owner wants
+# every page found. The mechanism stays, so one page can be taken out again without touching a template.
+NOINDEX = ()
+# The same in one language only: {(key, language)}.
+NOINDEX_IN = set()
 # "Choose your package": the three buttons, the notices and the chart, and nothing to wander off to. Not in the sitemap.
 START = {"en": "/start/", "tr": "/tr/basla/"}
 LEGAL_KEYS = ("terms", "privacy")
