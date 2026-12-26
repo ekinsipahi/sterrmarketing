@@ -46,7 +46,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--site-url", default=settings.SITE_URL, help="Public origin for the webhook URL.")
-        parser.add_argument("--env-file", default=str(Path(settings.BASE_DIR) / ".env"))
+        parser.add_argument("--env-file", default=str(Path(settings.BASE_DIR) / ".env"), help="Where a new webhook's secret is written; empty: nowhere.")
 
     def handle(self, *args, **opts):
         if not settings.STRIPE_SECRET_KEY:
@@ -99,9 +99,9 @@ class Command(BaseCommand):
             return
         endpoint = client.v1.webhook_endpoints.create(params={"url": url, "enabled_events": WEBHOOK_EVENTS,
                                                               "description": "Sterr Marketing packages"})
-        self._write_env(opts["env_file"], "STRIPE_WEBHOOK_SECRET", endpoint.secret)
-        self.stdout.write(f"Created webhook {endpoint.id} → {url}; its secret is in {opts['env_file']}. "
-                          f"{SECRET_NOTE}")
+        if opts["env_file"]:
+            self._write_env(opts["env_file"], "STRIPE_WEBHOOK_SECRET", endpoint.secret)
+        self.stdout.write(f"Created webhook {endpoint.id} → {url}. {SECRET_NOTE}")
 
     def _price(self, client, key, cents, name, description, meta):
         """One monthly price and its product, unless today's amount already stands under this lookup key."""

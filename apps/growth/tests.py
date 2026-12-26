@@ -16,6 +16,7 @@ from django.core import mail
 from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured
 from django.core.management import call_command
+from django.db import IntegrityError
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import formats, timezone, translation
@@ -27,7 +28,7 @@ from apps.pages.models import Lead
 
 from . import billing, evidence, last_day, linksterr, notifications, views
 from .constants import TERMS_VERSION
-from .models import AgencySubscription
+from .models import AgencySubscription, Customer, StripeEvent
 from .ui import ui
 
 User = get_user_model()
@@ -57,7 +58,7 @@ def fields(html):
             if 'type="hidden"' not in tag and 'name="fax"' not in tag]
 
 
-class Paying(TestCase):
+class Shop(TestCase):
     """Payments on, with Stripe faked."""
     client_class = Browser
 
@@ -91,6 +92,8 @@ class Paying(TestCase):
         sub.refresh_from_db()
         return sub
 
+
+class Paying(Shop):
     # --- the button ----------------------------------------------------------------------------
 
     def test_a_button_goes_straight_to_stripe_with_nothing_filled_in(self):
@@ -325,8 +328,8 @@ class Paying(TestCase):
     def test_nobody_else_can_name_the_account_of_a_package(self):
         sub = self.bought(typed="???")
         other = self.client_class()
-        User.objects.create_user(username="x@example.com", email="x@example.com", password="a-long-password-1")
-        other.login(username="x@example.com", password="a-long-password-1")
+        Customer.objects.create(user=User.objects.create_user(username="x@example.com", email="x@example.com", password="a-long-password-1"))
+        self.assertTrue(other.login(username="x@example.com", password="a-long-password-1"))
         other.post(reverse("growth:handle", args=[sub.pk]), {"lang": "en", "handle": "mine.instead"})
         self.assertEqual(self.client_class().post(reverse("growth:handle", args=[sub.pk]), {"handle": "mine"}).status_code, 302)
         sub.refresh_from_db()
@@ -382,8 +385,8 @@ class Paying(TestCase):
         sub = AgencySubscription.objects.get()
         views._on_checkout(paid_session(sub))
         other = self.client_class()
-        User.objects.create_user(username="x@example.com", email="x@example.com", password="a-long-password-1")
-        other.login(username="x@example.com", password="a-long-password-1")
+        Customer.objects.create(user=User.objects.create_user(username="x@example.com", email="x@example.com", password="a-long-password-1"))
+        self.assertTrue(other.login(username="x@example.com", password="a-long-password-1"))
         with mock.patch.object(billing, "set_cancel", side_effect=AssertionError("must not be called")):
             other.post(reverse("growth:cancel", args=[sub.pk]))
         self.assertFalse(AgencySubscription.objects.get().cancel_at_period_end)
@@ -395,6 +398,132 @@ class Paying(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertTrue(User.objects.get().check_password("a-long-password-1"))
         self.assertEqual(self.client.get(reverse("growth:account")).status_code, 200)   # still signed in
+
+
+class SharedTables(Shop):
+    """On the server accounts, packages and Stripe's notes stand in the same tables as another site's: nobody sees, mails or
+    counts what is not ours, and nobody opens an account that is not theirs."""
+    OTHER = "elsewhere.example"
+
+    def setUp(self):
+        super().setUp()
+        self.user = User.objects.create_user("buyer@example.com", "buyer@example.com", "a-long-password-1")
+        self.user.last_login = timezone.now()
+        self.user.save()
+
+    def there(self, **more):
+        """A package of the other site, paid by the same person, renewing within a day."""
+        return AgencySubscription.every_site.create(**{
+            "site": self.OTHER, "user": self.user, "email": "buyer@example.com", "handle": "their.brand", "location": "Worldwide", "plan": "starter",
+            "platform": "instagram", "amount": "79.99", "status": "active", "started_at": timezone.now(), "stripe_subscription_id": "sub_there",
+            "stripe_customer_id": "cus_there", "current_period_end": timezone.now() + timedelta(hours=20), **more})
+
+    def signs_in(self, password="a-long-password-1"):
+        visitor = self.client_class()
+        answer = visitor.post(reverse("growth:login"), {"email": "buyer@example.com", "password": password, **pressed()})
+        return visitor if answer.status_code == 302 and "_auth_user_id" in visitor.session else None
+
+    @override_settings(LINKSTERR_AGENCY_TOKEN="tok")
+    def test_the_other_sites_packages_are_not_ours(self):
+        Customer.objects.create(user=self.user)
+        there = self.there()
+        self.assertFalse(AgencySubscription.objects.exists())
+        self.assertEqual(last_day.run(), 0)                       # that site mails its own customers
+        self.assertEqual(self.client.get(reverse("growth:api_subscriptions"), HTTP_AUTHORIZATION="Bearer tok").json()["subscriptions"], [])
+        views._on_checkout(paid_session(there))
+        self.assertIsNone(views.sync(stripe_sub(id="sub_there", status="canceled")))
+        client = self.signs_in()
+        self.assertNotContains(client.get(reverse("growth:account")), "their.brand")
+        with mock.patch.object(billing, "set_cancel", side_effect=AssertionError("must not be called")), \
+                mock.patch.object(billing, "portal_url", side_effect=AssertionError("must not be called")):
+            client.post(reverse("growth:cancel", args=[there.pk]))
+            client.post(reverse("growth:billing"))
+        there.refresh_from_db()
+        self.assertEqual((there.status, there.cancel_at_period_end, there.handle), ("active", False, "their.brand"))
+        self.assertFalse(mail.outbox)
+
+    def test_every_row_says_that_it_came_from_here(self):
+        self.user.delete()
+        sub = self.bought()
+        self.assertEqual({sub.site, sub.user.customer.site, *sub.user.growth_activity.values_list("site", flat=True)}, {"sterrmarketing.com"})
+
+    @override_settings(STRIPE_WEBHOOK_SECRET="whsec_x")
+    def test_an_event_the_other_site_has_noted_is_still_handled_here_and_once(self):
+        self.user.delete()
+        self.order()
+        sub = AgencySubscription.objects.get()
+        StripeEvent.objects.create(event_id="evt_1", type="checkout.session.completed")      # the same event at the other site
+        event = {"id": "evt_1", "type": "checkout.session.completed", "data": {"object": paid_session(sub)}}
+        with mock.patch.object(billing, "parse_event", return_value=event):
+            said = [self.client.post(reverse("growth:webhook"), data=b"{}", content_type="application/json").content for _ in range(2)]
+        self.assertEqual(said, [b"ok", b"duplicate"])
+        sub.refresh_from_db()
+        self.assertEqual(sub.status, "active")
+
+    @override_settings(STRIPE_WEBHOOK_SECRET="whsec_x")
+    def test_an_error_while_handling_is_never_taken_for_a_repeat(self):
+        event = {"id": "evt_2", "type": "invoice.paid", "data": {"object": {}}}
+        with mock.patch.object(billing, "parse_event", return_value=event), \
+                mock.patch.dict(views.HANDLERS, {"invoice.paid": mock.Mock(side_effect=IntegrityError("a column we do not know"))}):
+            with self.assertRaises(IntegrityError):                # a 500: Stripe sends it again
+                self.client.post(reverse("growth:webhook"), data=b"{}", content_type="application/json")
+        self.assertFalse(StripeEvent.objects.exists())
+
+    def test_an_account_of_the_other_site_opens_once_its_address_is_confirmed(self):
+        self.assertIsNone(self.signs_in())                         # no customer row at all
+        customer = Customer.objects.create(user=self.user, site=self.OTHER)
+        self.assertIsNone(self.signs_in())                         # anybody could have typed that address there
+        customer.email_verified = True
+        customer.save()
+        self.assertIsNotNone(self.signs_in())
+        Customer.objects.filter(pk=customer.pk).update(site="sterrmarketing.com", email_verified=False)
+        self.assertIsNotNone(self.signs_in())                      # made here, by a payment
+        customer.delete()
+        User.objects.filter(pk=self.user.pk).update(is_staff=True)
+        self.assertIsNotNone(self.signs_in())                      # the team
+
+    def test_the_emailed_link_confirms_it(self):
+        Customer.objects.create(user=self.user, site=self.OTHER)
+        self.client.post(reverse("growth:reset"), {"email": "buyer@example.com", **pressed()})
+        link = re.search(r"https?://[^/]+(/\S+)", mail.outbox[0].body).group(1)
+        self.client.post(link, {"password": "chosen-by-the-owner-1"})
+        self.assertIn("_auth_user_id", self.client.session)
+        self.assertIsNone(self.signs_in())
+        self.assertIsNotNone(self.signs_in("chosen-by-the-owner-1"))
+
+    def test_a_session_of_the_other_site_opens_nothing_here(self):
+        Customer.objects.create(user=self.user, email_verified=True)
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get(reverse("growth:account")).status_code, 200)
+        session = self.client.session
+        session["_auth_user_backend"] = "django.contrib.auth.backends.ModelBackend"
+        session.save()
+        self.assertEqual(self.client.get(reverse("growth:account")).status_code, 302)
+
+    def test_a_payment_ends_a_password_nobody_has_confirmed(self):
+        Customer.objects.create(user=self.user, site=self.OTHER)
+        sub = self.bought()
+        self.assertEqual((sub.user, sub.status), (self.user, "active"))
+        self.assertNotIn("_auth_user_id", self.client.session)     # an account that was there before is not opened by a payment
+        self.assertIsNone(self.signs_in())
+        welcome = next(m for m in mail.outbox if m.to == ["buyer@example.com"])
+        self.assertIn("Choose a password for it", welcome.body)
+        Customer.objects.filter(user=self.user).update(email_verified=True)
+        self.assertIsNone(self.signs_in())                         # not even after somebody clicks "confirm" over there
+
+    def test_a_confirmed_account_keeps_its_password(self):
+        Customer.objects.create(user=self.user, site=self.OTHER, email_verified=True)
+        sub = self.bought()
+        self.assertEqual(sub.user, self.user)
+        self.assertIsNotNone(self.signs_in())
+        self.assertNotIn("Choose a password", next(m for m in mail.outbox if m.to == ["buyer@example.com"]).body)
+
+    def test_an_account_somebody_made_by_hand_is_not_opened_by_a_payment(self):
+        User.objects.filter(pk=self.user.pk).update(last_login=None)      # never used, and no customer row
+        sub = self.bought()
+        self.assertEqual((sub.user, sub.user.customer.site), (self.user, ""))
+        self.assertNotIn("_auth_user_id", self.client.session)
+        self.assertIsNone(self.signs_in())
 
 
 class WithoutPayments(TestCase):
@@ -486,7 +615,7 @@ class BotCheck(TestCase):
         self.assertEqual(self.created, [])
 
     def test_sign_in_attempts_on_one_email_are_limited_from_any_address(self):
-        User.objects.create_user("owner@example.com", "owner@example.com", "the-right-password-1")
+        Customer.objects.create(user=User.objects.create_user("owner@example.com", "owner@example.com", "the-right-password-1"))
         from . import accounts
         for n in range(accounts.EMAIL_TRIES):
             response = self.client.post(reverse("growth:login"), {"email": "owner@example.com", "password": "wrong-password",
@@ -497,7 +626,7 @@ class BotCheck(TestCase):
         self.assertContains(response, escape(ui("en")["err_rate"]), status_code=400)
 
     def test_a_sign_in_without_the_page_s_stamp_is_asked_again(self):
-        User.objects.create_user("owner@example.com", "owner@example.com", "the-right-password-1")
+        Customer.objects.create(user=User.objects.create_user("owner@example.com", "owner@example.com", "the-right-password-1"))
         response = self.client.post(reverse("growth:login"), {"email": "owner@example.com", "password": "the-right-password-1"})
         self.assertContains(response, escape(ui("en")["err_again"]), status_code=400)
         response = self.client.post(reverse("growth:login"), {"email": "owner@example.com", "password": "the-right-password-1", **pressed()})
@@ -804,8 +933,9 @@ class GoingLive(TestCase):
         self.assertEqual(client.v1.checkout.sessions.create.call_args.kwargs["params"]["branding_settings"], {"display_name": "Sterr Marketing"})
 
     def test_a_server_without_a_database_address_refuses_to_start(self):
-        with mock.patch.dict(os.environ, {"RENDER": "true", "DATABASE_URL": "", "DB_HOST": ""}), mock.patch.object(sys, "argv", ["gunicorn"]):
-            with self.assertRaisesMessage(ImproperlyConfigured, "DB_HOST is empty"):
+        for key, missing in (("", "SECRET_KEY is empty"), ("a-long-random-text", "DB_HOST is empty")):
+            with mock.patch.dict(os.environ, {"RENDER": "true", "DATABASE_URL": "", "DB_HOST": "", "SECRET_KEY": key}), \
+                    mock.patch.object(sys, "argv", ["gunicorn"]), self.assertRaisesMessage(ImproperlyConfigured, missing):
                 runpy.run_path(str(settings.BASE_DIR / "config" / "settings.py"))
         with mock.patch.dict(os.environ, {"RENDER": "", "DATABASE_URL": "", "DB_HOST": ""}), mock.patch.object(sys, "argv", ["manage.py", "runserver"]):
             local = runpy.run_path(str(settings.BASE_DIR / "config" / "settings.py"))

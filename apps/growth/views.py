@@ -33,7 +33,8 @@ from apps.core.net import client_ip
 from apps.pages import site
 
 from . import billing, evidence, linksterr, plan
-from .constants import DEFAULT_PLATFORM, LAST_DAY, TERMS_VERSION, platform_or_default
+from .backends import forget_unconfirmed_password
+from .constants import DEFAULT_PLATFORM, LAST_DAY, SITE_KEY, TERMS_VERSION, platform_or_default
 from .forms import ANYWHERE, HandleForm, usable_handle
 from .models import AgencySubscription, Customer, Dispute, StripeEvent
 from .notifications import confirm_cancel, confirm_payment, notify_team, payment_notice, remind_renewal
@@ -216,13 +217,16 @@ def claim(sub_id, session):
             return None
         if sub.user_id is None and email:
             user = User.objects.filter(username=email).first()
+            # Somebody made that account by hand on the other site (no customer row): it is theirs, not this payment's.
+            elsewhere = {"site": ""} if user is not None else {}
             if user is None:
                 try:
                     with transaction.atomic():
                         user = User.objects.create_user(username=email, email=email, password=None)
                 except IntegrityError:   # the other path made it a moment ago
                     user = User.objects.get(username=email)
-            Customer.objects.get_or_create(user=user, defaults={"lang": sub.lang})
+            forget_unconfirmed_password(user)   # before the row below: that row says "made here"
+            Customer.objects.get_or_create(user=user, defaults={"lang": sub.lang, **elsewhere})
             sub.user = user
         if not sub.email:
             sub.email = email or (sub.user.email if sub.user_id else "")
@@ -342,8 +346,9 @@ def send_reminder(sub):
 def _may_sign_in(user):
     """An account that exists only because of this payment: nobody has ever signed in to it and it has no
     password. Only such an account is opened for the buyer on the success page; an account that already had
-    an owner is never opened by a payment made with its email address."""
-    return user is not None and user.is_active and not user.is_staff and user.last_login is None and not user.has_usable_password()
+    an owner, or that comes from our other site, is never opened by a payment made with its email address."""
+    return (user is not None and user.is_active and not user.is_staff and user.last_login is None and not user.has_usable_password()
+            and Customer.objects.filter(user=user, site=SITE_KEY).exists())
 
 
 def success(request):
@@ -377,7 +382,7 @@ def success(request):
     if ours and is_paid:
         # The buyer is taken into the account this payment made, on the device they paid from.
         if not request.user.is_authenticated and sub.pk in mine and _may_sign_in(sub.user):
-            login(request, sub.user, backend="django.contrib.auth.backends.ModelBackend")
+            login(request, sub.user)
             request.session["growth_signup"] = {"method": "checkout", "language": code}
             request.session[ORDERS_KEY] = mine
         seen = request.session.get("growth_purchases", [])
@@ -496,7 +501,7 @@ DISPUTE_RESULTS = {"won": "KAZANILDI (para geri geldi)", "lost": "KAYBEDİLDİ",
 
 def _dispute_sub(obj):
     """Our subscription behind a dispute, or None (a dispute of another site on this Stripe account)."""
-    known = Dispute.objects.filter(dispute_id=obj.get("id")).select_related("subscription").first()
+    known = Dispute.objects.filter(dispute_id=obj.get("id"), subscription__site=SITE_KEY).select_related("subscription").first()
     if known is not None:
         return known.subscription
     stripe_sub, customer = billing.dispute_subscription(obj)
@@ -558,13 +563,10 @@ def webhook(request):
     except Exception:
         return HttpResponseBadRequest("invalid signature")
     handler = HANDLERS.get(event.get("type"))
-    try:
-        # Recording the event and handling it commit together: if handling fails, Stripe's retry is
-        # processed again instead of being skipped as a duplicate.
-        with transaction.atomic():
-            StripeEvent.objects.create(event_id=event["id"], type=event["type"])
-            if handler:
-                handler(event["data"]["object"])
-    except IntegrityError:
-        return HttpResponse("duplicate")
-    return HttpResponse("ok")
+    # Recording the event and handling it commit together: if handling fails, whatever the error, Stripe's retry is
+    # processed again instead of being skipped as a duplicate.
+    with transaction.atomic():
+        _, new = StripeEvent.objects.get_or_create(event_id=f"{SITE_KEY}:{event['id']}", defaults={"type": event["type"]})
+        if new and handler:
+            handler(event["data"]["object"])
+    return HttpResponse("ok" if new else "duplicate")

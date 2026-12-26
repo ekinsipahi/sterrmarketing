@@ -8,11 +8,12 @@ services:
     region: frankfurt
     branch: main
     healthCheckPath: /healthz
-    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py check_copy
-    startCommand: >-
-      python manage.py migrate --noinput &&
-      python manage.py ensure_superuser &&
-      gunicorn config.wsgi --bind 0.0.0.0:$PORT --workers ${WEB_CONCURRENCY:-2} --threads 4 --timeout 60 --access-logfile -
+    buildCommand: >-
+      pip install -r requirements.txt &&
+      python manage.py collectstatic --noinput &&
+      python manage.py check_copy &&
+      python manage.py on_deploy
+    startCommand: gunicorn config.wsgi --bind 0.0.0.0:$PORT --workers 1 --threads 8 --timeout 120 --access-logfile -
     domains:
       - sterrmarketing.com
       - www.sterrmarketing.com
@@ -25,8 +26,8 @@ services:
         value: "False"
       - key: SITE_URL
         value: https://sterrmarketing.com
-      # Supabase, session pooler. The database may be shared with another site: this one has a user and a schema of its
-      # own there (deploy/shared-database.sql, run once in the SQL editor) and refuses to work anywhere else.
+      # Supabase, session pooler: the same database and the same values as the project that owns the tables of accounts
+      # and packages (README, "One place for the customers").
       - key: DB_HOST
         sync: false
       - key: DB_PORT
@@ -43,17 +44,14 @@ services:
         value: Sterr Marketing <noreply@sterrmarketing.com>
       - key: LEAD_NOTIFY_EMAILS
         sync: false
-      - key: DJANGO_SUPERUSER_USERNAME
-        sync: false
-      - key: DJANGO_SUPERUSER_EMAIL
-        sync: false
-      - key: DJANGO_SUPERUSER_PASSWORD
-        sync: false
       # Empty or False: the package buttons lead to the contact page. True: orders go to Stripe Checkout.
-      # Set it to True under the service's Environment after `python manage.py setup_stripe` has run and both STRIPE_*
+      # Set it to True under the service's Environment after SETUP_STRIPE has done its work and both STRIPE_*
       # values are in. It stands here without a value on purpose: a value would switch payments off again at the
       # next Blueprint sync.
       - key: GROWTH_PAYMENTS
+        sync: false
+      # True for one build: makes the products, prices, portal and webhook in Stripe (`manage.py on_deploy`).
+      - key: SETUP_STRIPE
         sync: false
       - key: STRIPE_SECRET_KEY
         sync: false

@@ -1,19 +1,23 @@
 """The bot check's parts (apps/core/guard.py, apps/core/turnstile.py) and the visitor's address behind Cloudflare."""
+import os
+from io import StringIO
 from unittest import mock
 
 import requests
-from django.conf import settings
+from django.apps import apps
+from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.core.exceptions import ImproperlyConfigured
+from django.core.management import CommandError, call_command
+from django.db.migrations import Migration
+from django.db.migrations.loader import MigrationLoader
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from apps.growth import billing
 from apps.pages import site
 
-from . import guard, turnstile
+from . import guard, tables, turnstile
 from .net import client_ip
-from .own_schema import only_our_schema
 from .testing import BROWSER, pressed, stamp_from
 
 # Cloudflare's test keys: this site key always passes, and so does this secret (no request leaves in the tests).
@@ -145,33 +149,57 @@ class Tally(SimpleTestCase):
         self.assertEqual(guard.tally("other"), 1)
 
 
-class OwnSchemaTests(SimpleTestCase):
-    """The database may be shared, the tables never: without our own schema nothing runs."""
+class SharedTables(TestCase):
+    """The accounts and packages stand in tables of another project on the same database (tables.py): we look, never change."""
 
-    def connected_to(self, schemas, vendor="postgresql"):
-        connection = mock.MagicMock(vendor=vendor)
-        connection.cursor.return_value.__enter__.return_value.fetchone.return_value = (schemas,)
+    def database(self, leave_out=(), extra=()):
+        rows = [(m._meta.db_table, f.column, False) for m in apps.get_models(include_auto_created=True) if m._meta.app_label != "pages"
+                for f in m._meta.concrete_fields if f"{m._meta.db_table}.{f.column}" not in leave_out and m._meta.db_table not in leave_out]
+        connection = mock.MagicMock()
+        connection.cursor.return_value.__enter__.return_value.fetchall.return_value = rows + list(extra)
         return connection
 
-    def test_our_own_schema_is_let_through(self):
-        connection = self.connected_to(settings.DB_SCHEMA)
-        only_our_schema(connection)
-        connection.close.assert_not_called()
+    def test_what_does_not_fit_is_named(self):
+        self.assertEqual(tables.problems(self.database(extra=[("growth_customer", "may_be_empty", False), ("their_own_table", "x", True)])), [])
+        self.assertEqual(tables.problems(self.database(leave_out=("growth_customer.site",))), ["growth_customer has no column site"])
+        self.assertEqual(tables.problems(self.database(leave_out=("growth_dispute",))), ["the table growth_dispute is not there"])
+        self.assertEqual(tables.problems(self.database(extra=[("auth_user", "shoe_size", True)])),
+                         ["auth_user.shoe_size must be filled in and this site does not know it"])
 
-    def test_every_other_place_is_refused(self):
-        for schemas in ("public", "public,extensions", f"{settings.DB_SCHEMA},public", f"public,{settings.DB_SCHEMA}", "", None):
-            connection = self.connected_to(schemas)
-            with self.subTest(schemas), self.assertRaisesMessage(ImproperlyConfigured, "Nothing was touched"):
-                only_our_schema(connection)
-            connection.close.assert_called_once()
+    def migrate(self, problems=(), plan=None):
+        out = StringIO()
+        with override_settings(SHARED_TABLES=True), mock.patch.object(tables, "problems", return_value=list(problems)), \
+                mock.patch("django.core.management.commands.migrate.Command.handle") as really:
+            if plan is None:
+                call_command("migrate", interactive=False, stdout=out)
+            else:
+                with mock.patch("apps.core.management.commands.migrate.MigrationExecutor.migration_plan", return_value=plan):
+                    call_command("migrate", interactive=False, stdout=out)
+        return [call.kwargs["app_label"] for call in really.call_args_list]
 
-    def test_sqlite_has_no_schemas(self):
-        connection = self.connected_to("public", vendor="sqlite")
-        only_our_schema(connection)
-        connection.cursor.assert_not_called()
+    def test_migrate_makes_this_sites_own_tables_and_nothing_else(self):
+        self.assertEqual(self.migrate(), ["pages"])
+        with self.assertRaisesMessage(CommandError, "growth_customer has no column site. Nothing was changed"):
+            self.migrate(["growth_customer has no column site"])
+        with self.assertRaisesMessage(CommandError, "would change shared tables: growth.0009_x. Nothing was changed"):
+            self.migrate(plan=[(Migration("0009_x", "growth"), False), (Migration("0001_initial", "pages"), False)])
 
-    def test_the_sql_for_the_owner_names_the_same_schema(self):
-        sql = (settings.BASE_DIR / "deploy" / "shared-database.sql").read_text(encoding="utf-8")
-        for line in (f"create schema {settings.DB_SCHEMA} authorization {settings.DB_SCHEMA};",
-                     f"alter role {settings.DB_SCHEMA} set search_path = {settings.DB_SCHEMA};"):
-            self.assertIn(line, sql)
+    def test_our_own_migrations_need_none_of_the_shared_ones(self):
+        """A migration of `pages` that depends on one of `growth` would pull it onto the shared tables."""
+        needed = {key[0] for name, migration in MigrationLoader(None).disk_migrations.items() if name[0] in tables.OWN_APPS for key in migration.dependencies}
+        self.assertLessEqual(needed, set(tables.OWN_APPS))
+
+    def test_a_deploy_sets_up_stripe_only_when_asked(self):
+        for asked, expected in (("", ["migrate"]), ("False", ["migrate"]), ("True", ["migrate", "setup_stripe"])):
+            with mock.patch.dict(os.environ, {"SETUP_STRIPE": asked}), mock.patch("apps.core.management.commands.on_deploy.call_command") as called:
+                call_command("on_deploy", stdout=StringIO())
+            self.assertEqual([c.args[0] for c in called.call_args_list], expected)
+
+    def test_no_second_administrator_on_the_shared_accounts(self):
+        name = {"DJANGO_SUPERUSER_USERNAME": "boss", "DJANGO_SUPERUSER_PASSWORD": "a-long-password-1"}
+        with mock.patch.dict(os.environ, name):
+            with override_settings(SHARED_TABLES=True):
+                call_command("ensure_superuser", stdout=StringIO())
+            self.assertFalse(get_user_model().objects.exists())
+            call_command("ensure_superuser", stdout=StringIO())          # at home the site has accounts of its own
+        self.assertTrue(get_user_model().objects.get().is_superuser)

@@ -2,6 +2,9 @@
 prices on both); the delivery network and the subscriptions API speak the same language as our other site."""
 from datetime import timedelta
 
+# This site's name in the tables it shares with another site of ours on the same database (models.OwnSite).
+SITE_KEY = "sterrmarketing.com"
+
 PLATFORMS = ("instagram", "tiktok")
 DEFAULT_PLATFORM = "instagram"
 PLATFORM_NAMES = {"instagram": "Instagram", "tiktok": "TikTok"}

@@ -216,7 +216,7 @@ def confirm_payment(sub, set_password_link=""):
     """The welcome after the first payment. An account made at checkout has no password yet: the email
     carries the link to set one (the buyer is already signed in on the device they paid from)."""
     v = _values(sub)
-    v["access"] = (f"We created your account with this email address when you paid. Set a password for it here "
+    v["access"] = (f"Your account here is under this email address. Choose a password for it "
                    f"(the link works for 3 days):\n{set_password_link}\n\n") if set_password_link else ""
     subject, body = (PAID_SUBJECT, PAID_BODY) if sub.handle else (NO_HANDLE_SUBJECT, NO_HANDLE_BODY)
     return _send(_fill(subject, **v), _fill(body, **v), [sub.email])

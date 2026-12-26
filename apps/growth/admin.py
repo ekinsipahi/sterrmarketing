@@ -4,7 +4,7 @@ from django.urls import path, reverse
 from django.utils.html import format_html
 
 from . import evidence, linksterr
-from .constants import PROFILE_URL
+from .constants import PROFILE_URL, SITE_KEY
 from .models import AccountActivity, AgencySubscription, Customer, Dispute, StripeEvent, SubscriptionStat
 
 
@@ -129,8 +129,8 @@ class AgencySubscriptionAdmin(admin.ModelAdmin):
 
 @admin.register(Customer)
 class CustomerAdmin(admin.ModelAdmin):
-    list_display = ("user", "email_verified", "lang", "created_at", "panel")
-    list_filter = ("email_verified", "lang")
+    list_display = ("user", "site", "email_verified", "lang", "created_at", "panel")
+    list_filter = ("site", "email_verified", "lang")
     search_fields = ("user__email",)
     raw_id_fields = ("user",)
     readonly_fields = ("panel",)
@@ -154,10 +154,13 @@ class DisputeAdmin(admin.ModelAdmin):
     search_fields = ("dispute_id", "subscription__handle", "subscription__email")
     readonly_fields = [f.name for f in Dispute._meta.fields]
 
+    def get_queryset(self, request):
+        return super().get_queryset(request).filter(subscription__site=SITE_KEY)
+
 
 @admin.register(AccountActivity)
 class AccountActivityAdmin(admin.ModelAdmin):
-    list_display = ("user", "kind", "ip", "at")
-    list_filter = ("kind",)
+    list_display = ("user", "site", "kind", "ip", "at")
+    list_filter = ("site", "kind")
     search_fields = ("user__email", "ip")
-    readonly_fields = ("user", "kind", "ip", "user_agent", "at")
+    readonly_fields = ("user", "site", "kind", "ip", "user_agent", "at")

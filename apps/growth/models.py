@@ -2,8 +2,25 @@ from django.conf import settings
 from django.db import models
 from django.core.exceptions import ValidationError
 
-from .constants import PLATFORM_NAMES, words
+from .constants import PLATFORM_NAMES, SITE_KEY, words
 from .plan import CHOICES as PLAN_CHOICES
+
+# On the server these tables belong to another project of ours that uses the same database (owner, 2026-12-26: one place for
+# all customers and accounts). That project changes them; here `migrate` only checks that they fit (core/tables.py). The
+# migrations of this app are for a computer and for the tests, where the tables are this site's own.
+
+
+def site_field():
+    """The site a row came from: how the shared admin list tells whose customer it is."""
+    return models.CharField("Site", max_length=40, default=SITE_KEY, db_default=SITE_KEY, editable=False)
+
+
+class OwnSite(models.Manager):
+    """This site's rows only. Pages, emails, Stripe events and deliveries work with these, and the other site does the
+    same with its own: nobody is mailed twice, no package is delivered twice."""
+
+    def get_queryset(self):
+        return super().get_queryset().filter(site=SITE_KEY)
 
 
 class Customer(models.Model):
@@ -12,6 +29,7 @@ class Customer(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="customer")
     email_verified = models.BooleanField("E-posta onaylı", default=False)
     lang = models.CharField("Dil", max_length=5, default="en")
+    site = site_field()   # where the account was made; it opens on both sites (backends.py)
     created_at = models.DateTimeField("Oluşturuldu", auto_now_add=True)
 
     class Meta:
@@ -36,6 +54,7 @@ class AgencySubscription(models.Model):
     ]
     PLATFORMS = [("instagram", "Instagram"), ("tiktok", "TikTok")]
 
+    site = site_field()
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="growth_subscriptions")
     email = models.EmailField("E-posta", blank=True)
     platform = models.CharField("Platform", max_length=12, choices=PLATFORMS, default="instagram")
@@ -100,6 +119,9 @@ class AgencySubscription(models.Model):
     gclid = models.CharField(max_length=150, blank=True)
     created_at = models.DateTimeField("Oluşturuldu", auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    objects = OwnSite()
+    every_site = models.Manager()
 
     class Meta:
         ordering = ["-created_at"]
@@ -195,6 +217,7 @@ class AccountActivity(models.Model):
     kind = models.CharField("Ne", max_length=12, choices=KINDS)
     ip = models.GenericIPAddressField(null=True, blank=True)
     user_agent = models.CharField("Tarayıcı", max_length=300, blank=True)
+    site = site_field()
     at = models.DateTimeField("Zaman", auto_now_add=True, db_index=True)
 
     class Meta:
@@ -231,7 +254,8 @@ class Dispute(models.Model):
 
 
 class StripeEvent(models.Model):
-    """Processed webhook event ids, so a retried delivery is handled once."""
+    """Processed webhook event ids, so a retried delivery is handled once. Stripe sends the same event to every site on the
+    account: ours carry this site's name in front (views.webhook), or the other site's note would make us skip a payment."""
 
     event_id = models.CharField(max_length=80, unique=True)
     type = models.CharField(max_length=80)

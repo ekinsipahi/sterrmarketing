@@ -20,6 +20,8 @@ RENDER_EXTERNAL_HOSTNAME = env("RENDER_EXTERNAL_HOSTNAME", default="")
 if RENDER_EXTERNAL_HOSTNAME:
     ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
     CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_EXTERNAL_HOSTNAME}")
+if env("RENDER", default="") and not env("SECRET_KEY", default=""):
+    raise ImproperlyConfigured("SECRET_KEY is empty: fill it in under Environment (a long random text of its own).")
 
 # Canonical origin used for canonical URLs, the sitemap, OG tags and Stripe return addresses (no trailing slash).
 SITE_URL = env("SITE_URL", default="https://sterrmarketing.com").rstrip("/")
@@ -69,13 +71,13 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = "config.wsgi.application"
+AUTHENTICATION_BACKENDS = ["apps.growth.backends.ConfirmedAccounts"]
 
 # Postgres (Supabase "Session pooler": Render has no IPv6) from DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASSWORD or from
 # DATABASE_URL, otherwise SQLite. Tests always run on SQLite so they never create databases on the server.
-# The database may be shared with another Django site, its tables never: the names would be the same (auth_user,
-# django_migrations, growth_...). This site signs in with a database user of its own, whose tables stand in the schema
-# DB_SCHEMA (deploy/shared-database.sql). apps/core/own_schema.py refuses every other place before anything is written.
-DB_SCHEMA = env("DB_SCHEMA", default="sterrmarketing")
+# On the server the database is the one of another project of ours, and so are the tables of accounts and packages: one place
+# for all customers, every row says which site it came from (apps/growth/models.py). This site never changes those tables;
+# apps/core/tables.py checks that they fit before a new version goes live.
 if TESTING:
     DATABASES = {"default": env.db_url_config(f"sqlite:///{BASE_DIR / 'db.sqlite3'}")}
 elif env("DATABASE_URL", default=""):
@@ -94,8 +96,10 @@ elif env("RENDER", default=""):
                                "fill in DB_HOST, DB_PORT, DB_NAME, DB_USER and DB_PASSWORD under Environment.")
 else:
     DATABASES = {"default": env.db_url_config(f"sqlite:///{BASE_DIR / 'db.sqlite3'}")}
-DATABASES["default"]["CONN_MAX_AGE"] = env.int("CONN_MAX_AGE", default=60)
-if DATABASES["default"]["ENGINE"].endswith("postgresql"):
+SHARED_TABLES = DATABASES["default"]["ENGINE"].endswith("postgresql")
+# The pooler has few places and the other site needs its own: a connection goes back after every request.
+DATABASES["default"]["CONN_MAX_AGE"] = env.int("CONN_MAX_AGE", default=0 if SHARED_TABLES else 60)
+if SHARED_TABLES:
     DATABASES["default"]["CONN_HEALTH_CHECKS"] = False
     DATABASES["default"].setdefault("OPTIONS", {})["sslmode"] = env("DB_SSLMODE", default="require")
 

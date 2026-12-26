@@ -28,6 +28,7 @@ from apps.core.net import client_ip as _client_ip
 from apps.pages import site
 
 from . import activity, billing, linksterr
+from .backends import forget_unconfirmed_password
 from .ui import UI, ui as ui_for
 from .forms import HandleForm, LoginForm, NewPasswordForm, ResetRequestForm
 from .constants import PROFILE_URL
@@ -432,8 +433,9 @@ def reset_confirm(request, uidb64, token):
     if request.method == "POST" and form.is_valid():
         user.set_password(form.cleaned_data["password"])
         user.save()
-        Customer.objects.filter(user=user).update(email_verified=True)  # the reset link came through their inbox
-        login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+        Customer.objects.update_or_create(user=user, defaults={"email_verified": True},   # the link came through their inbox
+                                          create_defaults={"email_verified": True, "lang": code})
+        login(request, user)
         return redirect(f"{reverse('growth:account')}?lang={code}&reset=1")
     return render(request, "growth/account.html", _ctx(request, code, "reset_confirm", form=form))
 
@@ -450,7 +452,7 @@ def set_password(request):
     if request.method == "POST" and form.is_valid():
         request.user.set_password(form.cleaned_data["password"])
         request.user.save()
-        login(request, request.user, backend="django.contrib.auth.backends.ModelBackend")  # keeps this session
+        login(request, request.user)  # keeps this session
         return redirect(f"{reverse('growth:account')}?lang={code}&reset=1")
     return render(request, "growth/account.html", _ctx(request, code, "set_password", form=form),
                   status=400 if form.errors else 200)
@@ -507,9 +509,10 @@ def google_complete(request):
         request.session["growth_signup"] = {"method": "google", "language": code}
     if not user.is_active:
         return redirect(failed)
+    forget_unconfirmed_password(user)
     customer, _ = Customer.objects.get_or_create(user=user, defaults={"lang": code})
     if not customer.email_verified:  # Google has verified the address
         customer.email_verified = True
         customer.save(update_fields=["email_verified"])
-    login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+    login(request, user)
     return redirect(flow.get("next") or f"{reverse('growth:account')}?lang={code}")
