@@ -1,0 +1,6 @@
+{% if p.faqs %}<section class="sec" aria-labelledby="faq-title">
+  <div class="wrap">
+    <div class="sec__head"><h2 class="h2" id="faq-title">{{ t.faq_title }}</h2></div>
+    <div class="faq">{% for q, a in p.faqs %}<details{% if forloop.first %} open{% endif %}><summary>{{ q }}</summary><p>{{ a }}</p></details>{% endfor %}</div>
+  </div>
+</section>{% endif %}

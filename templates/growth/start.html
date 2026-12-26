@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load audience %}
+{% block title %}{{ gu.start_title }} {{ company.brand }}{% endblock %}
+{% block content %}
+<section class="hero" style="padding-top:clamp(20px,3vw,40px)">
+  <div class="wrap checkout">
+    <div class="desk">
+      <div><h1 class="h2">{{ gu.start_title }}</h1><p class="muted" style="margin-top:8px">{{ gu.start_lead }}</p></div>
+      {% if canceled %}<p class="note note--plain" role="status">{% include "partials/i/alert.svg" %}<span>{{ gu.canceled }}</span></p>{% endif %}
+      {% if order_error %}<p class="note note--red" role="alert">{% include "partials/i/alert.svg" %}<span>{{ order_error }}</span></p>{% endif %}
+      {% if signed_in %}<p class="note note--ok">{% include "partials/i/check.svg" %}<span>{{ signed_in }}</span></p>{% endif %}
+      {% if payments %}{% include "partials/_platform_pick.html" %}{% endif %}
+      {% include "partials/_buy_rows.html" %}
+      <p class="note note--red" role="note">{% include "partials/i/alert.svg" %}<span>{{ gu.public_warning }}</span></p>
+      <p class="note note--red" role="note">{% include "partials/i/alert.svg" %}<span>{{ gu.country_notice }}</span></p>
+      {% if payments %}<p class="field__help">{{ gu.secure_note }} {{ gu.policy }}</p>
+      <p class="agree">{{ agree_label }}</p>{% endif %}
+    </div>
+    <aside class="checkout__side" aria-label="{{ gu.audience_title }}">
+      {% audience_chart gu %}
+      <div class="card"><h2 class="h3" style="margin-bottom:16px">{{ gu.next_title }}</h2>
+        <ol class="next">{% for title, text in gu.next_steps %}<li><div><b>{{ title }}</b><span>{{ text }}</span></div></li>{% endfor %}</ol>
+        <ul class="assure" style="margin-top:18px">{% for a in gu.assure %}<li>{% include "partials/i/check.svg" %}<span>{{ a }}</span></li>{% endfor %}</ul>
+        <p style="margin-top:18px"><a class="g-link" href="{{ company.google_profile }}" target="_blank" rel="noopener">{% include "partials/i/google.svg" %}{{ t.google_reviews }}</a></p>
+      </div>
+    </aside>
+  </div>
+</section>
+{% endblock %}

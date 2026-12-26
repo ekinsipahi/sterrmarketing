@@ -1,0 +1,111 @@
+"""The website + customer acquisition plans: a site built start to finish, the work that brings customers to it,
+and visibility in Google and in AI answers. Monthly.
+
+English: "Start" opens Stripe Checkout (US dollars), from a page or from the customer's dashboard. Turkish:
+prices are in lira + KDV and need an invoice, so the button leads to the contact page. A paid session arrives
+through the growth webhook (apps.growth.views._on_checkout), which hands every session whose metadata.app is
+APP to on_paid()."""
+from django.conf import settings
+from django.core.mail import EmailMessage
+from django.urls import reverse
+
+from apps.growth import billing
+
+from . import site
+
+APP = "sterrmarketing-plan"
+KEYS = ("spark", "momentum", "dominance")
+# What a month costs. TRY is shown on the Turkish page (+ KDV), never charged by card here.
+PRICES = {"spark": {"usd": 749, "try": 38499}, "momentum": {"usd": 1499, "try": 76999}, "dominance": {"usd": 2499, "try": 127999}}
+POPULAR = "momentum"
+
+
+def pays_online(code):
+    return code == "en" and billing.enabled()
+
+
+def amount(key, code):
+    """'$749' / '38.499 ₺'."""
+    if code == "tr":
+        return f"{PRICES[key]['try']:,}".replace(",", ".") + " ₺"
+    return f"${PRICES[key]['usd']:,}"
+
+
+def for_page(code):
+    """The three plans with their display strings, for any page that shows them."""
+    from .content import CHROME, PAGES
+
+    t, plans = CHROME[code], PAGES[code]["websites"]["plans"]
+    return [{"key": k, "amount": amount(k, code), "value": str(PRICES[k]["try" if code == "tr" else "usd"]),
+             "popular": k == POPULAR, **plans[k],
+             "start": t["web_start"].replace("{name}", plans[k]["name"]),
+             "ask": t["web_ask"].replace("{name}", plans[k]["name"]),
+             "ask_url": site.contact_url(code, k)} for k in KEYS]
+
+
+def create_session(key, source="", back="", email="", customer=""):
+    """A Stripe Checkout session for a monthly plan in US dollars; returns its URL. `back`: where a buyer who
+    leaves without paying returns (a path of ours). `customer` / `email`: the signed-in buyer's Stripe customer,
+    or their email, so a plan bought from the dashboard lands on the same account."""
+    meta = {"app": APP, "plan": key, "currency": "usd", "lang": "en", "source_page": source[:300]}
+    back = settings.SITE_URL + (back or site.PATHS["websites"]["en"])
+    params = {
+        "mode": "subscription",
+        "line_items": [{"quantity": 1, "price_data": {
+            "currency": "usd", "unit_amount": PRICES[key]["usd"] * 100, "recurring": {"interval": "month"},
+            "product_data": {"name": f"Sterr Marketing · {key.capitalize()} · website + customer acquisition"}}}],
+        "billing_address_collection": "auto",
+        "custom_fields": [{"key": "business", "type": "text", "label": {"type": "custom", "custom": "Business name"}}],
+        "success_url": f"{settings.SITE_URL}{reverse('pages:done')}?paid=1",
+        "cancel_url": f"{back}{'&' if '?' in back else '?'}canceled=1#plans",
+        "metadata": meta,
+        "subscription_data": {"metadata": meta},
+    }
+    if customer:
+        params["customer"] = customer
+    else:
+        params["phone_number_collection"] = {"enabled": True}
+        if email:
+            params["customer_email"] = email
+    return billing._client().v1.checkout.sessions.create(params=params).url
+
+
+def notify(lead):
+    """Tell the team about an enquiry or a paid plan, in Turkish. Never raises."""
+    to = list(dict.fromkeys([*settings.LEAD_NOTIFY_EMAILS, *settings.GROWTH_NOTIFY_EMAILS]))
+    title = "Web sitesi planı ÖDENDİ" if lead.paid else "Siteden yeni mesaj"
+    body = (f"{title}\nSite: {settings.TEAM_MAIL_SITE} (Sterr Marketing sitesinden geldi)\n\nAd: {lead.name}\nİşletme: {lead.business or '-'}\nPlan: {lead.plan or '-'} {lead.amount}\n"
+            f"Telefon: {lead.phone or '-'}\nE-posta: {lead.email or '-'}\nDil: {lead.lang}\n\n{lead.message}\n\n"
+            f"Admin: {settings.SITE_URL}/admin/pages/lead/{lead.pk}/change/\n")
+    try:
+        EmailMessage(subject=f"[{settings.TEAM_MAIL_SITE}] {title}: {lead.business or lead.name}", body=body, from_email=settings.DEFAULT_FROM_EMAIL,
+                     to=to, reply_to=[lead.email] if lead.email else None).send(fail_silently=False)
+    except Exception:
+        import logging
+        logging.getLogger(__name__).exception("Lead email failed for #%s", lead.pk)
+        return False
+    type(lead).objects.filter(pk=lead.pk).update(notified=True)
+    return True
+
+
+def on_paid(session):
+    """A paid plan checkout: save the buyer and tell the team. Stripe may deliver the event twice."""
+    from .models import Lead
+
+    if session.get("payment_status") != "paid":
+        return None
+    known = Lead.objects.filter(stripe_checkout_session_id=session.get("id") or "-").first()
+    if known is not None:
+        return known
+    meta = session.get("metadata") or {}
+    details = session.get("customer_details") or {}
+    business = next((f.get("text", {}).get("value") or "" for f in session.get("custom_fields") or [] if f.get("key") == "business"), "")
+    key = meta.get("plan") if meta.get("plan") in PRICES else ""
+    lead = Lead.objects.create(
+        name=(details.get("name") or business or "?")[:100], email=details.get("email") or "", phone=(details.get("phone") or "")[:40],
+        business=business[:120], plan=key, lang="en", paid=True, amount=f"${PRICES[key]['usd']:,} / ay" if key else "",
+        stripe_subscription_id=(session.get("subscription") or "")[:64], stripe_checkout_session_id=(session.get("id") or "")[:128],
+        stripe_customer_id=(session.get("customer") or "")[:64],
+        source_page=(meta.get("source_page") or "")[:300], message="Stripe Checkout ile ödendi.")
+    notify(lead)
+    return lead

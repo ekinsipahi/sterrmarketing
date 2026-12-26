@@ -1,0 +1,432 @@
+"""Every page answers in each language it has, says nothing the house rules forbid, and sells with a button."""
+import csv
+import itertools
+import json
+import re
+import unittest
+from html import unescape
+from unittest import mock
+
+from django.conf import settings
+from django.core import mail
+from django.core.cache import cache
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from django.utils.html import escape
+
+from apps.core.company import COMPANY
+from apps.core.testing import Browser, pressed, stamp_from
+from apps.growth import billing
+
+from . import site, validate, webplans
+from .content import CHROME, LEGAL, PAGES
+from .models import Lead
+
+OLD_PER_METRIC = ("/instagram-followers/", "/instagram-likes/", "/instagram-comments/", "/instagram-engagement/",
+                  "/tr/instagram-takipci/", "/tr/instagram-begeni/", "/tr/instagram-yorum/")
+
+
+def visible(html):
+    html = re.sub(r"<(script|style)\b.*?</\1>", " ", html, flags=re.S | re.I)
+    return re.sub(r"<[^>]+>", " ", html)
+
+
+def fields(html):
+    """The things a visitor would have to fill in: inputs that are not hidden, and text areas. The bot check's
+    trap (name="fax") is off-screen and hidden from screen readers: no person ever meets it."""
+    return [tag for tag in re.findall(r"<(?:input|textarea|select)\b[^>]*>", html)
+            if 'type="hidden"' not in tag and 'name="fax"' not in tag]
+
+
+def schema(html):
+    """The page's JSON-LD as {type: [nodes]}."""
+    found = re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
+    nodes = {}
+    for block in found:
+        for node in json.loads(block)["@graph"]:
+            nodes.setdefault(node["@type"], []).append(node)
+    return nodes
+
+
+def every_page():
+    return [(key, code, path) for key, paths in site.PATHS.items() for code, path in paths.items()]
+
+
+def google_pages():
+    """The pages open to Google: in the sitemap, without noindex."""
+    return [(key, code, path) for key, code, path in every_page() if site.indexed(key, code)]
+
+
+FOLD = str.maketrans("çğıöşüâîû", "cgiosuaiu")
+
+
+def folded(text):
+    """Lowercase with the Turkish letters folded, and every run of other characters a single space, so that
+    "Instagram'da Takipçi" and "instagram-takipci" compare as words."""
+    text = unescape(text).replace("İ", "i").replace("I", "ı").lower().translate(FOLD)
+    return " " + re.sub(r"[^a-z0-9]+", " ", text).strip() + " "
+
+
+def strings(node):
+    if isinstance(node, str):
+        yield node
+    elif isinstance(node, dict):
+        for value in node.values():
+            yield from strings(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from strings(value)
+
+
+class Pages(TestCase):
+    def test_the_copy_follows_the_house_rules(self):
+        self.assertEqual(validate.problems(), [])
+
+    def test_every_page_renders_in_each_language_it_has(self):
+        for key, code, path in every_page():
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200)
+                html = response.content.decode()
+                self.assertIn(f'<html lang="{code}"', html)
+                self.assertEqual(len(re.findall(r"<h1[ >]", html)), 1)
+                self.assertIn(f'<link rel="canonical" href="{settings.SITE_URL}{path}">', html)
+                # en, tr and x-default for a page in both languages; none for a page in one, or kept out of Google in one
+                both = len(site.PATHS[key]) == 2 and not any((key, c) in site.NOINDEX_IN for c in site.PATHS[key])
+                self.assertEqual(html.count('<link rel="alternate" hreflang="'), 3 if both else 0)
+                text = visible(html)
+                for what, pattern in validate._FORBIDDEN:
+                    self.assertIsNone(pattern.search(text), f"{path}: {what}")
+                self.assertIsNone(re.search(r"\{[a-z]_[a-z]+\}", html))
+                self.assertNotIn("{{", html)
+
+    def test_every_page_says_who_we_are_and_what_it_answers_in_schema(self):
+        for key, code, path in every_page():
+            with self.subTest(path=path):
+                nodes = schema(self.client.get(path).content.decode())
+                self.assertEqual(nodes["Organization"][0]["founder"]["name"], COMPANY["founder"])
+                page = PAGES[code].get(key, {})
+                if page.get("faqs"):
+                    self.assertEqual(len(nodes["FAQPage"][0]["mainEntity"]), len(page["faqs"]))
+                if key != "home":
+                    self.assertEqual(nodes["BreadcrumbList"][0]["itemListElement"][-1]["item"], settings.SITE_URL + path)
+                if page.get("guide"):
+                    article = nodes["Article"][0]
+                    self.assertEqual((article["author"]["name"], article["datePublished"]), (COMPANY["founder"], page["published"]))
+                elif page.get("offer"):
+                    self.assertEqual(len(nodes["Service"][0]["offers"]), 3)
+
+    def test_the_only_fields_on_the_site_are_the_contact_page_s(self):
+        for key, code, path in every_page():
+            found = fields(self.client.get(path).content.decode())
+            if key == "contact":
+                self.assertEqual(len(found), 3, path)      # name, how to answer, and the message
+            else:
+                self.assertEqual(found, [], path)
+
+    def test_instagram_pages_sell_with_a_button_and_show_the_google_profile(self):
+        with mock.patch.object(billing, "enabled", lambda: True):
+            for key, code, path in every_page():
+                page = PAGES[code].get(key, {})
+                if page.get("offer") != "packages" or page.get("guide"):
+                    continue
+                html = self.client.get(path).content.decode()
+                self.assertIn(f'action="{reverse("growth:order")}"', html, path)
+                self.assertIn('name="plan" value="rising"', html, path)
+                self.assertIn("g.page/r/", html, path)
+                self.assertNotIn("/review", html.split("g.page/r/")[1][:40], path)   # the profile, never the write-a-review link
+
+    def test_there_is_one_page_per_platform_not_one_per_metric(self):
+        for path in OLD_PER_METRIC:
+            self.assertEqual(self.client.get(path).status_code, 404, path)
+        for key, anchors in (("promotion", ("package", "followers", "where", "likes", "views", "comments", "engagement", "boost")),
+                             ("tiktok", ("package", "followers", "where", "likes", "views", "comments", "promote"))):
+            for code in site.LANGS:
+                html = self.client.get(site.PATHS[key][code]).content.decode()
+                for anchor in anchors:
+                    self.assertIn(f'id="{anchor}"', html, (key, code))
+
+    def test_each_platform_page_sells_its_own_platform_and_points_to_the_other(self):
+        with mock.patch.object(billing, "enabled", lambda: True):
+            for key, platform, other in (("promotion", "instagram", "tiktok"), ("tiktok", "tiktok", "promotion")):
+                for code in site.LANGS:
+                    html = self.client.get(site.PATHS[key][code]).content.decode()
+                    self.assertIn(f'name="platform" value="{platform}"', html, (key, code))
+                    self.assertNotIn(f'name="platform" value="{site.PLATFORM_OF[other]}"', html, (key, code))
+                    self.assertNotIn("data-pick", html, (key, code))           # no switch: the page is about one platform
+                    self.assertIn(f'class="desk__switch" href="{site.PATHS[other][code]}"', html, (key, code))
+            self.assertIn('href="/start/?for=tiktok"', self.client.get(site.PATHS["tiktok"]["en"]).content.decode())
+            for code in site.LANGS:                                            # the creators page sells both: the switch
+                both = self.client.get(site.PATHS["influencer"][code]).content.decode()
+                self.assertIn('data-pick-to="tiktok"', both, code)
+                self.assertIn('name="platform" value="instagram"', both, code)
+
+    def test_the_trade_pages_are_english_only_and_linked_only_there(self):
+        for key in ("plumbers", "electricians", "salons"):
+            self.assertEqual(list(site.PATHS[key]), ["en"])
+            path = site.PATHS[key]["en"]
+            self.assertIn(f'href="{path}"', self.client.get(site.PATHS["local"]["en"]).content.decode())
+            self.assertNotIn(path, self.client.get(site.PATHS["local"]["tr"]).content.decode())
+            # the language switch of a page with no Turkish version leads to the page above it
+            self.assertIn(f'href="{site.PATHS["local"]["tr"]}" hreflang="tr"', self.client.get(path).content.decode())
+
+    def test_a_guide_carries_its_author_and_its_dates(self):
+        for code, when in (("en", "December 21, 2026"), ("tr", "21 Aralık 2026")):
+            html = self.client.get(site.PATHS["g_followers"][code]).content.decode()
+            self.assertIn(COMPANY["founder"], html)
+            self.assertIn(f'<time datetime="2026-12-21">{when}</time>', html)
+            self.assertIn('<meta property="og:type" content="article">', html)
+            hub = self.client.get(site.PATHS["guides"][code]).content.decode().split("<footer")[0]
+            for key in PAGES[code]["guides"]["list"]:          # a guide kept out of Google has no card on the hub
+                self.assertEqual(f'href="{site.PATHS[key][code]}"' in hub, site.indexed(key, code), (key, code))
+
+    def test_purchase_pages_and_the_account_stay_out_of_search(self):
+        for path in ("/start/", "/tr/basla/", "/order/done/", "/account/login/", "/thanks/"):
+            self.assertContains(self.client.get(path), "noindex")
+        robots = self.client.get("/robots.txt").content.decode()
+        for line in ("Disallow: /account/", "Disallow: /order/", "Disallow: /thanks/", "Sitemap:"):
+            self.assertIn(line, robots)
+
+    def test_the_sitemap_lists_every_page_open_to_google_once(self):
+        xml = self.client.get("/sitemap.xml").content.decode()
+        for key, code, path in every_page():
+            self.assertEqual(xml.count(f"<loc>{settings.SITE_URL}{path}</loc>"), 1 if site.indexed(key, code) else 0, path)
+        self.assertEqual(xml.count("<url>"), len(google_pages()))
+        for hidden in ("/start/", "/thanks/", "/account/"):
+            self.assertNotIn(hidden, xml)
+
+    def test_light_or_dark_comes_from_the_device(self):
+        css = open(settings.BASE_DIR / "static" / "css" / "site.css", encoding="utf-8").read()
+        light = re.findall(r'(?:\(prefers-color-scheme: light\) \{ :root:not\(\[data-theme\]\)|:root\[data-theme="light"\]) \{\n(.*?)\n\}', css, re.S)
+        self.assertEqual(len(light), 2)
+        self.assertEqual(light[0].strip(), light[1].strip())      # without scripts and with them: the same light theme
+        js = open(settings.BASE_DIR / "static" / "js" / "site.js", encoding="utf-8").read()
+        self.assertIn('addEventListener("change", followDevice)', js)   # the device changes its setting: the page follows at once
+        self.assertNotIn("localStorage.setItem", js.split("light or dark")[1].split("menu (phones")[0])  # the switch lasts one visit
+        for path, label in ((site.PATHS["home"]["en"], "Switch to light mode"), (site.PATHS["home"]["tr"], "Açık temaya geç")):
+            html = self.client.get(path).content.decode()
+            head = html.split("</head>")[0]
+            self.assertIn("data-theme-toggle", html)
+            self.assertIn(label, html)
+            # the device's setting is read before the style sheet, so the first paint is already right
+            self.assertLess(head.index('matchMedia("(prefers-color-scheme: light)")'), head.index('rel="stylesheet"'))
+
+    def test_every_class_a_page_uses_is_styled(self):
+        css = open(settings.BASE_DIR / "static" / "css" / "site.css", encoding="utf-8").read()
+        styled = set(re.findall(r"\.([a-zA-Z_][\w-]*)", css))
+        hooks = {"closing"}                                        # names a section, styles nothing
+        for key, code, path in every_page():
+            html = self.client.get(path).content.decode()
+            used = {name for value in re.findall(r'class="([^"]*)"', html) for name in value.split()}
+            self.assertEqual(used - styled - hooks, set(), path)
+
+    def test_an_unknown_address_is_a_real_404(self):
+        self.assertEqual(self.client.get("/instagram-followers-cheap/").status_code, 404)
+        self.assertEqual(self.client.get("/tr/yok/").status_code, 404)
+
+
+PHRASES = settings.BASE_DIR / "docs" / "keywords" / "sterragency_keywords.tsv"   # kept on the team's computer only
+
+
+class OneSiteOneSubject(TestCase):
+    """This site does not repeat the subjects of the company's other site: the pages in site.NOINDEX stay out of the
+    sitemap, and no page open to Google uses a phrase from the local list (skipped where the list is missing)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.phrases = {}
+        if not PHRASES.exists():
+            return
+        with open(PHRASES, encoding="utf-8") as f:
+            for row in csv.DictReader(f, delimiter="\t"):
+                cls.phrases.setdefault(row["lang"], set()).add(folded(row["phrase"]).strip())
+
+    def google_reads(self, html, path):
+        """What a search engine reads of a page: its address, title, description and visible words, and its schema."""
+        head = re.findall(r'<meta (?:name|property)="(?:description|og:title|og:description)" content="([^"]*)"', html)
+        ld = [text for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
+              for text in strings(json.loads(block))]
+        return folded(" ".join([path, visible(html), *head, *ld]))
+
+    @unittest.skipUnless(PHRASES.exists(), "the phrase list is not in the repository")
+    def test_the_list_is_there_in_both_languages(self):
+        self.assertGreater(len(self.phrases["en"]), 500)
+        self.assertGreater(len(self.phrases["tr"]), 100)
+        for code, phrase in (("en", "buy instagram followers"), ("en", "small business website design"),
+                             ("tr", "instagram takipci satin al"), ("tr", "web sitesi fiyatlari")):
+            self.assertIn(phrase, self.phrases[code])
+
+    @unittest.skipUnless(PHRASES.exists(), "the phrase list is not in the repository")
+    def test_no_page_open_to_google_repeats_the_other_site(self):
+        for key, code, path in google_pages():
+            with self.subTest(path=path):
+                text = self.google_reads(self.client.get(path).content.decode(), path)
+                self.assertEqual(sorted(p for p in self.phrases[code] if f" {p} " in text), [])
+
+    def test_the_pages_kept_out_of_google_stay_reachable(self):
+        self.assertEqual(len(google_pages()), 20)
+        for key, code, path in every_page():
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200)
+                if site.indexed(key, code):
+                    self.assertNotContains(response, 'name="robots"')
+                else:
+                    self.assertContains(response, '<meta name="robots" content="noindex, follow">')
+
+
+class NoTemplatedPages(TestCase):
+    """Every page open to Google is written on its own: no two in one language share more than a fifth of their own
+    copy, counted in runs of five words. The shared parts (menu, plans, founder, closing) are not counted."""
+
+    LIMIT = 0.20
+    COUNT = 20      # pages open to Google; a new one is a decision, not a side effect
+
+    def test_no_two_pages_open_to_google_are_variants_of_one_another(self):
+        runs = {}
+        for key, code, path in google_pages():
+            page = (LEGAL if key in site.LEGAL_KEYS else PAGES)[code][key]
+            words = folded(" ".join(strings(page))).split()
+            runs[(key, code)] = {" ".join(words[i:i + 5]) for i in range(len(words) - 4)}
+        self.assertEqual(len(runs), self.COUNT)
+        for a, b in itertools.combinations(runs, 2):
+            if a[1] == b[1]:
+                with self.subTest(a=a, b=b):
+                    shared = len(runs[a] & runs[b]) / min(len(runs[a]), len(runs[b]))
+                    self.assertLessEqual(shared, self.LIMIT)
+
+
+class Contact(TestCase):
+    """The one form: a name, one way to answer, and optionally what it is about."""
+    client_class = Browser
+
+    def setUp(self):
+        cache.clear()
+
+    def send(self, code="en", **data):
+        headers = {k: data.pop(k) for k in list(data) if k.startswith("HTTP_")}
+        return self.client.post(site.PATHS["contact"][code], {"name": "Ada", "contact": "ada@example.com", **pressed(), **data}, **headers)
+
+    @override_settings(LEAD_NOTIFY_EMAILS=["team@example.com"], GROWTH_NOTIFY_EMAILS=[])
+    def test_a_message_is_saved_and_the_team_is_told(self):
+        response = self.send(message="Boilers in Leeds", plan="spark")
+        self.assertEqual(response.status_code, 302)
+        lead = Lead.objects.get()
+        self.assertEqual((lead.name, lead.email, lead.phone, lead.plan, lead.amount, lead.paid), ("Ada", "ada@example.com", "", "spark", "$749", False))
+        self.assertEqual(mail.outbox[0].to, ["team@example.com"])
+        self.assertTrue(mail.outbox[0].subject.startswith("[sterrmarketing.com] "))      # which site the message came from
+        self.assertIn("Site: sterrmarketing.com", mail.outbox[0].body)
+        self.assertContains(self.client.get(response["Location"]), escape(PAGES["en"]["contact"]["done_title"]))
+
+    def test_a_phone_number_is_as_good_as_an_email(self):
+        self.send(code="tr", contact="+90 555 000 00 00")
+        lead = Lead.objects.get()
+        self.assertEqual((lead.email, lead.phone, lead.lang, lead.message), ("", "+90 555 000 00 00", "tr", ""))
+
+    def test_a_form_with_gaps_comes_back_with_its_errors(self):
+        response = self.send(name="", contact="")
+        self.assertEqual(response.status_code, 400)
+        self.assertContains(response, "data-form-errors", status_code=400)
+        self.assertEqual(Lead.objects.count(), 0)
+
+    def test_the_trap_drops_a_robot_quietly(self):
+        self.assertEqual(self.send(fax="1").status_code, 302)
+        self.assertEqual(Lead.objects.count(), 0)
+
+    @override_settings(LEAD_NOTIFY_EMAILS=["team@example.com"], GROWTH_NOTIFY_EMAILS=[])
+    def test_bots_are_dropped_quietly_and_nobody_is_mailed(self):
+        for data in ({"stamp": "made-up"}, {"message": "Visit http://a.example http://b.example http://c.example www.d.example"}):
+            self.assertEqual(self.send(**data)["Location"], f"{reverse('pages:done')}?lang=en", data)
+        self.assertEqual(self.client.post(site.PATHS["contact"]["en"], {"name": "Ada", "contact": "ada@example.com", **pressed()},
+                                          HTTP_USER_AGENT="curl/8.5").status_code, 302)
+        self.assertEqual((Lead.objects.count(), len(mail.outbox)), (0, 0))
+
+    def test_a_message_sent_too_quickly_comes_back_with_what_was_typed(self):
+        response = self.send(message="A site for my bakery", stamp=stamp_from(0.5))
+        self.assertContains(response, escape(PAGES["en"]["contact"]["form"]["again"]), status_code=400)
+        self.assertContains(response, "A site for my bakery", status_code=400)
+        self.assertEqual(Lead.objects.count(), 0)
+        self.assertEqual(self.send(message="A site for my bakery").status_code, 302)   # the next press goes through
+
+    def test_messages_from_one_address_are_limited(self):
+        from . import views
+        for _ in range(views.RATE_LIMIT):
+            self.assertEqual(self.send(HTTP_CF_CONNECTING_IP="203.0.113.9").status_code, 302)
+        response = self.send(HTTP_CF_CONNECTING_IP="203.0.113.9", HTTP_X_FORWARDED_FOR="10.1.2.3")
+        self.assertContains(response, escape(PAGES["en"]["contact"]["form"]["rate"]), status_code=400)
+        self.assertEqual(Lead.objects.count(), views.RATE_LIMIT)
+
+    def test_a_plan_s_ask_button_says_what_the_message_is_about(self):
+        html = self.client.get(site.contact_url("en", "momentum")).content.decode()
+        self.assertIn(escape(PAGES["en"]["contact"]["about_plan"].replace("{name}", "Momentum")), html)
+        self.assertIn('name="plan" value="momentum"', html)
+
+
+class WebsitePlans(TestCase):
+    client_class = Browser
+
+    def setUp(self):
+        cache.clear()
+
+    def test_the_website_buttons_check_for_bots_too(self):
+        from . import views
+        made = []
+        local = site.PATHS["local"]["en"]
+        post = lambda data, **headers: self.client.post(reverse("pages:plan_checkout"), {"lang": "en", "plan": "spark", "back": local, **data}, **headers)
+        with mock.patch.object(webplans, "pays_online", lambda code: True), \
+                mock.patch.object(webplans, "create_session", lambda key, **kw: made.append(key) or "https://checkout.stripe.test/web"):
+            self.assertEqual(post({**pressed(), "fax": "1"})["Location"], local)                     # the trap: quietly back
+            self.assertEqual(post(pressed(), HTTP_USER_AGENT="Go-http-client/1.1")["Location"], local)  # a program
+            self.assertEqual(post({"stamp": stamp_from(0.1), "touch": "1"})["Location"], local + "?error=again#plans")
+            self.assertEqual(made, [])
+            self.assertContains(self.client.get(local + "?error=again"), escape(CHROME["en"]["web_again"]))
+            for _ in range(views.WEB_LIMIT):
+                self.assertEqual(post(pressed()).status_code, 303)
+            self.assertEqual(post(pressed())["Location"], local + "?error=rate#plans")
+            self.assertContains(self.client.get(local + "?error=rate"), escape(CHROME["en"]["web_rate"]))
+            self.assertEqual(len(made), views.WEB_LIMIT)
+
+    def test_start_goes_straight_to_stripe_where_plans_are_paid_online(self):
+        asked = {}
+
+        def create_session(key, **kwargs):
+            asked.update(kwargs, key=key)
+            return f"https://checkout.stripe.test/{key}"
+
+        with mock.patch.object(webplans, "pays_online", lambda code: code == "en"), mock.patch.object(webplans, "create_session", create_session):
+            for key in ("websites", "local", "plumbers"):
+                html = self.client.get(site.PATHS[key]["en"]).content.decode()
+                self.assertIn(f'action="{reverse("pages:plan_checkout")}"', html, key)
+                self.assertEqual(fields(html), [], key)
+            local = site.PATHS["local"]["en"]
+            response = self.client.post(reverse("pages:plan_checkout"), {"lang": "en", "plan": "momentum", "back": local, **pressed()})
+            self.assertEqual((response.status_code, response["Location"]), (303, "https://checkout.stripe.test/momentum"))
+            self.assertEqual((asked["back"], asked["email"], asked["customer"]), (local, "", ""))
+            # a return address that is not a page of ours is not trusted
+            self.client.post(reverse("pages:plan_checkout"), {"lang": "en", "plan": "spark", "back": "https://elsewhere.example/", **pressed()})
+            self.assertEqual(asked["back"], site.PATHS["websites"]["en"])
+            # an unknown plan, and Turkish (lira and an invoice), go to the contact page
+            self.assertEqual(self.client.post(reverse("pages:plan_checkout"), {"lang": "en", "plan": "nope", **pressed()})["Location"], site.PATHS["contact"]["en"])
+            self.assertEqual(self.client.post(reverse("pages:plan_checkout"), {"lang": "tr", "plan": "spark", **pressed()})["Location"], site.contact_url("tr", "spark"))
+
+    def test_where_plans_are_not_paid_online_each_card_leads_to_the_contact_page(self):
+        html = self.client.get(site.PATHS["websites"]["tr"]).content.decode()
+        self.assertNotIn(f'action="{reverse("pages:plan_checkout")}"', html)
+        for key in webplans.KEYS:
+            self.assertIn(f'href="{site.contact_url("tr", key)}"', html)
+        self.assertIn("+ KDV", html)
+
+    def test_a_buyer_who_left_stripe_is_told_nothing_was_charged(self):
+        from .content import CHROME
+        self.assertContains(self.client.get(site.PATHS["websites"]["en"] + "?canceled=1"), escape(CHROME["en"]["web_canceled"]))
+
+    def test_a_paid_plan_is_recorded_once(self):
+        session = {"id": "cs_web_1", "payment_status": "paid", "subscription": "sub_web_1", "customer": "cus_web_1",
+                   "metadata": {"app": webplans.APP, "plan": "spark"},
+                   "customer_details": {"name": "Ada", "email": "ada@example.com", "phone": "+447700900123"},
+                   "custom_fields": [{"key": "business", "text": {"value": "Ada Plumbing"}}]}
+        webplans.on_paid(session)
+        webplans.on_paid(session)
+        lead = Lead.objects.get()
+        self.assertEqual((lead.paid, lead.plan, lead.business, lead.stripe_customer_id), (True, "spark", "Ada Plumbing", "cus_web_1"))
+        self.assertContains(self.client.get(reverse("pages:done") + "?paid=1"), escape(PAGES["en"]["contact"]["paid_title"]))

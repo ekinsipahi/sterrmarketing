@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero hero--plain">
+  <div class="wrap hero__grid"><div class="hero__copy">
+    {% include "partials/_crumbs.html" %}
+    <p class="eyebrow">{{ p.eyebrow }}</p>
+    <h1 class="h1">{{ p.h1.0 }}<em>{{ p.h1.1 }}</em></h1>
+    <p class="lede">{{ p.lede }}</p>
+    <div class="row" style="margin-top:8px"><a class="g-link" href="{{ company.google_profile }}" target="_blank" rel="noopener">{% include "partials/i/google.svg" %}{{ t.google_reviews }}</a><a class="btn btn--line btn--sm" href="https://www.instagram.com/{{ company.founder_instagram }}/" target="_blank" rel="noopener">{{ t.instagram_founder }}</a></div>
+  </div></div>
+</section>
+<section class="sec"><div class="wrap">
+  <div class="sec__head"><h2 class="h2">{{ p.story_title.0 }}<em>{{ p.story_title.1 }}</em></h2></div>
+  <div class="prose">{% for para in p.story %}<p>{{ para }}</p>{% endfor %}</div>
+</div></section>
+<section class="sec"><div class="wrap">
+  <div class="sec__head"><h2 class="h2">{{ p.how_title.0 }}<em>{{ p.how_title.1 }}</em></h2></div>
+  <div class="grid-2">{% for title, text in p.how %}<div class="tile"><b>{{ title }}</b><p>{{ text }}</p></div>{% endfor %}</div>
+</div></section>
+<section class="sec band"><div class="wrap founder">
+  <div><h2 class="h2" style="margin-bottom:18px">{{ p.company_title }}</h2>
+    <dl class="facts facts--light">{% for k, v in p.rows %}<div><dt>{{ k }}</dt><dd>{{ v }}</dd></div>{% endfor %}</dl></div>
+  <div style="display:grid;gap:16px"><h2 class="h2">{{ p.contact_title.0 }}<em>{{ p.contact_title.1 }}</em></h2><p class="lede">{{ p.contact_text }}</p>
+    <div class="row"><a class="btn btn--ink" href="{{ whatsapp_url }}" target="_blank" rel="noopener">{{ t.whatsapp }} {{ whatsapp_display }}</a><a class="btn btn--line" href="mailto:{{ contact_email }}">{{ contact_email }}</a><a class="btn btn--line" href="{{ contact_url }}">{{ t.write_to_us }}</a></div></div>
+</div></section>
+{% include "partials/_related.html" %}
+{% endblock %}

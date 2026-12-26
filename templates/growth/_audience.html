@@ -1,0 +1,17 @@
+{# Who is in the network, by language: a ring with its legend. The legend holds every number as text. #}
+<div class="aud" data-audience>
+  {% if notice %}<p class="note note--red" role="note">{% include "partials/i/alert.svg" %}<span>{{ gu.country_notice }}</span></p>{% endif %}
+  <div><p class="aud__title">{{ gu.audience_title }}</p><p class="aud__lead">{{ gu.audience_lead }}</p></div>
+  <div class="aud__body">
+    <div class="aud__chart" aria-hidden="true">
+      <svg viewBox="0 0 100 100">
+        {% for r in rows %}<circle class="aud__slice" data-i="{{ forloop.counter0 }}" cx="50" cy="50" r="38" pathLength="100" stroke="{{ r.color }}" stroke-dasharray="{{ r.dash }}" stroke-dashoffset="{{ r.offset }}"><title>{{ r.name }}: {{ r.label }}</title></circle>{% endfor %}
+      </svg>
+      <p class="aud__center"><b data-audience-value data-default="{{ top.label }}">{{ top.label }}</b><span data-audience-name data-default="{{ top.name }}">{{ top.name }}</span></p>
+    </div>
+    <ul class="aud__legend" aria-label="{{ gu.audience_table }}">
+      {% for r in rows %}<li data-i="{{ forloop.counter0 }}" data-name="{{ r.name }}" data-value="{{ r.label }}" tabindex="0"><i style="background:{{ r.color }}"></i><span>{{ r.name }}</span><b>{{ r.label }}</b></li>{% endfor %}
+    </ul>
+  </div>
+  <p class="aud__note">{{ note }}</p>
+</div>

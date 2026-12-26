@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+{% include "partials/_hero.html" %}
+<section class="sec"><div class="wrap">
+  <div class="sec__head"><h2 class="h2">{{ p.what_title.0 }}<em>{{ p.what_title.1 }}</em></h2></div>
+  <ol class="honest honest--plain">{% for title, text in p.what %}<li><b>{{ title }}</b><p>{{ text }}</p></li>{% endfor %}</ol>
+</div></section>
+<section class="sec lit"><div class="wrap founder">
+  <div class="sec__head" style="margin:0"><h2 class="h2">{{ p.ai_title.0 }}<em>{{ p.ai_title.1 }}</em></h2></div>
+  <p class="lede">{{ p.ai_text }}</p>
+</div></section>
+{% include "partials/_webplans_section.html" %}
+<section class="sec band"><div class="wrap grid-2">
+  <div class="callout"><h2 class="h3">{{ p.refund_title.0 }}{{ p.refund_title.1 }}</h2><p>{{ p.refund_text }}</p></div>
+  <div class="callout"><h2 class="h3">{{ p.human_title.0 }}{{ p.human_title.1 }}</h2><p>{{ p.human_text }}</p></div>
+</div></section>
+{% include "partials/_work_section.html" with work=p.work %}
+{% if trades %}<section class="sec" aria-labelledby="trades-title"><div class="wrap">
+  <div class="sec__head"><h2 class="h2" id="trades-title">{{ p.trades_title.0 }}<em>{{ p.trades_title.1 }}</em></h2><p class="lede">{{ p.trades_lead }}</p></div>
+  <div class="cards">{% for r in trades %}<a href="{{ r.url }}"><span class="eyebrow">{{ r.label }}</span><b>{{ r.p.h1.0 }}{{ r.p.h1.1 }}</b><span>{{ r.p.description }}</span></a>{% endfor %}</div>
+</div></section>{% endif %}
+{% include "partials/_founder.html" %}
+{% include "partials/_faq.html" %}
+{% include "partials/_related.html" %}
+{% include "partials/_closing.html" %}
+{% endblock %}

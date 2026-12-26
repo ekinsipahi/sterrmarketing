@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{# Local businesses first: the plans live on the local business page; the
+   Instagram and TikTok packages are one of the doors. #}
+{% block content %}
+<section class="hero">
+  <div class="wrap hero__grid">
+    <div class="hero__copy">
+      <p class="eyebrow">{{ p.eyebrow }}</p>
+      <h1 class="h1">{{ p.h1.0 }}<em>{{ p.h1.1 }}</em></h1>
+      <p class="lede">{{ p.lede }}</p>
+      <div class="row hero__cta"><a class="btn btn--buy" href="{{ plans_url }}">{{ t.closing_web_cta }} {% include "partials/i/arrow.svg" %}</a><a class="btn btn--line" href="{{ contact_url }}">{{ t.write_to_us }}</a></div>
+    </div>
+    <div class="desk" aria-labelledby="home-desk-title">
+      <div class="desk__title"><b id="home-desk-title">{{ t.web_hero_points_title }}</b></div>
+      <ul class="ticks">{% for point in p.points %}<li>{% include "partials/i/check.svg" %}<span>{{ point }}</span></li>{% endfor %}</ul>
+      <a class="g-link" href="{{ company.google_profile }}" target="_blank" rel="noopener">{% include "partials/i/google.svg" %}{{ t.google_reviews }}</a>
+    </div>
+  </div>
+</section>
+<section class="sec" aria-labelledby="steps-title">
+  <div class="wrap">
+    <div class="sec__head"><h2 class="h2" id="steps-title">{{ p.steps_title.0 }}<em>{{ p.steps_title.1 }}</em></h2></div>
+    <ol class="steps">{% for title, text in p.steps %}<li><b>{{ title }}</b><p>{{ text }}</p></li>{% endfor %}</ol>
+  </div>
+</section>
+<section class="sec band" aria-labelledby="doors-title">
+  <div class="wrap">
+    <div class="sec__head"><h2 class="h2" id="doors-title">{{ p.doors_title.0 }}<em>{{ p.doors_title.1 }}</em></h2></div>
+    <div class="duo">{% for c in doors %}<a href="{{ c.url }}"><span class="eyebrow">{{ c.label }}</span><span class="h3">{{ c.title }}</span><p>{{ c.text }}</p><span class="duo__price">{{ c.price }}</span><span class="duo__go">{{ c.cta }} {% include "partials/i/arrow.svg" %}</span></a>{% endfor %}</div>
+  </div>
+</section>
+<section class="sec" aria-labelledby="honest-title">
+  <div class="wrap">
+    <div class="sec__head"><h2 class="h2" id="honest-title">{{ p.honest_title.0 }}<em>{{ p.honest_title.1 }}</em></h2></div>
+    <ul class="honest">{% for claim, truth in p.honest %}<li><b>{{ claim }}</b><p>{{ truth }}</p></li>{% endfor %}</ul>
+  </div>
+</section>
+{% include "partials/_work_section.html" %}
+{% include "partials/_founder.html" %}
+{% include "partials/_faq.html" %}
+{% include "partials/_closing.html" %}
+{% endblock %}

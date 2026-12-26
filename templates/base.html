@@ -1,0 +1,84 @@
+{% load static %}<!doctype html>
+<html lang="{{ lang|default:'en' }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% block title %}{{ p.title|default:company.brand }}{% endblock %}</title>
+<meta name="description" content="{% block description %}{{ p.description }}{% endblock %}">
+{% if robots %}<meta name="robots" content="{{ robots }}">{% endif %}
+{% if canonical_url %}<link rel="canonical" href="{{ canonical_url }}">{% endif %}
+{% for a in alternates %}<link rel="alternate" hreflang="{{ a.hreflang }}" href="{{ a.href }}">
+{% endfor %}<meta property="og:type" content="{% block og_type %}website{% endblock %}">
+<meta property="og:site_name" content="{{ company.brand }}">
+<meta property="og:title" content="{{ p.title|default:company.brand }}">
+<meta property="og:description" content="{{ p.description }}">
+{% if canonical_url %}<meta property="og:url" content="{{ canonical_url }}">{% endif %}
+<meta property="og:locale" content="{{ og_locale|default:'en_US' }}">
+<meta property="og:image" content="{{ SITE_URL }}{% static 'img/og.png' %}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f5f5f3" media="(prefers-color-scheme: light)">
+<meta name="color-scheme" content="dark light">
+<script>/* light or dark from the device, before the page paints; the header switch lasts one visit (static/js/site.js) */(function(r){var m=window.matchMedia&&matchMedia("(prefers-color-scheme: light)"),d=m&&m.matches?"light":"dark",t=d;try{localStorage.removeItem("theme");var s=(sessionStorage.getItem("theme")||"").split(":");if(s[1]===d&&(s[0]==="light"||s[0]==="dark"))t=s[0];else sessionStorage.removeItem("theme")}catch(e){}r.setAttribute("data-theme",t)})(document.documentElement)</script>
+{% if GOOGLE_SITE_VERIFICATION %}<meta name="google-site-verification" content="{{ GOOGLE_SITE_VERIFICATION }}">{% endif %}
+<link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
+<link rel="preload" href="{% static 'fonts/hanken-grotesk-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{% static 'css/site.css' %}">
+{% block schema %}{% include "partials/_schema.html" %}{% endblock %}
+</head>
+<body class="{% if buybar %}has-buybar{% endif %}"{% if GA4_ID %} data-ga="{{ GA4_ID }}"{% endif %}{% if TURNSTILE_SITE_KEY %} data-turnstile="{{ TURNSTILE_SITE_KEY }}"{% endif %} data-lang="{{ lang }}">
+<a class="skip" href="#main">{{ t.skip }}</a>
+<header class="top{% if focused %} top--focused{% endif %}">
+  <div class="wrap top__in">
+    <a class="brand" href="{{ home_url }}" aria-label="{{ company.brand }}">{% include "partials/i/mark.svg" %}<span>Sterr</span><small lang="en">Marketing</small></a>
+    <nav class="nav" id="nav" aria-label="{{ t.menu }}">
+      {% for item in nav %}<a href="{{ item.url }}"{% if item.here %} aria-current="page"{% endif %}>{{ item.label }}</a>{% endfor %}
+    </nav>
+    <div class="top__side">
+      <a class="top__link" href="{{ switch.url }}" hreflang="{{ switch.code }}" lang="{{ switch.code }}">{{ switch.name }}</a>
+      <button class="theme-btn" type="button" data-theme-toggle data-to-light="{{ t.theme_to_light }}" data-to-dark="{{ t.theme_to_dark }}" aria-label="{{ t.theme_to_light }}">{% include "partials/i/sun.svg" %}{% include "partials/i/moon.svg" %}</button>
+      <a class="top__link" href="{{ account_url }}" aria-label="{{ t.account }}" title="{{ t.account }}">{% include "partials/i/user.svg" %}<span>{{ t.account }}</span></a>
+      {% if top_cta %}<a class="btn btn--buy btn--sm top__cta" href="{{ top_cta.url }}">{{ top_cta.label }}</a>{% else %}<a class="btn btn--buy btn--sm top__cta" href="{{ start_url }}">{{ t.start_from }}</a>{% endif %}
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav" data-menu data-open="{{ t.menu }}" data-close="{{ t.close }}">{{ t.menu }}</button>
+    </div>
+  </div>
+</header>
+<main id="main">
+{% block content %}{% endblock %}
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot__grid">
+      <div>
+        <a class="brand" href="{{ home_url }}">{% include "partials/i/mark.svg" %}<span>Sterr</span><small lang="en">Marketing</small></a>
+        <p style="margin-top:14px">{{ t.tagline }}</p>
+        <p style="margin-top:18px"><a class="g-link" href="{{ company.google_profile }}" target="_blank" rel="noopener">{% include "partials/i/google.svg" %}{{ t.google_reviews }}</a></p>
+      </div>
+      {% for col in footer %}<nav aria-label="{{ col.title }}">
+        <h2>{{ col.title }}</h2>
+        <ul>{% for item in col.links %}<li><a href="{{ item.url }}">{{ item.label }}</a></li>{% endfor %}{% if forloop.last %}<li><a href="{{ account_url }}">{{ t.account }}</a></li>{% endif %}</ul>
+      </nav>{% endfor %}
+      <div>
+        <h2>{{ t.footer_contact }}</h2>
+        <ul>
+          <li><a href="{{ whatsapp_url }}" target="_blank" rel="noopener">{{ t.whatsapp }} <span class="tel">{{ whatsapp_display }}</span></a></li>
+          <li><a href="mailto:{{ contact_email }}">{{ contact_email }}</a></li>
+          <li><a href="https://www.instagram.com/{{ company.founder_instagram }}/" target="_blank" rel="noopener">{{ t.instagram_founder }}</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot__legal"><p>{{ t.footer_legal }}</p><p>© {{ company.founded }} {{ company.legal_name }}</p></div>
+  </div>
+</footer>
+{% if buybar %}<div class="buybar" data-buybar><span>{{ t.buybar }}</span><a class="btn btn--buy btn--sm" href="{{ start_url }}">{{ t.start }} {% include "partials/i/arrow.svg" %}</a></div>{% endif %}
+{% if GA4_ID %}<div class="consent" data-consent hidden role="region" aria-label="Cookies"><p>{{ t.consent_text }}</p><div class="row"><button class="btn btn--ink btn--sm" type="button" data-consent-yes>{{ t.consent_yes }}</button><button class="btn btn--line btn--sm" type="button" data-consent-no>{{ t.consent_no }}</button></div></div>{% endif %}
+{% if TURNSTILE_SITE_KEY %}<div class="ts" data-ts aria-hidden="true" tabindex="-1" aria-labelledby="ts-title">
+  <p class="ts__title" id="ts-title">{{ t.ts_title }}</p>
+  <p class="ts__text" role="status" data-ts-text data-wait="{{ t.ts_wait }}" data-ask="{{ t.ts_ask }}" data-error="{{ t.ts_error }}"></p>
+  <div class="ts__widget" data-ts-widget></div>
+</div>{% endif %}
+{% block events %}{% endblock %}
+<script src="{% static 'js/site.js' %}" defer></script>
+</body>
+</html>

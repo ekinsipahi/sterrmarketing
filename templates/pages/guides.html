@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero hero--plain"><div class="wrap hero__grid"><div class="hero__copy">
+  {% include "partials/_crumbs.html" %}
+  <p class="eyebrow">{{ p.eyebrow }}</p>
+  <h1 class="h1">{{ p.h1.0 }}<em>{{ p.h1.1 }}</em></h1>
+  <p class="lede">{{ p.lede }}</p>
+</div></div></section>
+<section class="sec sec--tight"><div class="wrap">
+  <div class="cards cards--2">{% for g in guides %}<a href="{{ g.url }}"><span class="eyebrow">{{ g.p.eyebrow }}</span><b class="h3">{{ g.p.h1.0 }}{{ g.p.h1.1 }}</b><span>{{ g.p.description }}</span><span class="duo__go">{{ t.guide_read }} {% include "partials/i/arrow.svg" %}</span></a>{% endfor %}</div>
+</div></section>
+<section class="sec sec--tight"><div class="wrap">
+  <div class="callout"><h2 class="h3">{{ p.ask_title }}</h2><p>{{ p.ask_text }}</p><p><a class="btn btn--line btn--sm" href="{{ contact_url }}">{{ t.write_to_us }} {% include "partials/i/arrow.svg" %}</a></p></div>
+</div></section>
+{% include "partials/_founder.html" %}
+{% endblock %}

@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == "dashboard" %}{{ gu.acc_title }}{% elif mode == "cancel" %}{{ gu.cancel_title }}{% elif mode == "login" %}{{ gu.login_title }}{% elif mode == "set_password" %}{{ gu.set_password_title }}{% else %}{{ gu.reset_title }}{% endif %} | {{ company.brand }}{% endblock %}
+{% block content %}
+{% if mode == "dashboard" %}
+<section class="hero" style="padding-bottom:clamp(20px,3vw,36px)">
+  <div class="wrap dash-head">
+    <div><p class="eyebrow">{{ owner_email }}</p><h1 class="h2" style="margin-top:8px">{{ gu.acc_title }}</h1></div>
+    {% if not readonly %}<div class="row">
+      <a class="btn btn--buy btn--sm" href="#add">{{ gu.acc_add_title }}</a>
+      <form method="post" action="{% url 'growth:logout' %}">{% csrf_token %}<input type="hidden" name="lang" value="{{ lang }}"><button class="btn btn--line btn--sm" type="submit">{{ gu.sign_out }}</button></form>
+    </div>{% endif %}
+  </div>
+</section>
+<section class="sec sec--tight" style="border-top:0;padding-top:clamp(20px,3vw,32px)">
+  <div class="wrap" style="display:grid;gap:20px">
+    {% if readonly %}<p class="note note--plain" lang="tr">{% include "partials/i/alert.svg" %}<span>{{ gu.readonly }}: {{ owner_email }}. Buradan hiçbir şey değiştirilemez ve bu ziyaret müşterinin hareketi olarak kaydedilmez. <a href="{{ admin_back }}">Admin'e dön</a></span></p>{% endif %}
+    {% if flags.reset %}<p class="note note--ok" role="status">{% include "partials/i/check.svg" %}<span>{{ gu.reset_done }}</span></p>{% endif %}
+    {% if flags.error == "payment" %}<p class="note note--red" role="alert">{% include "partials/i/alert.svg" %}<span>{{ gu.acc_payment_error }}</span></p>
+    {% elif flags.error == "rate" %}<p class="note note--red" role="alert">{% include "partials/i/alert.svg" %}<span>{{ gu.err_rate }}</span></p>
+    {% elif flags.error == "again" %}<p class="note note--red" role="alert">{% include "partials/i/alert.svg" %}<span>{{ gu.err_again }}</span></p>{% endif %}
+    {% if flags.resumed %}<p class="note note--ok" role="status">{% include "partials/i/check.svg" %}<span>{{ gu.acc_resumed }}</span></p>{% endif %}
+    {% if flags.handle %}<p class="note note--ok" role="status">{% include "partials/i/check.svg" %}<span>{{ gu.handle_saved }}</span></p>{% endif %}
+    {% if canceled %}<p class="note note--plain" role="status">{% include "partials/i/alert.svg" %}<span>{{ t.web_canceled }}</span></p>{% endif %}
+    {% if needs_password and not readonly %}<p class="note note--plain">{% include "partials/i/lock.svg" %}<span>{{ gu.acc_password }} <a href="{{ password_url }}?lang={{ lang }}"><b>{{ gu.set_password }}</b></a></span></p>{% endif %}
+
+    {% if summary %}<div class="sum{% if summary|length == 2 %} sum--2{% endif %}">{% for value, label in summary %}<div><b>{{ value }}</b><span>{{ label }}</span></div>{% endfor %}</div>{% endif %}
+    <h2 class="h3">{{ gu.acc_orders }}</h2>
+    {% if not subs %}<div class="card" style="display:grid;gap:14px;justify-items:start"><p class="muted">{{ gu.acc_empty }}</p>{% if not readonly %}<a class="btn btn--buy" href="#add">{{ gu.acc_new }} {% include "partials/i/arrow.svg" %}</a>{% endif %}</div>{% endif %}
+    <div class="pkgs">
+      {% for item in subs %}{% with s=item.s %}
+      <article class="pkg" aria-labelledby="pkg-{{ s.pk }}">
+        <header class="pkg__head">
+          <div><h3 class="pkg__title" id="pkg-{{ s.pk }}">{{ item.name }} <span class="muted">· {{ s.platform_name }} · {% if s.handle %}@{{ s.handle }}{% else %}{{ gu.acc_no_handle }}{% endif %}</span></h3>
+            <p class="muted small" style="margin-top:6px">{{ item.started }} · <span class="num">{{ item.amount }}</span> {{ gu.per_month }}{% if item.renews %} · {{ item.renews }}{% endif %}</p></div>
+          <span class="status status--{{ s.status }}">{{ item.status }}</span>
+        </header>
+        {% if item.needs_handle and not readonly %}{% if handle_failed == s.pk %}{% include "growth/_handle_form.html" with sub_pk=s.pk form=handle_form failed=True gu=item.ui %}{% else %}{% include "growth/_handle_form.html" with sub_pk=s.pk form=handle_form failed=False gu=item.ui %}{% endif %}
+        {% elif s.status == "active" or s.status == "past_due" or s.status == "canceled" %}
+        {% if item.today %}
+        <div><p class="pkg__label" style="margin-bottom:8px">{{ gu.acc_today }}</p><div class="kpis">{% for value, label in item.today %}<div class="kpi"><b>{{ value }}</b><span>{{ label }}</span></div>{% endfor %}</div></div>
+        <div><p class="pkg__label" style="margin-bottom:8px">{{ gu.acc_month }}</p><div class="kpis">{% for value, label in item.tiles %}<div class="kpi"><b>{{ value }}</b><span>{{ label }}</span></div>{% endfor %}</div></div>
+        {% if item.projection %}<p class="note note--plain">{% include "partials/i/check.svg" %}<span>{{ item.projection }}</span></p>{% endif %}
+        {% if item.countries %}<p class="chips"><span class="muted">{{ gu.acc_countries }}</span>{% for c in item.countries %}<span class="chip"><span data-region="{{ c.code }}">{{ c.code }}</span> <b>{{ c.share }}</b></span>{% endfor %}</p>{% endif %}
+        {% if item.proof %}
+        <div><p class="pkg__label" style="margin-bottom:8px">{{ item.proof.title }}</p>
+        <p class="chips">{% for n in item.proof.names|slice:":60" %}<a class="chip" href="{{ n.url }}" target="_blank" rel="noopener nofollow">@{{ n.handle }}</a>{% endfor %}{% if item.proof.names|length > 60 %}<span class="muted">+{{ item.proof.names|length|add:"-60" }}</span>{% endif %}</p>
+        <p class="muted small" style="margin-top:8px">{{ item.proof.note }}</p></div>
+        {% endif %}
+        {% if item.bars %}
+        <figure class="bars"><figcaption class="pkg__label" style="margin-bottom:8px">{{ gu.acc_chart }}</figcaption>
+          <svg viewBox="0 0 320 72" preserveAspectRatio="none" role="img" aria-label="{{ gu.acc_chart }}">{% for bar in item.bars %}<rect x="{{ bar.x }}" y="{{ bar.y }}" width="{{ bar.w }}" height="{{ bar.h }}" rx="1.5" fill="currentColor"><title>{{ bar.title }}</title></rect>{% endfor %}</svg>
+        </figure>
+        {% endif %}
+        <div><p class="pkg__label" style="margin-bottom:8px">{{ gu.acc_daily }}</p>
+        <table class="days">
+          <thead><tr><th scope="col">{{ gu.acc_day }}</th><th scope="col">{{ gu.acc_gained }}</th>{% if item.visits %}<th scope="col">{{ gu.acc_visits }}</th>{% endif %}</tr></thead>
+          <tbody>{% for d in item.days %}<tr><td>{{ d.label }}</td><td>{{ d.gained }}</td>{% if item.visits %}<td>{{ d.visits }}</td>{% endif %}</tr>{% endfor %}</tbody>
+          {% if item.more_days %}<tbody data-more hidden>{% for d in item.more_days %}<tr><td>{{ d.label }}</td><td>{{ d.gained }}</td>{% if item.visits %}<td>{{ d.visits }}</td>{% endif %}</tr>{% endfor %}</tbody>{% endif %}
+        </table>
+        {% if item.more_days %}<button class="link-btn" type="button" data-show-more>{{ gu.acc_all_days }}</button>{% endif %}</div>
+        <p class="muted small">{% if item.now %}{{ item.now }}. {% endif %}{% if item.updated %}{{ item.updated }}. {% endif %}{{ item.ui.acc_count_note }}</p>
+        {% else %}<p class="note note--plain">{% include "partials/i/check.svg" %}<span>{{ gu.acc_no_data }}</span></p>{% endif %}
+        {% endif %}
+
+        {% if item.can_pay %}
+        <form method="post" action="{% url 'growth:pay' s.pk %}">{% csrf_token %}<input type="hidden" name="lang" value="{{ lang }}"><button class="btn btn--buy" type="submit">{% include "partials/i/lock.svg" %} {{ gu.acc_pay }} · {{ item.amount }}{{ gu.per_month }}</button></form>
+        {% endif %}
+        {% if item.can_manage and s.status != "canceled" or item.can_cancel or item.can_resume %}
+        <section class="pkg__bill" aria-label="{{ gu.acc_billing_title }}">
+          <div><p class="pkg__label" style="margin-bottom:6px">{{ gu.acc_billing_title }}</p><p>{{ gu.acc_billing_text }}</p></div>
+          <div class="row">
+            {% if item.can_resume %}<form method="post" action="{% url 'growth:resume' s.pk %}">{% csrf_token %}<input type="hidden" name="lang" value="{{ lang }}"><button class="btn btn--buy btn--sm" type="submit">{{ gu.acc_resume }}</button></form>{% endif %}
+            {% if item.can_manage and s.status != "canceled" %}<form method="post" action="{% url 'growth:billing' %}">{% csrf_token %}<input type="hidden" name="lang" value="{{ lang }}"><button class="btn btn--line btn--sm" type="submit">{{ gu.acc_manage }}</button></form>{% endif %}
+            {% if item.can_cancel %}<a class="btn btn--danger btn--sm" href="{% url 'growth:cancel' s.pk %}?lang={{ lang }}">{{ gu.acc_cancel }}</a>{% endif %}
+          </div>
+        </section>
+        {% endif %}
+        {% if s.status != "canceled" %}<p class="note note--red" role="note">{% include "partials/i/alert.svg" %}<span>{{ item.ui.public_warning }}</span></p>{% endif %}
+      </article>
+      {% endwith %}{% endfor %}
+    </div>
+
+    {% if web %}<h2 class="h3">{{ gu.acc_web_title }}</h2>
+    <div class="pkgs">{% for w in web %}<article class="pkg">
+      <header class="pkg__head"><div><h3 class="pkg__title">{{ w.name }}</h3><p class="muted small" style="margin-top:6px">{{ w.since }} · <span class="num">{{ w.amount }}</span> {{ gu.per_month }}</p></div><span class="status status--active">{{ gu.st_active }}</span></header>
+      <p class="muted">{{ gu.acc_web_text }}</p>
+      {% if not readonly %}<div class="row"><form method="post" action="{% url 'growth:billing' %}">{% csrf_token %}<input type="hidden" name="lang" value="{{ lang }}"><button class="btn btn--line btn--sm" type="submit">{{ gu.acc_manage }}</button></form><a class="btn btn--line btn--sm" href="{{ whatsapp_url }}" target="_blank" rel="noopener">{{ t.whatsapp }} {{ whatsapp_display }}</a></div>{% endif %}
+    </article>{% endfor %}</div>{% endif %}
+
+    {% if not readonly %}<section class="add" id="add" aria-labelledby="add-title">
+      <div><h2 class="h3" id="add-title">{{ gu.acc_add_title }}</h2><p class="muted small" style="margin-top:6px">{{ gu.acc_add_lead }}</p></div>
+      <div class="grid-2">
+        <div class="card add__col"><p class="pkg__label">{{ gu.acc_add_social }}</p>
+          {% if payments %}{% include "partials/_platform_pick.html" %}{% endif %}
+          {% include "partials/_buy_rows.html" %}
+          <p class="field__help">{{ gu.public_warning }}</p></div>
+        <div class="card add__col"><p class="pkg__label">{{ gu.acc_add_web }}</p>
+          {% include "partials/_web_rows.html" with back=account_path %}
+          <p class="field__help">{{ gu.acc_add_web_note }} {% if web_pays_online %}{{ t.web_start_note }}{% else %}{{ t.web_ask_note }}{% endif %}</p></div>
+      </div>
+      {% if payments or web_pays_online %}<p class="agree">{{ agree_label }}</p>{% endif %}
+    </section>{% endif %}
+  </div>
+</section>
+
+{% elif mode == "cancel" %}
+<section class="hero"><div class="wrap auth">
+  <div class="hero__copy">
+    <p class="eyebrow">{% if sub %}{{ plan_name }} · @{{ sub.handle }}{% else %}{{ gu.acc_title }}{% endif %}</p>
+    <h1 class="h1">{% if done %}{{ gu.cancel_done_title }}{% else %}{{ gu.cancel_title }}{% endif %}</h1>
+    {% if cancel_text %}<p class="lede">{{ cancel_text }}</p>{% endif %}
+  </div>
+  <div class="desk">
+    {% if invalid %}
+    <p class="note note--red" role="alert">{% include "partials/i/alert.svg" %}<span>{{ gu.cancel_invalid }}</span></p>
+    <a class="btn btn--ink btn--wide" href="{% url 'growth:login' %}?lang={{ lang }}">{{ gu.login_submit }}</a>
+    {% elif done %}
+    <p class="note note--ok" role="status">{% include "partials/i/check.svg" %}<span>{{ gu.cancel_done_title }}</span></p>
+    <a class="btn btn--ink btn--wide" href="{{ account_url }}">{{ gu.to_account }}</a>
+    {% else %}
+    {% if error %}<p class="note note--red" role="alert">{% include "partials/i/alert.svg" %}<span>{{ gu.cancel_error }}</span></p>{% endif %}
+    <form method="post">{% csrf_token %}<input type="hidden" name="lang" value="{{ lang }}"><button class="btn btn--danger btn--wide" type="submit">{{ gu.cancel_yes }}</button></form>
+    <a class="btn btn--ink btn--wide" href="{{ account_url }}">{{ gu.cancel_keep }}</a>
+    {% endif %}
+  </div>
+</div></section>
+
+{% else %}
+<section class="hero"><div class="wrap auth">
+  <div class="hero__copy">
+    <h1 class="h1">{% if mode == "login" %}{{ gu.login_title }}{% elif mode == "set_password" %}{{ gu.set_password_title }}{% else %}{{ gu.reset_title }}{% endif %}</h1>
+    <p class="lede">{% if mode == "login" %}{{ gu.login_lead }}{% elif mode == "set_password" %}{{ gu.set_password_lead }}{% else %}{{ gu.reset_lead }}{% endif %}</p>
+    {% if mode == "login" %}<p class="note note--plain">{% include "partials/i/check.svg" %}<span>{{ gu.no_account }} <a href="{{ start_url }}"><b>{{ gu.see_packages }}</b></a></span></p>{% endif %}
+  </div>
+  <form class="desk" method="post" novalidate{% if form.errors %} data-form-errors{% endif %}>
+    {% csrf_token %}
+    <input type="hidden" name="lang" value="{{ lang }}">{% if mode == "login" or mode == "reset" %}{% include "partials/_guard.html" %}{% else %}{% include "partials/_guard.html" with no_ts=True %}{% endif %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    {% if invalid %}<p class="note note--red" role="alert">{% include "partials/i/alert.svg" %}<span>{{ gu.reset_invalid }}</span></p>{% endif %}
+    {% if sent %}<p class="note note--ok" role="status">{% include "partials/i/check.svg" %}<span>{{ gu.reset_sent }}</span></p>{% endif %}
+    {% if form.non_field_errors %}<p class="note note--red" role="alert">{% include "partials/i/alert.svg" %}<span>{{ form.non_field_errors|join:" " }}</span></p>{% endif %}
+    {% if google_failed %}<p class="note note--red" role="alert">{% include "partials/i/alert.svg" %}<span>{{ gu.google_failed }}</span></p>{% endif %}
+    {% if mode == "login" and google %}<a class="g-link" style="justify-content:center" href="{% url 'growth:google' %}?lang={{ lang }}{% if next %}&amp;next={{ next|urlencode }}{% endif %}">{% include "partials/i/google.svg" %}{{ gu.google_btn }}</a><p class="or">{{ gu.or }}</p>{% endif %}
+    {% for field in form %}
+    <div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {% if field.name == "password" %}<div class="pw">{{ field }}<button type="button" data-show-password data-show="{{ gu.show }}" data-hide="{{ gu.hide }}" aria-pressed="false">{{ gu.show }}</button></div>{% else %}{{ field }}{% endif %}
+      <div id="{{ field.name }}-error">{{ field.errors }}</div>
+      <p class="field__help" id="{{ field.name }}-help">{% if field.name == "password" and mode != "login" %}{{ gu.password_help }}{% endif %}</p>
+    </div>{% endfor %}
+    <button class="btn btn--buy btn--wide" type="submit">{% if mode == "login" %}{{ gu.login_submit }}{% elif mode == "reset_confirm" or mode == "set_password" %}{{ gu.reset_save }}{% else %}{{ gu.reset_submit }}{% endif %}</button>
+    {% if mode == "login" %}<p class="small"><a href="{% url 'growth:reset' %}?lang={{ lang }}">{{ gu.forgot }}</a></p>{% endif %}
+  </form>
+</div></section>
+{% endif %}
+{% endblock %}
+{% block events %}{% if signup_event %}{{ signup_event|json_script:"signup-event" }}{% endif %}{% endblock %}

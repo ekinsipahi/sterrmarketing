@@ -1,0 +1,30 @@
+{# A page's own sequence of sections. Each page orders and words them differently (content/<lang>*.py). #}
+{% for b in blocks %}
+{% if b.kind == "plans" %}{% include "partials/_plans_section.html" %}
+{% elif b.kind == "audience" %}{% include "partials/_audience_section.html" %}
+{% elif b.kind == "webplans" %}{% include "partials/_webplans_section.html" %}
+{% elif b.kind == "work" %}{% include "partials/_work_section.html" with work=b.items %}
+{% else %}<section class="sec"{% if b.id %} id="{{ b.id }}"{% endif %}>
+  <div class="wrap">
+    {% if b.kind == "callout" %}
+    <div class="callout"><h2 class="h3">{{ b.title }}</h2><p>{{ b.text }}</p>{% if b.to_url %}<p><a class="btn btn--line btn--sm" href="{{ b.to_url }}">{{ b.to_label }} {% include "partials/i/arrow.svg" %}</a></p>{% endif %}</div>
+    {% else %}
+    <div class="sec__head"><h2 class="h2">{{ b.title.0 }}<em>{{ b.title.1 }}</em></h2>{% if b.lead %}<p class="lede">{{ b.lead }}</p>{% endif %}</div>
+    {% if b.kind == "prose" %}
+    <div class="prose">{% for para in b.paras %}<p>{{ para }}</p>{% endfor %}</div>
+    {% elif b.kind == "list" %}
+    <div class="{% if b.items|length == 4 %}grid-2{% else %}grid-3{% endif %}">{% for title, text in b.items %}<div class="tile"><b>{{ title }}</b><p>{{ text }}</p></div>{% endfor %}</div>
+    {% elif b.kind == "links" %}
+    <div class="related">{% for r in b.cards %}<a href="{{ r.url }}"><b>{{ r.p.h1.0 }}{{ r.p.h1.1 }}</b><span>{{ r.p.description }}</span></a>{% endfor %}</div>
+    {% elif b.kind == "compare" or b.kind == "example" %}
+    <div class="tbl-wrap"><table class="tbl tbl--stack{% if b.kind == 'compare' %} tbl--vs{% endif %}">
+      <thead><tr>{% for col in b.cols %}<th scope="col">{% if col %}{{ col }}{% else %}<span class="sr">·</span>{% endif %}</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in b.rows %}<tr>{% for cell in row %}{% if forloop.first %}<th scope="row">{{ cell }}</th>{% else %}<td class="num" data-label="{% for col in b.cols %}{% if forloop.counter0 == forloop.parentloop.counter0 %}{{ col }}{% endif %}{% endfor %}">{{ cell }}</td>{% endif %}{% endfor %}</tr>{% endfor %}</tbody>
+    </table></div>
+    {% if b.note %}<p class="tbl__note">{{ b.note }}</p>{% endif %}
+    {% endif %}
+    {% if b.to_url %}<p class="more"><a class="btn btn--line btn--sm" href="{{ b.to_url }}">{{ b.to_label }} {% include "partials/i/arrow.svg" %}</a></p>{% endif %}
+    {% endif %}
+  </div>
+</section>{% endif %}
+{% endfor %}

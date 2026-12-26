@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{% if paid %}{{ p.paid_title }}{% else %}{{ p.done_title }}{% endif %} | {{ company.brand }}{% endblock %}
+{% block content %}
+<section class="hero hero--plain"><div class="wrap hero__grid"><div class="hero__copy">
+  <p class="eyebrow">{% if paid %}{{ t.nav.websites }}{% else %}{{ t.nav.contact }}{% endif %}</p>
+  <h1 class="h1">{% if paid %}{{ p.paid_title }}{% else %}{{ p.done_title }}{% endif %}</h1>
+  <p class="lede">{% if paid %}{{ p.paid_text }}{% else %}{{ p.done_text }}{% endif %}</p>
+  <div class="row"><a class="btn btn--ink" href="{{ whatsapp_url }}" target="_blank" rel="noopener">{{ t.whatsapp }} {{ whatsapp_display }}</a>{% if paid %}<a class="btn btn--line" href="{{ account_url }}">{{ t.account }}</a>{% else %}<a class="btn btn--line" href="{{ back_url }}">{{ t.nav.home }}</a>{% endif %}</div>
+</div></div></section>
+{% endblock %}
+{% block events %}{% if lead_event %}{{ lead_event|json_script:"lead-event" }}{% endif %}{% endblock %}

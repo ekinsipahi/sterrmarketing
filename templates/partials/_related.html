@@ -1,0 +1,6 @@
+{% if related %}<section class="sec sec--tight band" aria-labelledby="rel-title">
+  <div class="wrap">
+    <h2 class="h3" id="rel-title" style="margin-bottom:18px">{{ t.related_title }}</h2>
+    <div class="related">{% for r in related %}<a href="{{ r.url }}"><b>{{ r.p.h1.0 }}{{ r.p.h1.1 }}</b><span>{{ r.p.description }}</span></a>{% endfor %}</div>
+  </div>
+</section>{% endif %}

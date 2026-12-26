@@ -1,0 +1,5 @@
+{# Instagram or TikTok, for the package buttons on this page. Without the script each is a link to "Choose your package" for that platform; with it, a press switches every package button on the page in place (static/js/site.js). #}
+<nav class="seg" aria-label="{{ gu.pick_label }}" data-pick>
+  <span class="seg__label" aria-hidden="true">{{ gu.pick_label }}</span>
+  <span class="seg__opts"><a href="{{ pick_urls.instagram }}" data-pick-to="instagram"{% if platform == "instagram" %} aria-current="true"{% endif %}>Instagram</a><a href="{{ pick_urls.tiktok }}" data-pick-to="tiktok"{% if platform == "tiktok" %} aria-current="true"{% endif %}>TikTok</a></span>
+</nav>

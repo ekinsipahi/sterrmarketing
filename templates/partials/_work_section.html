@@ -1,0 +1,7 @@
+{% load static %}<section class="sec" aria-labelledby="work-title">
+  <div class="wrap">
+    <div class="sec__head"><h2 class="h2" id="work-title">{{ t.work_title.0 }}<em>{{ t.work_title.1 }}</em></h2><p class="lede">{{ t.work_lead }}</p></div>
+    <div class="work">{% for name, url, img, text in work %}<a href="{{ url }}" target="_blank" rel="noopener"><img src="{% static img %}" alt="{{ name }}" width="640" height="400" loading="lazy"><b>{{ name }}</b><span>{{ text }}</span></a>{% endfor %}</div>
+    <p style="margin-top:24px"><a class="g-link" href="{{ company.google_profile }}" target="_blank" rel="noopener">{% include "partials/i/google.svg" %}{{ t.google_reviews }}</a></p>
+  </div>
+</section>

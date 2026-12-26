@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{% if paid %}{{ gu.success_title }}{% elif sub %}{{ gu.pending_title }}{% else %}{{ gu.unknown_title }}{% endif %} | {{ company.brand }}{% endblock %}
+{% block content %}
+<section class="hero hero--plain"><div class="wrap hero__grid"><div class="hero__copy">
+  {% if paid and needs_handle %}
+  <h1 class="h1">{{ gu.need_handle_title }}</h1>
+  <p class="lede">{{ success_text }}</p>
+  {% if sent_to %}<p class="note note--ok" role="status">{% include "partials/i/check.svg" %}<span>{{ sent_to }}</span></p>{% endif %}
+  {% if handle_form %}{% include "growth/_handle_form.html" with sub_pk=sub.pk form=handle_form failed=False quiet=True %}
+  {% else %}<p class="muted">{{ gu.success_sign_in }}</p>
+  <div class="row"><a class="btn btn--buy" href="{{ login_url }}">{{ gu.login_submit }} {% include "partials/i/arrow.svg" %}</a></div>{% endif %}
+  {% elif paid %}
+  <h1 class="h1">{{ gu.success_title }}</h1>
+  <p class="lede">{{ success_text }}</p>
+  {% if sent_to %}<p class="note note--ok" role="status">{% include "partials/i/check.svg" %}<span>{{ sent_to }}</span></p>{% endif %}
+  {% if owner %}
+    {% if needs_password %}<p class="muted">{{ gu.success_signed_in }}</p>{% endif %}
+    <div class="row"><a class="btn btn--buy" href="{{ account_url }}">{{ gu.to_account }} {% include "partials/i/arrow.svg" %}</a>{% if needs_password %}<a class="btn btn--line" href="{% url 'growth:set_password' %}?lang={{ lang }}">{{ gu.set_password }}</a>{% endif %}</div>
+  {% else %}
+    <p class="muted">{{ gu.success_sign_in }}</p>
+    <div class="row"><a class="btn btn--buy" href="{{ login_url }}">{{ gu.login_submit }} {% include "partials/i/arrow.svg" %}</a></div>
+  {% endif %}
+  <p class="note note--red" role="note" style="margin-top:8px">{% include "partials/i/alert.svg" %}<span>{{ gu.public_warning }}</span></p>
+  {% elif sub %}
+  <h1 class="h1">{{ gu.pending_title }}</h1><p class="lede">{{ success_text }}</p>
+  <div class="row"><a class="btn btn--ink" href="{{ request.get_full_path }}">{{ gu.reload }}</a><a class="btn btn--line" href="{{ whatsapp_url }}" target="_blank" rel="noopener">{{ t.whatsapp }} {{ whatsapp_display }}</a></div>
+  {% else %}
+  <h1 class="h1">{{ gu.unknown_title }}</h1><p class="lede">{{ gu.unknown_text }}</p>
+  <div class="row"><a class="btn btn--ink" href="{{ login_url }}">{{ gu.login_submit }}</a><a class="btn btn--line" href="{{ whatsapp_url }}" target="_blank" rel="noopener">{{ t.whatsapp }} {{ whatsapp_display }}</a></div>
+  {% endif %}
+</div></div></section>
+{% endblock %}
+{% block events %}{% if purchase_event %}{{ purchase_event|json_script:"purchase-event" }}{% endif %}{% if signup_event %}{{ signup_event|json_script:"signup-event" }}{% endif %}{% endblock %}

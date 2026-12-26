@@ -1,0 +1,19 @@
+{# The three packages as three buttons: one tap opens the payment page. Nothing is filled in here. #}
+{% if payments %}<form class="pick" method="post" action="{{ order_url }}" data-buy>
+  {% csrf_token %}<input type="hidden" name="lang" value="{{ lang }}"><input type="hidden" name="platform" value="{{ platform|default:'instagram' }}">{% include "partials/_source_fields.html" %}{% include "partials/_guard.html" %}
+  {% for pl in plans %}<button class="opt opt--go{% if pl.popular %} opt--top{% endif %}" type="submit" name="plan" value="{{ pl.key }}" data-name="{{ pl.name }}" data-price="{{ pl.value }}">
+    <span class="opt__name">{{ pl.name }}{% if pl.popular %}<span class="opt__tag">{{ gu.popular }}</span>{% endif %}</span>
+    <span class="opt__sub">{{ pl.headline }}</span>
+    <span class="opt__price num">{{ pl.amount }}<small>{{ gu.per_month }}</small></span>
+    <span class="opt__arrow" aria-hidden="true">{% include "partials/i/arrow.svg" %}</span>
+  </button>{% endfor %}
+</form>
+{% else %}<div class="pick">
+  {% for pl in plans %}<a class="opt opt--go{% if pl.popular %} opt--top{% endif %}" href="{{ contact_url }}">
+    <span class="opt__name">{{ pl.name }}{% if pl.popular %}<span class="opt__tag">{{ gu.popular }}</span>{% endif %}</span>
+    <span class="opt__sub">{{ pl.headline }}</span>
+    <span class="opt__price num">{{ pl.amount }}<small>{{ gu.per_month }}</small></span>
+    <span class="opt__arrow" aria-hidden="true">{% include "partials/i/arrow.svg" %}</span>
+  </a>{% endfor %}
+</div>
+<p class="note note--plain" role="note">{% include "partials/i/alert.svg" %}<span>{{ gu.talk_note }}</span></p>{% endif %}

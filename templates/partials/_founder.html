@@ -1,0 +1,15 @@
+<section class="sec lit" aria-labelledby="founder-title">
+  <div class="wrap founder">
+    <div style="display:grid;gap:18px">
+      <p class="eyebrow">{{ t.founder_eyebrow }}</p>
+      <h2 class="h2" id="founder-title">{{ t.founder_title.0 }}<em>{{ t.founder_title.1 }}</em></h2>
+      <p class="lede">{{ t.founder_text }}</p>
+      <div class="founder__who"><span class="founder__face" aria-hidden="true">ES</span><div><b>{{ company.founder }}</b><br><span class="muted">{{ t.founder_role }} · <a href="https://www.instagram.com/{{ company.founder_instagram }}/" target="_blank" rel="noopener">@{{ company.founder_instagram }}</a></span></div></div>
+      <div class="row"><a class="g-link" href="{{ company.google_profile }}" target="_blank" rel="noopener">{% include "partials/i/google.svg" %}{{ t.google_reviews }}</a></div>
+    </div>
+    <div>
+      <h3 class="h3" style="margin-bottom:14px">{{ t.verify_title }}</h3>
+      <dl class="facts">{% for k, v in t.verify_items %}<div><dt>{{ k }}</dt><dd>{{ v }}</dd></div>{% endfor %}</dl>
+    </div>
+  </div>
+</section>

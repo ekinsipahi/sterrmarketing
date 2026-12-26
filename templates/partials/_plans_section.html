@@ -1,0 +1,7 @@
+<section class="sec" id="packages" aria-labelledby="plans-title">
+  <div class="wrap">
+    <div class="sec__head"><h2 class="h2" id="plans-title">{{ t.plans_title.0 }}<em>{{ t.plans_title.1 }}</em></h2><p class="lede">{{ t.plans_lead }}</p></div>
+    {% if pick and payments %}{% include "partials/_platform_pick.html" %}{% endif %}
+    {% include "partials/_plans.html" %}
+  </div>
+</section>

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero hero--plain"><div class="wrap hero__grid"><div class="hero__copy">
+  {% include "partials/_crumbs.html" %}
+  <h1 class="h1">{{ p.h1 }}</h1><p class="muted small">{{ company.legal_updated }}</p>
+</div></div></section>
+<section class="sec sec--tight"><div class="wrap"><div class="legal">
+  {% for title, paras in sections %}<div><h2>{{ title }}</h2>{% for para in paras %}<p>{{ para }}</p>{% endfor %}</div>{% endfor %}
+</div></div></section>
+{% endblock %}

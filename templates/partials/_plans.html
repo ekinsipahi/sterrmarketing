@@ -1,0 +1,17 @@
+{# The three packages. Each card's button opens the payment page for that package. #}
+<div class="plans">
+  {% for pl in plans %}<article class="plan{% if pl.popular %} plan--top{% endif %}" aria-labelledby="plan-{{ pl.key }}">
+    {% if pl.popular %}<span class="plan__tag">{{ gu.popular }}</span>{% endif %}
+    <div><h3 class="plan__name" id="plan-{{ pl.key }}">{{ pl.name }}</h3><p class="plan__for">{{ pl.for }}</p></div>
+    <p class="plan__price"><b>{{ pl.amount }}</b><span>{{ gu.per_month }}</span></p>
+    <p class="plan__head num">{{ pl.headline }}</p>
+    <ul class="plan__items">{% for item in pl.items %}<li>{% include "partials/i/check.svg" %}<span>{{ item }}</span></li>{% endfor %}</ul>
+    {% if payments %}<form method="post" action="{{ order_url }}" data-buy>{% csrf_token %}<input type="hidden" name="lang" value="{{ lang }}"><input type="hidden" name="platform" value="{{ platform|default:'instagram' }}">{% include "partials/_source_fields.html" %}{% include "partials/_guard.html" %}<button class="btn {% if pl.popular %}btn--buy{% else %}btn--ink{% endif %} btn--wide" type="submit" name="plan" value="{{ pl.key }}" data-name="{{ pl.name }}" data-price="{{ pl.value }}">{{ pl.start }} {% include "partials/i/arrow.svg" %}</button></form>
+    {% else %}<a class="btn {% if pl.popular %}btn--buy{% else %}btn--ink{% endif %} btn--wide" href="{{ contact_url }}">{{ gu.talk_first }}</a>{% endif %}
+  </article>{% endfor %}
+</div>
+<div class="plans__after">
+  <p class="note note--red" role="note">{% include "partials/i/alert.svg" %}<span>{{ gu.public_warning }}</span></p>
+  <p class="note note--red" role="note">{% include "partials/i/alert.svg" %}<span>{{ gu.country_notice }}</span></p>
+</div>
+<p class="plans__note">{% if payments %}{{ gu.secure_note }} {{ agree_label }} {% endif %}{{ gu.estimate_note }} {{ gu.policy }}</p>

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero"><div class="wrap auth">
+  <div class="hero__copy">
+    {% include "partials/_crumbs.html" %}
+    <p class="eyebrow">{{ p.eyebrow }}</p>
+    <h1 class="h1">{{ p.h1.0 }}<em>{{ p.h1.1 }}</em></h1>
+    <p class="lede">{{ p.lede }}</p>
+    <div style="display:grid;gap:12px;margin-top:6px">
+      <p class="pkg__label">{{ p.other_ways }}</p>
+      <div class="row">
+        <a class="btn btn--buy" href="{{ whatsapp_url }}" target="_blank" rel="noopener">{{ t.whatsapp }} {{ whatsapp_display }}</a>
+        <a class="btn btn--line" href="mailto:{{ contact_email }}">{{ contact_email }}</a>
+      </div>
+      <div class="row"><a class="btn btn--line btn--sm" href="https://www.instagram.com/{{ company.founder_instagram }}/" target="_blank" rel="noopener">{{ t.instagram_founder }}</a><a class="g-link" href="{{ company.google_profile }}" target="_blank" rel="noopener">{% include "partials/i/google.svg" %}{{ t.google_reviews }}</a></div>
+    </div>
+  </div>
+  <form class="desk" method="post" action="{{ request.path }}" novalidate{% if form_failed %} data-form-errors{% endif %}>
+    {% csrf_token %}<input type="hidden" name="source_page" value="{{ request.META.HTTP_REFERER|default:request.path }}">{{ form.plan }}
+    {% if about_plan %}<p class="note note--plain">{% include "partials/i/check.svg" %}<span>{{ about_plan }}</span></p>{% endif %}
+    {% if form_failed %}<p class="note note--red" role="alert" tabindex="-1" data-error-summary>{% include "partials/i/alert.svg" %}<span>{% if form.non_field_errors %}{{ form.non_field_errors|join:" " }}{% else %}{{ p.form.error }}{% endif %}</span></p>{% endif %}
+    <div class="field"><label for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>{{ form.name }}<div id="contact-name-error">{{ form.name.errors }}</div></div>
+    <div class="field"><label for="{{ form.contact.id_for_label }}">{{ form.contact.label }}</label>{{ form.contact }}<div id="contact-contact-error">{{ form.contact.errors }}</div><p class="field__help" id="contact-contact-help">{{ p.form.contact_help }}</p></div>
+    <div class="field"><label for="{{ form.message.id_for_label }}">{{ form.message.label }} <span class="field__opt">({{ p.form.optional }})</span></label>{{ form.message }}<div id="contact-message-error">{{ form.message.errors }}</div></div>
+    <div class="hp" aria-hidden="true">{{ form.fax }}</div>{% include "partials/_guard.html" with no_trap=True %}
+    <button class="btn btn--buy btn--wide" type="submit">{{ p.form.submit }} {% include "partials/i/arrow.svg" %}</button>
+  </form>
+</div></section>
+{% endblock %}

@@ -1,0 +1,21 @@
+{# The last thing on a page: one way forward, and the place to check us. #}
+<section class="sec band closing" aria-labelledby="closing-title">
+  <div class="wrap closing__in">
+    {% if offer == "webplans" or closing_web %}
+    <h2 class="h2" id="closing-title">{{ t.closing_web_title.0 }}<em>{{ t.closing_web_title.1 }}</em></h2>
+    <p class="lede">{{ t.closing_web_text }}</p>
+    <div class="row closing__row">
+      <a class="btn btn--buy" href="{{ plans_url|default:'#plans' }}">{{ t.closing_web_cta }} {% include "partials/i/arrow.svg" %}</a>
+      <a class="btn btn--line" href="{{ whatsapp_url }}" target="_blank" rel="noopener">{{ t.whatsapp }} {{ whatsapp_display }}</a>
+      <a class="g-link" href="{{ company.google_profile }}" target="_blank" rel="noopener">{% include "partials/i/google.svg" %}{{ t.google_reviews }}</a>
+    </div>
+    {% else %}
+    <h2 class="h2" id="closing-title">{{ t.closing_title.0 }}<em>{{ t.closing_title.1 }}</em></h2>
+    <p class="lede">{{ t.closing_text }}</p>
+    <div class="row closing__row">
+      <a class="btn btn--buy" href="{{ start_url }}">{{ t.start_from }} {% include "partials/i/arrow.svg" %}</a>
+      <a class="g-link" href="{{ company.google_profile }}" target="_blank" rel="noopener">{% include "partials/i/google.svg" %}{{ t.google_reviews }}</a>
+    </div>
+    {% endif %}
+  </div>
+</section>

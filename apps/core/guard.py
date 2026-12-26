@@ -1,0 +1,100 @@
+"""Bot checks for the buy buttons and the forms. Invisible to people: no puzzle.
+
+A person opens a page, reads it, then presses. A script posts at once, fills every field it finds, often
+names no browser, and comes back again and again. So every guarded form carries three hidden things
+(templates/partials/_guard.html):
+
+  fax    a trap: a text field off-screen and hidden from screen readers. People never fill it; bots that
+         fill every field do.
+  stamp  when the page was made, signed with the site's secret. A forged stamp is a script. No stamp, an
+         old one (a tab left open for days), or a press sooner than a person could make: the page is shown
+         again and one more press goes through.
+  touch  "1" when a real press sent the form (static/js/site.js sets it). Without it no script ran: a bot,
+         or one of the few people browsing without JavaScript, who still get through under a lower limit.
+
+With Cloudflare Turnstile keys set (apps/core/turnstile.py), a post that passes these also needs a Turnstile
+token Cloudflare accepts; without one the page asks for one more press.
+
+The callers then apply the limits: per address (apps.core.net.client_ip, the one Cloudflare saw, which a
+visitor cannot fake), per email where there is one, and a ceiling for the whole site as a circuit breaker.
+"""
+import logging
+import time
+
+from django.core import signing
+from django.core.cache import cache
+
+from . import turnstile
+
+logger = logging.getLogger(__name__)
+
+SALT = "sterr.guard.stamp"
+MAX_AGE = 3 * 24 * 60 * 60      # seconds: older than this, the page asks for one more press
+HOUR = 60 * 60
+
+OK, BOT, AGAIN = "ok", "bot", "again"
+
+# Programs that post without a browser. Every browser names itself, and so does every screen reader's browser.
+TOOLS = ("curl/", "wget/", "python-requests", "python-urllib", "python-httpx", "aiohttp", "go-http-client", "java/",
+         "okhttp", "libwww-perl", "scrapy", "node-fetch", "axios/", "postmanruntime", "insomnia", "apache-httpclient",
+         "httpie")
+
+
+def stamp():
+    """The hidden stamp of a guarded form: now, in milliseconds, signed."""
+    return signing.dumps(int(time.time() * 1000), salt=SALT)
+
+
+def check(request, fast=1.0):
+    """What a post to a guarded form is: OK; BOT, to drop quietly (the trap was filled, no browser, a forged
+    stamp); or AGAIN, to show the page once more (no stamp, an old one, sent sooner than `fast` seconds after
+    the page was made, or, with Turnstile on, without a token Cloudflare accepts)."""
+    post, agent = request.POST, request.META.get("HTTP_USER_AGENT", "").lower()
+    reason = verdict = None
+    if post.get("fax"):
+        verdict, reason = BOT, "trap filled"
+    elif not agent or any(tool in agent for tool in TOOLS):
+        verdict, reason = BOT, f"no browser ({agent[:60] or 'none'})"
+    elif not post.get("stamp"):
+        verdict, reason = AGAIN, "no stamp"
+    else:
+        try:
+            age = time.time() - signing.loads(post["stamp"], salt=SALT, max_age=MAX_AGE) / 1000
+            if age < fast:
+                verdict, reason = AGAIN, "too fast"
+            elif age > MAX_AGE:
+                verdict, reason = AGAIN, "old page"
+        except signing.SignatureExpired:
+            verdict, reason = AGAIN, "old page"
+        except (signing.BadSignature, TypeError, ValueError):
+            verdict, reason = BOT, "forged stamp"
+    if verdict is None and turnstile.enabled():
+        passed, why = turnstile.verify(request)
+        if not passed:
+            verdict, reason = AGAIN, f"turnstile: {why}"
+    if verdict:
+        logger.info("Bot check on %s: %s (%s)", request.path, verdict, reason)
+        return verdict
+    return OK
+
+
+def pressed(request):
+    """True when the page's script saw a real press send the form."""
+    return request.POST.get("touch") == "1"
+
+
+def count(key):
+    """How many times `key` was counted in its window."""
+    return cache.get("guard:" + key, 0)
+
+
+def tally(key, window=HOUR):
+    """Count `key` once more within `window` seconds and return the count."""
+    key = "guard:" + key
+    if cache.add(key, 1, window):
+        return 1
+    try:
+        return cache.incr(key)
+    except ValueError:      # it ran out between the two calls
+        cache.set(key, 1, window)
+        return 1

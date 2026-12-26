@@ -1,0 +1,10 @@
+{# The purchase, at a page's top. Each row is a button; the next screen is Stripe. #}
+<div class="desk" aria-labelledby="buy-title">
+  <div class="desk__title"><b id="buy-title">{{ gu.buy_title }}</b><p class="muted small">{{ gu.buy_lead }}</p></div>
+  {% if pick and payments %}{% include "partials/_platform_pick.html" %}{% endif %}
+  {% include "partials/_buy_rows.html" %}
+  <p class="note note--red" role="note">{% include "partials/i/alert.svg" %}<span>{{ gu.country_notice }}</span></p>
+  {% if payments %}<p class="field__help">{{ gu.buy_note }}</p>
+  <p class="agree">{{ agree_label }}</p>{% endif %}
+  {% if other_platform %}<a class="desk__switch" href="{{ other_platform.url }}">{{ other_platform.label }} {% include "partials/i/arrow.svg" %}</a>{% endif %}
+</div>

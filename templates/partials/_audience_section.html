@@ -1,0 +1,7 @@
+{% load audience %}<section class="sec" aria-labelledby="aud-title">
+  <div class="wrap founder founder--mid">
+    <div class="sec__head" style="margin:0"><h2 class="h2" id="aud-title">{{ t.audience_section.0 }}<em>{{ t.audience_section.1 }}</em></h2><p class="lede">{{ t.audience_section_lead }}</p>
+      <ul class="ticks">{% for point in t.audience_points %}<li>{% include "partials/i/check.svg" %}<span>{{ point }}</span></li>{% endfor %}</ul></div>
+    {% audience_chart gu %}
+  </div>
+</section>

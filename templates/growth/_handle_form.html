@@ -1,0 +1,12 @@
+{# The one field we ever ask for ourselves: the username of a paid package, when Stripe's answer could not be read. quiet: the page's heading already says it, so the note skips its title. #}
+<form class="handle" method="post" action="{% url 'growth:handle' sub_pk %}" novalidate{% if failed %} data-form-errors{% endif %}>
+  {% csrf_token %}<input type="hidden" name="lang" value="{{ lang }}">
+  <p class="note note--red" role="{% if failed %}alert{% else %}note{% endif %}"{% if failed %} tabindex="-1" data-error-summary{% endif %}>{% include "partials/i/alert.svg" %}<span>{% if not quiet %}<b>{{ gu.need_handle_title }}</b><br>{% endif %}{{ gu.need_handle_text }}</span></p>
+  <div class="field">
+    <label for="handle-{{ sub_pk }}">{{ gu.f_handle }}</label>
+    <div class="handle__row"><div class="at"><input type="text" name="handle" id="handle-{{ sub_pk }}" value="{% if failed %}{{ form.handle.value|default:'' }}{% endif %}" placeholder="{{ gu.f_handle_ph }}" maxlength="120" required autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="handle-help-{{ sub_pk }} handle-error-{{ sub_pk }}"></div>
+      <button class="btn btn--buy" type="submit">{{ gu.need_handle_save }}</button></div>
+    <div id="handle-error-{{ sub_pk }}">{% if failed %}{{ form.handle.errors }}{% endif %}</div>
+    <p class="field__help" id="handle-help-{{ sub_pk }}">{{ gu.f_handle_help }}</p>
+  </div>
+</form>
