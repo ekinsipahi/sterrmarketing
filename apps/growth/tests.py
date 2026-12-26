@@ -10,6 +10,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
+import stripe
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core import mail
@@ -26,9 +27,9 @@ from apps.core.testing import Browser, pressed, stamp_from
 from apps.pages import site, webplans
 from apps.pages.models import Lead
 
-from . import billing, evidence, last_day, linksterr, notifications, views
+from . import accounts, billing, evidence, last_day, linksterr, notifications, views
 from .constants import TERMS_VERSION
-from .models import AgencySubscription, Customer, StripeEvent
+from .models import AgencySubscription, Customer, Dispute, StripeEvent
 from .ui import ui
 
 User = get_user_model()
@@ -268,6 +269,36 @@ class Paying(Shop):
         self.pay(sub, client=fresh)
         self.assertNotIn("_auth_user_id", fresh.session)
 
+    def test_somebody_elses_payment_does_not_open_an_account_that_holds_more(self):
+        """The first buyer never came back from Stripe, so nobody has signed in yet; then a stranger pays with that address."""
+        self.order()
+        first = AgencySubscription.objects.get()
+        views._on_checkout(paid_session(first, "victim@example.com", typed="victimbrand"))
+        stranger = self.client_class()
+        self.order(client=stranger, plan="starter")
+        second = AgencySubscription.objects.get(plan="starter")
+        with mock.patch.object(billing, "retrieve_subscription", lambda sid: stripe_sub(id="sub_test_2")):
+            with mock.patch.object(billing, "retrieve_checkout", lambda sid: {**paid_session(second, "victim@example.com", typed="stranger"), "subscription": "sub_test_2"}):
+                page = stranger.get(reverse("growth:success"), {"lang": "en", "sub": second.pk, "session_id": SESSION_ID})
+        second.refresh_from_db()
+        self.assertEqual((second.status, second.user), ("active", AgencySubscription.objects.get(pk=first.pk).user))
+        self.assertNotIn("_auth_user_id", stranger.session)
+        self.assertContains(page, ui("en")["success_sign_in"])
+        self.assertEqual(stranger.get(reverse("growth:account")).status_code, 302)
+
+    def test_nor_the_account_of_a_website_plan(self):
+        webplans.on_paid({"id": "cs_web", "payment_status": "paid", "subscription": "sub_web", "customer": "cus_web", "metadata": {"plan": "dominance"},
+                          "customer_details": {"email": "Owner@Example.com", "name": "Owner"}})
+        self.bought(email="owner@example.com")
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_an_address_with_look_alike_letters_is_another_address(self):
+        """Postgres takes the dotless i and the long s for i and s when it compares without case."""
+        Lead.objects.create(name="Dentist", email="info@citydental.example", plan="dominance", paid=True, stripe_customer_id="cus_web", lang="en")
+        for address, theirs in (("info@citydental.example", "cus_web"), ("info@c\u0131tydental.example", ""), ("info@city\u017fdental.example", "")):
+            self.assertEqual(accounts.stripe_customer(User.objects.create_user(address, address)), theirs, address)
+        self.assertNotIn("__iexact", (settings.BASE_DIR / "apps/growth/accounts.py").read_text(encoding="utf-8"))
+
     def test_events_of_other_sites_on_the_same_stripe_account_are_ignored(self):
         self.order()
         sub = AgencySubscription.objects.get()
@@ -363,7 +394,8 @@ class Paying(Shop):
         self.assertEqual((asked["key"], asked["customer"], asked["email"]), ("spark", "cus_test_1", "buyer@example.com"))
         self.assertEqual(asked["back"], f"{reverse('growth:account')}?lang=en")
         # once paid (with the account's email) the plan is listed in the dashboard
-        Lead.objects.create(name="Buyer", email="Buyer@example.com", plan="spark", paid=True, amount="$749 / ay", lang="en")
+        webplans.on_paid({"id": "cs_web", "payment_status": "paid", "subscription": "sub_web", "customer": "cus_test_1", "metadata": {"plan": "spark"},
+                          "customer_details": {"email": "Buyer@Example.com ", "name": "Buyer"}})
         self.assertContains(self.client.get(reverse("growth:account")), escape(ui("en")["acc_web_title"]))
 
     def test_the_owner_cancels_from_the_dashboard(self):
@@ -398,6 +430,80 @@ class Paying(Shop):
         self.assertEqual(response.status_code, 302)
         self.assertTrue(User.objects.get().check_password("a-long-password-1"))
         self.assertEqual(self.client.get(reverse("growth:account")).status_code, 200)   # still signed in
+
+    def test_the_link_in_the_welcome_email_works_after_the_success_page_signed_the_buyer_in(self):
+        self.bought()
+        welcome = next(m for m in mail.outbox if m.to == ["buyer@example.com"])
+        path = re.search(r"https://[^/\s]+(/account/password/\S+)", welcome.body)[1]
+        phone = self.client_class()                                  # the email is read on another device
+        self.assertContains(phone.get(path), 'name="password"')
+        self.assertEqual(phone.post(path, {"password": "a-long-password-1"}).status_code, 302)
+        self.assertTrue(User.objects.get().check_password("a-long-password-1"))
+        again = self.client_class()
+        self.assertNotContains(again.get(path), 'name="password"')   # once a password is chosen it is over
+        self.assertEqual(again.post(path, {"password": "another-password-2"}).status_code, 200)
+        self.assertTrue(User.objects.get().check_password("a-long-password-1"))
+
+
+class Disputes(Shop):
+    """A buyer's bank takes a payment back."""
+
+    def dispute(self, subscription, customer="cus_test_1", **over):
+        event = {"id": f"evt_{len(mail.outbox)}_{over.get('status', 'new')}", "type": "charge.dispute.closed" if over else "charge.dispute.created",
+                 "data": {"object": {"id": "dp_1", "amount": 74900, "reason": "product_not_received", "status": "needs_response",
+                                     "evidence_details": {"due_by": 1798900000}, **over}}}
+        with mock.patch.object(billing, "parse_event", lambda body, signature: event), mock.patch.object(billing, "stage_evidence", lambda *a: self.staged.append(a)), \
+                mock.patch.object(billing, "dispute_subscription", lambda obj: (subscription, customer)), override_settings(STRIPE_WEBHOOK_SECRET="whsec_test"):
+            return self.client.post(reverse("growth:webhook"), b"{}", content_type="application/json")
+
+    def setUp(self):
+        super().setUp()
+        self.staged = []
+        self.sub = self.bought()
+        webplans.on_paid({"id": "cs_web", "payment_status": "paid", "subscription": "sub_web", "customer": "cus_test_1", "metadata": {"plan": "spark"},
+                          "customer_details": {"email": "buyer@example.com", "name": "Buyer"}})
+        mail.outbox.clear()
+
+    def test_on_a_package(self):
+        self.assertEqual(self.dispute(STRIPE_SUB).status_code, 200)
+        self.assertEqual((Dispute.objects.get().subscription, len(self.staged)), (self.sub, 1))
+
+    def test_on_a_website_plan_of_the_same_buyer(self):
+        self.assertEqual(self.dispute("sub_web").status_code, 200)
+        self.assertFalse(Dispute.objects.exists())                   # not on the Instagram package, and no evidence about it
+        self.assertEqual(self.staged, [])
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("İTİRAZ", mail.outbox[0].subject)
+        for words in ("$749.00", "product_not_received", "disputes/dp_1", "2027"):
+            self.assertIn(words, mail.outbox[0].body)
+        self.dispute("sub_web", status="lost")
+        self.assertIn("KAYBEDİLDİ", mail.outbox[1].subject)
+        self.assertIn("KAYBEDİLDİ", Lead.objects.get().note)
+
+    def test_a_second_payment_of_the_same_buyer_is_still_told(self):
+        self.dispute("sub_paid_twice")
+        self.assertEqual(Dispute.objects.get().subscription, self.sub)
+
+    def test_of_another_site(self):
+        self.assertEqual(self.dispute("sub_elsewhere", customer="cus_elsewhere").status_code, 200)
+        self.assertEqual((Dispute.objects.count(), len(mail.outbox)), (0, 0))
+
+    def test_while_stripe_does_not_answer_it_is_not_lost(self):
+        """Tracing the payment behind it fails: Stripe has to send the dispute again."""
+        def busy(params):
+            raise stripe.APIConnectionError("no answer")
+
+        nobody = SimpleNamespace(v1=SimpleNamespace(invoice_payments=SimpleNamespace(list=busy)))
+        with mock.patch.object(billing, "_client", lambda: nobody):
+            with self.assertRaises(stripe.APIConnectionError):
+                billing.dispute_subscription({"id": "dp_1", "payment_intent": "pi_1"})
+
+        def gone(params):
+            raise stripe.InvalidRequestError("no such payment", "payment")
+
+        nobody.v1.invoice_payments.list = gone
+        with mock.patch.object(billing, "_client", lambda: nobody):
+            self.assertEqual(billing.dispute_subscription({"id": "dp_1", "payment_intent": "pi_1"}), ("", ""))
 
 
 class SharedTables(Shop):
@@ -948,4 +1054,4 @@ class GoingLive(TestCase):
         text = " ".join(str(v) for v in evidence.build(sub).values())
         self.assertIn("terms section 1.1, effective 2026-12-26", text)
         self.assertNotIn("2a", text)
-        self.assertNotIn("Sterr Agency", text)
+        self.assertLessEqual(set(re.findall(r"Sterr (\w+)", text)), {"Marketing", "Technologies"})

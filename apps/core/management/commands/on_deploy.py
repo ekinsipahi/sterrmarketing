@@ -9,11 +9,16 @@ from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
 
+from apps.growth.constants import SITE_KEY
+
 
 class Command(BaseCommand):
     help = "The steps of a new version: tables, and Stripe when SETUP_STRIPE is set."
 
     def handle(self, *args, **options):
+        if SITE_KEY not in settings.DEFAULT_FROM_EMAIL:   # copied from another project: buyers would get mail under its name
+            self.stdout.write(self.style.WARNING(f"DEFAULT_FROM_EMAIL is not an address of {SITE_KEY}. Take it out under Environment (the "
+                                                 "site has its own) once the domain is verified at the mail service."))
         call_command("migrate", interactive=False, stdout=self.stdout)
         if os.environ.get("SETUP_STRIPE", "").strip().lower() in ("1", "true", "yes", "on"):
             call_command("setup_stripe", site_url=settings.SITE_URL, env_file="", stdout=self.stdout)

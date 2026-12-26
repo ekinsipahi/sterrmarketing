@@ -5,6 +5,8 @@ English: "Start" opens Stripe Checkout (US dollars), from a page or from the cus
 prices are in lira + KDV and need an invoice, so the button leads to the contact page. A paid session arrives
 through the growth webhook (apps.growth.views._on_checkout), which hands every session whose metadata.app is
 APP to on_paid()."""
+from datetime import datetime, timezone as dt_timezone
+
 from django.conf import settings
 from django.urls import reverse
 
@@ -108,13 +110,25 @@ def on_paid(session):
     business = next((f.get("text", {}).get("value") or "" for f in session.get("custom_fields") or [] if f.get("key") == "business"), "")
     key = meta.get("plan") if meta.get("plan") in PRICES else ""
     lead = Lead.objects.create(
-        name=(details.get("name") or business or "?")[:100], email=details.get("email") or "", phone=(details.get("phone") or "")[:40],
+        name=(details.get("name") or business or "?")[:100], email=(details.get("email") or "").strip().lower(), phone=(details.get("phone") or "")[:40],
         business=business[:120], plan=key, lang="en", paid=True, amount=f"${PRICES[key]['usd']:,} / ay" if key else "",
         stripe_subscription_id=(session.get("subscription") or "")[:64], stripe_checkout_session_id=(session.get("id") or "")[:128],
         stripe_customer_id=(session.get("customer") or "")[:64],
         source_page=(meta.get("source_page") or "")[:300], message="Stripe Checkout ile ödendi.")
     notify(lead)
     return lead
+
+
+def _tell(lead, words, extra=""):
+    """A dated line on the paid plan, and an email to the team."""
+    from django.utils import timezone
+
+    lead.note = f"{lead.note}\n{timezone.localtime():%d.%m.%Y} plan {words}".strip()
+    lead.save(update_fields=["note"])
+    _send(f"[{settings.TEAM_MAIL_SITE}] Web sitesi planı {words}: {lead.business or lead.name}",
+          f"Plan: {lead.plan or '-'} {lead.amount}\nAd: {lead.name}\nTelefon: {lead.phone or '-'}\nE-posta: {lead.email or '-'}\n{extra}\n"
+          f"Admin: {settings.SITE_URL}/admin/pages/lead/{lead.pk}/change/\n",
+          list(dict.fromkeys([*settings.LEAD_NOTIFY_EMAILS, *settings.GROWTH_NOTIFY_EMAILS])))
 
 
 CHANGES = {"failed": "ÖDEME ALINAMADI", "canceling": "iptal edildi, dönem sonunda biter",
@@ -125,8 +139,6 @@ def on_change(subscription_id, what=""):
     """The card of a paid plan failed (what="failed"), or its subscription changed at Stripe: a cancel, a cancel
     taken back and the end are told to the team once, and the lead keeps a dated line. A subscription that is not
     a website plan of ours is skipped."""
-    from django.utils import timezone
-
     from .models import Lead
 
     lead = Lead.objects.filter(paid=True, stripe_subscription_id=subscription_id or "-").first()
@@ -138,9 +150,21 @@ def on_change(subscription_id, what=""):
     last = lead.note.rsplit("\n", 1)[-1]
     if (what != "failed" and last.endswith(CHANGES[what])) or (what == "resumed" and not last.endswith(CHANGES["canceling"])):
         return
-    lead.note = f"{lead.note}\n{timezone.localtime():%d.%m.%Y} plan {CHANGES[what]}".strip()
-    lead.save(update_fields=["note"])
-    _send(f"[{settings.TEAM_MAIL_SITE}] Web sitesi planı {CHANGES[what]}: {lead.business or lead.name}",
-          f"Plan: {lead.plan or '-'} {lead.amount}\nAd: {lead.name}\nTelefon: {lead.phone or '-'}\nE-posta: {lead.email or '-'}\n\n"
-          f"Admin: {settings.SITE_URL}/admin/pages/lead/{lead.pk}/change/\n",
-          list(dict.fromkeys([*settings.LEAD_NOTIFY_EMAILS, *settings.GROWTH_NOTIFY_EMAILS])))
+    _tell(lead, CHANGES[what])
+
+
+def on_dispute(subscription_id, dispute, result=""):
+    """The buyer's bank took back a payment of a website plan, or (`result`) that ended: the team is told what Stripe
+    says and until when it takes an answer. True when the plan is ours."""
+    from .models import Lead
+
+    lead = Lead.objects.filter(paid=True, stripe_subscription_id=subscription_id or "-").first()
+    if lead is None:
+        return False
+    due = (dispute.get("evidence_details") or {}).get("due_by")
+    until = f"{datetime.fromtimestamp(due, tz=dt_timezone.utc):%d.%m.%Y %H:%M} UTC" if due else "-"
+    _tell(lead, f"itirazı (dispute) sonuçlandı: {result}" if result else "ÖDEMESİNE İTİRAZ (dispute) açıldı",
+          f"Tutar: ${(dispute.get('amount') or 0) / 100:.2f}\nSebep: {dispute.get('reason') or '-'}\n"
+          + ("" if result else f"Son kanıt tarihi: {until}\nBu planlar için hazır kanıt paketi yok: yapılan işleri ve yazışmaları Stripe'taki itiraza elle ekle.\n")
+          + f"Stripe: https://dashboard.stripe.com/disputes/{dispute.get('id')}\n")
+    return True

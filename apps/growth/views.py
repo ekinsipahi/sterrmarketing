@@ -15,7 +15,7 @@ from urllib.parse import urlencode, urlsplit
 
 from django.conf import settings
 from django.contrib.auth import get_user_model, login
-from django.contrib.auth.tokens import default_token_generator
+from django.contrib.auth.tokens import PasswordResetTokenGenerator
 from django.db import IntegrityError, transaction
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import redirect, render
@@ -252,10 +252,22 @@ def set_handle(sub, handle):
     return sub
 
 
+class FirstPassword(PasswordResetTokenGenerator):
+    """The link in the welcome email. Django's own reset link ends at the next sign-in, and the success page signs the
+    buyer in within seconds: this one works until a password is chosen, 3 days at most."""
+    key_salt = "apps.growth.views.FirstPassword"
+
+    def _make_hash_value(self, user, timestamp):
+        return f"{user.pk}{user.password}{timestamp}{user.email}"
+
+
+first_password = FirstPassword()
+
+
 def set_password_link(user, code):
-    """Where the owner of an account made at checkout chooses a password (the reset link, 3 days)."""
+    """Where the owner of an account made at checkout chooses a password."""
     uid = urlsafe_base64_encode(force_bytes(user.pk))
-    return f"{settings.SITE_URL}{reverse('growth:reset_confirm', args=[uid, default_token_generator.make_token(user)])}?lang={code}"
+    return f"{settings.SITE_URL}{reverse('growth:reset_confirm', args=[uid, first_password.make_token(user)])}?lang={code}"
 
 
 STRIPE_STATUS = {"active": "active", "trialing": "active", "past_due": "past_due", "unpaid": "past_due",
@@ -343,12 +355,18 @@ def send_reminder(sub):
     return False
 
 
-def _may_sign_in(user):
-    """An account that exists only because of this payment: nobody has ever signed in to it and it has no
-    password. Only such an account is opened for the buyer on the success page; an account that already had
-    an owner, or that comes from our other site, is never opened by a payment made with its email address."""
+def _may_sign_in(sub):
+    """An account that exists only because of this payment: nobody has ever signed in to it, it has no password
+    and nothing else was bought with its address. Only such an account is opened for the buyer on the success page.
+    Anybody can type somebody else's address at Stripe: an account that already had an owner, that holds another
+    package or a website plan, or that comes from our other site, opens with its password or the emailed link."""
+    from apps.pages.models import Lead
+
+    user = sub.user
     return (user is not None and user.is_active and not user.is_staff and user.last_login is None and not user.has_usable_password()
-            and Customer.objects.filter(user=user, site=SITE_KEY).exists())
+            and Customer.objects.filter(user=user, site=SITE_KEY).exists()
+            and not AgencySubscription.every_site.filter(user=user).exclude(pk=sub.pk).exists()
+            and not Lead.objects.filter(paid=True, email=user.email).exists())
 
 
 def success(request):
@@ -381,7 +399,7 @@ def success(request):
     gu = ctx["gu"] = ui(code, sub.platform if sub is not None else None)
     if ours and is_paid:
         # The buyer is taken into the account this payment made, on the device they paid from.
-        if not request.user.is_authenticated and sub.pk in mine and _may_sign_in(sub.user):
+        if not request.user.is_authenticated and sub.pk in mine and _may_sign_in(sub):
             login(request, sub.user)
             request.session["growth_signup"] = {"method": "checkout", "language": code}
             request.session[ORDERS_KEY] = mine
@@ -500,14 +518,20 @@ DISPUTE_RESULTS = {"won": "KAZANILDI (para geri geldi)", "lost": "KAYBEDİLDİ",
 
 
 def _dispute_sub(obj):
-    """Our subscription behind a dispute, or None (a dispute of another site on this Stripe account)."""
+    """Our package behind a dispute, or None: a website plan (the team hears of it here; there is no evidence pack for
+    those), or a dispute of another site on this Stripe account."""
     known = Dispute.objects.filter(dispute_id=obj.get("id"), subscription__site=SITE_KEY).select_related("subscription").first()
     if known is not None:
         return known.subscription
     stripe_sub, customer = billing.dispute_subscription(obj)
     qs = AgencySubscription.objects.exclude(started_at=None)
-    return ((qs.filter(stripe_subscription_id=stripe_sub).first() if stripe_sub else None)
-            or (qs.filter(stripe_customer_id=customer).order_by("-started_at").first() if customer else None))
+    sub = qs.filter(stripe_subscription_id=stripe_sub).first() if stripe_sub else None
+    if sub is None and stripe_sub:
+        from apps.pages import webplans
+        if webplans.on_dispute(stripe_sub, obj, DISPUTE_RESULTS.get(obj.get("status"), "")):
+            return None
+    # The customer alone: a second payment for a package we hold once, or a charge without a subscription.
+    return sub or (qs.filter(stripe_customer_id=customer).order_by("-started_at").first() if customer else None)
 
 
 def _on_dispute(obj):

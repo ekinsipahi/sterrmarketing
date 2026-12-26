@@ -226,7 +226,8 @@ class Pages(TestCase):
         self.assertEqual(self.client.get("/tr/yok/").status_code, 404)
 
 
-PHRASES = settings.BASE_DIR / "docs" / "keywords" / "sterragency_keywords.tsv"   # kept on the team's computer only
+# Kept on the team's computer only.
+PHRASES = next((settings.BASE_DIR / "docs" / "keywords").glob("*_keywords.tsv"), settings.BASE_DIR / "docs" / "no-list")
 
 
 class OneSiteOneSubject(TestCase):

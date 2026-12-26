@@ -35,7 +35,7 @@ from .constants import PROFILE_URL
 from .models import AgencySubscription, Customer
 from .notifications import send_password_reset
 from .plan import count
-from .views import google_enabled, order_context, see_other, set_handle, start_checkout, sync
+from .views import first_password, google_enabled, order_context, see_other, set_handle, start_checkout, sync
 
 logger = logging.getLogger(__name__)
 TRIES, TRIES_WINDOW = 10, 60 * 60
@@ -222,7 +222,7 @@ def _website_plans(owner, ui, code):
     with translation.override(code):
         return [{"name": names[lead.plan]["name"] if lead.plan in names else lead.plan, "amount": lead.amount.split(" /")[0],
                  "since": ui["acc_web_since"].replace("{date}", formats.date_format(lead.created_at, "DATE_FORMAT"))}
-                for lead in Lead.objects.filter(paid=True, email__iexact=owner.email).order_by("created_at")] if owner.email else []
+                for lead in Lead.objects.filter(paid=True, email=owner.email).order_by("created_at")] if owner.email else []
 
 
 def _projection(s, ui, code):
@@ -375,7 +375,7 @@ def stripe_customer(user):
     from apps.pages.models import Lead
 
     return (AgencySubscription.objects.filter(user=user).exclude(stripe_customer_id="").values_list("stripe_customer_id", flat=True).first()
-            or Lead.objects.filter(paid=True, email__iexact=user.email).exclude(stripe_customer_id="")
+            or Lead.objects.filter(paid=True, email=user.email).exclude(stripe_customer_id="")
             .values_list("stripe_customer_id", flat=True).first() or "")
 
 
@@ -427,7 +427,7 @@ def reset_confirm(request, uidb64, token):
         user = get_user_model().objects.get(pk=force_str(urlsafe_base64_decode(uidb64)))
     except (ValueError, TypeError, OverflowError, get_user_model().DoesNotExist):
         user = None
-    if user is None or not default_token_generator.check_token(user, token):
+    if user is None or not (default_token_generator.check_token(user, token) or first_password.check_token(user, token)):
         return render(request, "growth/account.html", _ctx(request, code, "reset", form=ResetRequestForm(ui=gu), invalid=True))
     form = NewPasswordForm(request.POST or None, ui=gu)
     if request.method == "POST" and form.is_valid():
