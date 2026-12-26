@@ -804,10 +804,10 @@ class GoingLive(TestCase):
         self.assertEqual(client.v1.checkout.sessions.create.call_args.kwargs["params"]["branding_settings"], {"display_name": "Sterr Marketing"})
 
     def test_a_server_without_a_database_address_refuses_to_start(self):
-        with mock.patch.dict(os.environ, {"RENDER": "true", "DATABASE_URL": ""}), mock.patch.object(sys, "argv", ["gunicorn"]):
-            with self.assertRaisesMessage(ImproperlyConfigured, "DATABASE_URL is empty"):
+        with mock.patch.dict(os.environ, {"RENDER": "true", "DATABASE_URL": "", "DB_HOST": ""}), mock.patch.object(sys, "argv", ["gunicorn"]):
+            with self.assertRaisesMessage(ImproperlyConfigured, "DB_HOST is empty"):
                 runpy.run_path(str(settings.BASE_DIR / "config" / "settings.py"))
-        with mock.patch.dict(os.environ, {"RENDER": "", "DATABASE_URL": ""}), mock.patch.object(sys, "argv", ["manage.py", "runserver"]):
+        with mock.patch.dict(os.environ, {"RENDER": "", "DATABASE_URL": "", "DB_HOST": ""}), mock.patch.object(sys, "argv", ["manage.py", "runserver"]):
             local = runpy.run_path(str(settings.BASE_DIR / "config" / "settings.py"))
         self.assertTrue(local["DATABASES"]["default"]["ENGINE"].endswith("sqlite3"))    # at home it stays easy
 

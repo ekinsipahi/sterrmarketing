@@ -2,6 +2,10 @@
 __pycache__/
 *.pyc
 .env
+.env.*
+!.env.example
+# The filled-in values for the server stay on the owner's computer
+kurulum/
 db.sqlite3
 media/
 staticfiles/

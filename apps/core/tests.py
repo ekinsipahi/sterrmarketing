@@ -2,7 +2,9 @@
 from unittest import mock
 
 import requests
+from django.conf import settings
 from django.core.cache import cache
+from django.core.exceptions import ImproperlyConfigured
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
@@ -11,6 +13,7 @@ from apps.pages import site
 
 from . import guard, turnstile
 from .net import client_ip
+from .own_schema import only_our_schema
 from .testing import BROWSER, pressed, stamp_from
 
 # Cloudflare's test keys: this site key always passes, and so does this secret (no request leaves in the tests).
@@ -140,3 +143,35 @@ class Tally(SimpleTestCase):
         self.assertEqual([guard.tally("k") for _ in range(3)], [1, 2, 3])
         self.assertEqual(guard.count("k"), 3)
         self.assertEqual(guard.tally("other"), 1)
+
+
+class OwnSchemaTests(SimpleTestCase):
+    """The database may be shared, the tables never: without our own schema nothing runs."""
+
+    def connected_to(self, schemas, vendor="postgresql"):
+        connection = mock.MagicMock(vendor=vendor)
+        connection.cursor.return_value.__enter__.return_value.fetchone.return_value = (schemas,)
+        return connection
+
+    def test_our_own_schema_is_let_through(self):
+        connection = self.connected_to(settings.DB_SCHEMA)
+        only_our_schema(connection)
+        connection.close.assert_not_called()
+
+    def test_every_other_place_is_refused(self):
+        for schemas in ("public", "public,extensions", f"{settings.DB_SCHEMA},public", f"public,{settings.DB_SCHEMA}", "", None):
+            connection = self.connected_to(schemas)
+            with self.subTest(schemas), self.assertRaisesMessage(ImproperlyConfigured, "Nothing was touched"):
+                only_our_schema(connection)
+            connection.close.assert_called_once()
+
+    def test_sqlite_has_no_schemas(self):
+        connection = self.connected_to("public", vendor="sqlite")
+        only_our_schema(connection)
+        connection.cursor.assert_not_called()
+
+    def test_the_sql_for_the_owner_names_the_same_schema(self):
+        sql = (settings.BASE_DIR / "deploy" / "shared-database.sql").read_text(encoding="utf-8")
+        for line in (f"create schema {settings.DB_SCHEMA} authorization {settings.DB_SCHEMA};",
+                     f"alter role {settings.DB_SCHEMA} set search_path = {settings.DB_SCHEMA};"):
+            self.assertIn(line, sql)

@@ -25,9 +25,17 @@ services:
         value: "False"
       - key: SITE_URL
         value: https://sterrmarketing.com
-      # A database of its OWN. This site's tables have the same names as the other Sterr site's
-      # (growth_agencysubscription, ...): pointing both at one database would mix their customers.
-      - key: DATABASE_URL
+      # Supabase, session pooler. The database may be shared with another site: this one has a user and a schema of its
+      # own there (deploy/shared-database.sql, run once in the SQL editor) and refuses to work anywhere else.
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_NAME
+        value: postgres
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
         sync: false
       - key: RESEND_API_KEY
         sync: false

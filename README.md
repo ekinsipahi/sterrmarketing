@@ -59,12 +59,14 @@ Keep it to pages a person would write by hand: this site is deliberately small.
 
 In this order; each step says what it needs from the one before.
 
-1. **A database of its own.** The table names are the same as the other Sterr site's; the two must not share one.
-   Give it a password of letters and digits only: a `/` or a `?` in it breaks the address, and the build stops with
-   "Port could not be cast to integer value". Copy the *session pooler* address of the new database (Connect → Session
-   pooler, port 5432), put the password in, no quotes: it is `DATABASE_URL`. Left empty, the site refuses to
-   start on Render (a file on the server would be lost at the next deploy).
-2. **Render → New → Blueprint → this repository** (`render.yaml`). Fill in what it asks for. Empty at first:
+1. **A place in the database.** The database may be shared with another site, the tables never: their names are the same.
+   Run `deploy/shared-database.sql` once in the SQL editor (put a password of letters and digits in first). It makes a
+   database user and a schema for this site alone. The values are the *session pooler*'s (Connect → Session pooler,
+   port 5432): `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` (`sterrmarketing.<project ref>`) and `DB_PASSWORD`. With any
+   other user the site stops before it touches a table (`apps/core/own_schema.py`). Left empty, it refuses to start on
+   Render (a file on the server would be lost at the next deploy).
+2. **Render → New → Blueprint → this repository** (`render.yaml`), or New → Web Service with the build command, start
+   command, region and health check path from that file. Fill in what it asks for. Empty at first:
    `GROWTH_PAYMENTS` (off: the package buttons lead to the contact page), `STRIPE_WEBHOOK_SECRET` (step 5 makes it).
    Empty always: `GROWTH_API_TOKEN`. The Turnstile keys: both or neither.
 3. **The address.** `sterrmarketing.com` and `www`: two CNAME records to the service's `onrender.com` address.

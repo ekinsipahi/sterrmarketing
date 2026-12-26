@@ -70,15 +70,30 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
-# Postgres from DATABASE_URL (Supabase "Session pooler": Render has no IPv6), otherwise SQLite.
-# Tests always run on SQLite so they never create databases on the server.
-if env("RENDER", default="") and not TESTING and not env("DATABASE_URL", default=""):
-    raise ImproperlyConfigured("DATABASE_URL is empty. A SQLite file on Render is lost with every deploy: paste the Supabase "
-                               "session pooler address under Environment.")
-if TESTING or not env("DATABASE_URL", default=""):
+# Postgres (Supabase "Session pooler": Render has no IPv6) from DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASSWORD or from
+# DATABASE_URL, otherwise SQLite. Tests always run on SQLite so they never create databases on the server.
+# The database may be shared with another Django site, its tables never: the names would be the same (auth_user,
+# django_migrations, growth_...). This site signs in with a database user of its own, whose tables stand in the schema
+# DB_SCHEMA (deploy/shared-database.sql). apps/core/own_schema.py refuses every other place before anything is written.
+DB_SCHEMA = env("DB_SCHEMA", default="sterrmarketing")
+if TESTING:
     DATABASES = {"default": env.db_url_config(f"sqlite:///{BASE_DIR / 'db.sqlite3'}")}
-else:
+elif env("DATABASE_URL", default=""):
     DATABASES = {"default": env.db("DATABASE_URL")}
+elif env("DB_HOST", default=""):
+    DATABASES = {"default": {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": env("DB_NAME", default="postgres"),
+        "USER": env("DB_USER"),
+        "PASSWORD": env("DB_PASSWORD"),
+        "HOST": env("DB_HOST"),
+        "PORT": env("DB_PORT", default="5432"),
+    }}
+elif env("RENDER", default=""):
+    raise ImproperlyConfigured("There is no database: DB_HOST is empty. A SQLite file on Render is lost with every deploy, so "
+                               "fill in DB_HOST, DB_PORT, DB_NAME, DB_USER and DB_PASSWORD under Environment.")
+else:
+    DATABASES = {"default": env.db_url_config(f"sqlite:///{BASE_DIR / 'db.sqlite3'}")}
 DATABASES["default"]["CONN_MAX_AGE"] = env.int("CONN_MAX_AGE", default=60)
 if DATABASES["default"]["ENGINE"].endswith("postgresql"):
     DATABASES["default"]["CONN_HEALTH_CHECKS"] = False
