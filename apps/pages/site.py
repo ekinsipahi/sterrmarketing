@@ -36,8 +36,8 @@ PATHS = {
     "terms": {"en": "/terms/", "tr": "/tr/kosullar/"},
     "privacy": {"en": "/privacy/", "tr": "/tr/gizlilik/"},
 }
-# Pages for buyers who come from an ad, a social profile or a message: noindex and out of the sitemap, because
-# another site of the company already answers those searches. The tests check it.
+# Pages for buyers who come from an ad, a social profile or a message: noindex for Googlebot and out of the sitemap,
+# because another site of the company already answers those searches. Everybody else may show them. The tests check it.
 NOINDEX = ("promotion", "tiktok", "marketing", "influencer", "websites", "plumbers", "electricians", "g_cost")
 # Kept out in one language only, for the same reason.
 NOINDEX_IN = {("g_followers", "tr")}

@@ -270,9 +270,10 @@ class OneSiteOneSubject(TestCase):
                 response = self.client.get(path)
                 self.assertEqual(response.status_code, 200)
                 if site.indexed(key, code):
-                    self.assertNotContains(response, 'name="robots"')
+                    self.assertNotContains(response, 'name="googlebot"')
                 else:
-                    self.assertContains(response, '<meta name="robots" content="noindex, follow">')
+                    self.assertContains(response, '<meta name="googlebot" content="noindex, follow">')
+                self.assertNotContains(response, 'name="robots"')
 
 
 class NoTemplatedPages(TestCase):

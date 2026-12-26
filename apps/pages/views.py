@@ -101,7 +101,7 @@ def _context(request, key, lang):
         "offer": p.get("offer", ""),
     })
     if not open_only:
-        ctx["robots"] = "noindex, follow"        # site.NOINDEX
+        ctx["googlebot"] = "noindex, follow"     # site.NOINDEX: Google only, other search engines and AI assistants may show it
     if ctx["offer"] != "packages":
         # The header's button: "Start" opens the Instagram and TikTok packages, so it is kept for the pages that
         # sell them; everywhere else it is the way to write to us.

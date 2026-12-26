@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{% block title %}{{ p.title|default:company.brand }}{% endblock %}</title>
 <meta name="description" content="{% block description %}{{ p.description }}{% endblock %}">
-{% if robots %}<meta name="robots" content="{{ robots }}">{% endif %}
+{% if robots %}<meta name="robots" content="{{ robots }}">{% endif %}{% if googlebot %}<meta name="googlebot" content="{{ googlebot }}">{% endif %}
 {% if canonical_url %}<link rel="canonical" href="{{ canonical_url }}">{% endif %}
 {% for a in alternates %}<link rel="alternate" hreflang="{{ a.hreflang }}" href="{{ a.href }}">
 {% endfor %}<meta property="og:type" content="{% block og_type %}website{% endblock %}">
