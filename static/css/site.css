@@ -393,8 +393,8 @@ button { cursor: pointer; }
 .book__key span { display: inline-flex; align-items: center; gap: 8px; }
 .book__key .slot { width: 18px; height: 12px; border-radius: 3px; }
 .week__set { padding-top: 16px; border-top: 1px solid var(--edge); }
-.week__pick { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 12px; }
-.week__pick button { flex: 1 1 auto; min-height: 44px; padding: 8px 13px; border: 1px solid var(--line-2); border-radius: 999px; background: none; color: var(--text-2); font-weight: 500; font-size: 14.5px; transition: border-color .15s, background-color .15s, color .15s; }
+.week__pick { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 12px; }      /* five in a row, or three and two where the card is narrow */
+.week__pick button { flex: 1 1 auto; min-width: clamp(0px, (440px - 100%) * 999, 26%); min-height: 44px; padding: 8px 13px; border: 1px solid var(--line-2); border-radius: 999px; background: none; color: var(--text-2); font-weight: 500; font-size: 14.5px; transition: border-color .15s, background-color .15s, color .15s; }
 .week__pick button:hover { border-color: var(--edge); color: var(--text); }
 .week__pick button[aria-pressed="true"] { background: var(--solid); border-color: var(--solid); color: var(--on-solid); }
 .step { display: grid; grid-template-columns: minmax(0, 1fr) 44px 58px 44px; align-items: center; padding-block: 5px; border-top: 1px solid var(--line); font-size: 15.5px; line-height: 1.3; }
@@ -547,9 +547,13 @@ button { cursor: pointer; }
 @media print {
   .only-this main > :not(.is-this) { display: none; }
   .needs-js.btn, .tick, [data-print] { display: none; }
-  .twelve { display: block; }
-  .twelve__head { padding-bottom: 4px; break-after: avoid; }
-  .twelve__list li { break-inside: avoid; }
+  .only-this .is-this { padding-block: 0; border: 0; }
+  .twelve { display: block; break-inside: avoid; }      /* each part on one sheet, A4 or Letter */
+  .twelve__head { padding-block: 16px 2px; break-after: avoid; }
+  .twelve__list li { padding: 12px 0; break-inside: avoid; }
+  .twelve__do { gap: 5px; }
+  .twelve__do p { font-size: 14.5px; line-height: 1.45; }
+  .twelve__by { gap: 7px; font-size: 14px; line-height: 1.35; }
   .is-done .twelve__do { opacity: 1; }
   .twelve__by::after { content: ""; width: 18px; height: 18px; border: 1px solid var(--edge); border-radius: 5px; }      /* a box to tick by hand */
 }
