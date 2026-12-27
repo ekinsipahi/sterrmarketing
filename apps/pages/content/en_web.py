@@ -7,34 +7,38 @@ have not worked in: the work shown is the work we did."""
 
 PAGES = {
     # ------------------------------------------------------------------------------------------------
+    # The offer: a website paid by the month, with the work that brings customers. "Pay monthly website" is what
+    # people type for it. The plan cards ("plans") and the work are shown on the local and trade pages too.
     "websites": {
         "offer": "webplans",
-        "title": "Small Business Website Design That Brings Customers",
-        "description": "Small business website design, built for you start to finish, with the ads, CRM and Google and AI visibility that bring customers. From {w_spark} a month.",
-        "eyebrow": "Websites + customer acquisition",
+        "title": "Pay Monthly Website Design with Customers Included",
+        "description": "A pay monthly website for small businesses: designed and written for you, with ads, a CRM and a monthly report. No customers in 90 days? Your money back.",
+        "eyebrow": "Small business web design service",
         "hero_cta": "See the plans, from {w_spark} a month",
-        "h1": ("Small business website design, ", "with the customers included."),
-        "lede": "Most small business websites look fine and bring nobody. We build yours from the first line to launch, send the right people to "
-                "it every month, catch every enquiry in a CRM and get you found where people now ask: Google, Maps and AI answers like ChatGPT.",
-        "points": ["Built for you, start to finish", "Ads and content that bring enquiries", "No customers in 90 days? Your money back."],
-        "what_title": ("What you get, ", "in the order it happens."),
+        "h1": ("A pay monthly website, ", "with the customers included."),
+        "lede": "A pay monthly website is usually a template with a small fee for as long as you keep it. Ours is a small business web design "
+                "service that goes on after launch. We design and write the site, bring people to it with ads and content, and put every "
+                "enquiry in a CRM where you can count them. One monthly price, and no large first invoice.",
+        "points": ["Designed, written and built by us", "Ads and content that bring enquiries", "No customers in 90 days? Your money back."],
+        "what_title": ("What the monthly price pays for, ", "in the order it happens."),
         "what": [
-            ("Your website, written and built", "Design, words, pages, WhatsApp and call buttons, on your own domain. You review it; you don't write a line."),
-            ("A CRM set up for you", "Every call, message and enquiry lands in one list: who asked, what for and when. Nobody is forgotten."),
-            ("Visitors, every month", "Ads and content aimed at the people who are looking for what you sell. Ad spend is paid directly to the platforms."),
-            ("Found on Google, Maps and in AI answers", "Your business set up so that Google, Google Maps and assistants like ChatGPT can find it, understand it and recommend it."),
-            ("A report you can read", "Enquiries, cost per enquiry, what worked, what we change next. Every month."),
+            ("The website", "We write the words, design the pages and put the call and WhatsApp buttons where a thumb finds them, on your own domain. You read it and tell us what is wrong."),
+            ("A list that forgets nobody", "We set up a CRM in which every call and message lands in one place, with who asked, what for and when."),
+            ("Visitors", "Ads and content for the people who search for what you sell. The money for the ads never passes through us: it goes to Google or Meta."),
+            ("A place where people ask", "Google, Maps and assistants such as ChatGPT get the same clear facts about your business, so that they can name it when somebody asks."),
+            ("A report each month", "How many enquiries came, what each one cost, what worked and what we change next. It is written to be read."),
         ],
         "ai_title": ("People have started asking AI ", "who to call."),
-        "ai_text": "“Who is a good family dentist near me?” used to be typed into Google. Now it is also asked of ChatGPT, Gemini and "
-                   "the answer box at the top of Google itself. Those answers are built from what the web says about you: your site, "
-                   "your Google Business Profile, your reviews, the places that mention you. We set all of it up so the answer can be you.",
-        "human_title": ("Not an AI site builder. ", "People who answer for the result."),
-        "human_text": "An AI tool will give you a page in five minutes. It won't work out who your customer is, run your ads, notice "
-                      "that the call button on your phone layout is broken, or call you when enquiries dip. We use AI as a tool. People plan, "
-                      "build and run your system, and people answer for it.",
-        "refund_title": ("No customers? ", "You get your money back."),
-        "refund_text": "The site and the system around it exist to bring your business customers. If they don't in the first 90 days, we refund what you paid. We would rather return the money than keep a client we can't help.",
+        "ai_text": "“Who is a good family dentist near me?” used to be typed into Google. Now people also ask ChatGPT, Gemini and the answer "
+                   "box at the top of Google. Those answers are put together from what the web says about you: your site, your Google "
+                   "Business Profile, your reviews and the places that mention you. We bring these into line, so that an assistant finds "
+                   "one clear story about your business.",
+        "human_title": ("A done for you website, ", "and somebody to write to afterwards."),
+        "human_text": "An AI tool gives you a page in five minutes. It won't work out who your customer is, and it won't tell you that the "
+                      "call button has stopped working on a phone or that enquiries have dipped. We use such tools too. But people plan the "
+                      "site, build it and watch it once it is live, and they read what you write.",
+        "refund_title": ("No customers in 90 days? ", "Your money back."),
+        "refund_text": "The site and the system around it exist to bring your business customers. If they don't in the first 90 days, we refund what you paid.",
         "plans": {
             "spark": {"name": "Spark", "for": "A steady flow of enquiries from one or two channels",
                       "items": ["Your website, built start to finish", "CRM set-up", "Google, Maps and AI visibility set-up", "Ads on Google or Meta", "Monthly content", "Monthly results report"]},
@@ -52,15 +56,16 @@ PAGES = {
         "trades_lead": "A plumber's customer and a salon's customer search in different ways and need different things from the page. These go through it trade by trade.",
         "trades": ["local", "plumbers", "electricians", "salons"],
         "faqs": [
-            ("How much does a small business website cost with you?", "Plans start at {w_spark} a month. That covers the website, the CRM set-up and the monthly work that brings customers. Ad spend is separate and paid to the platforms."),
-            ("Do you only build the site, or also bring customers?", "Both. The site is the start. The monthly system of ads, content and follow-up is what turns it into enquiries."),
-            ("What does “found in AI answers” mean in practice?", "We structure your site and your business listings so assistants like ChatGPT and Google's AI answers can read who you are, what you do and where. Nobody can order a place in those answers; we make you the easy one to recommend."),
-            ("What if I don't get customers?", "If the system doesn't bring your business customers in the first 90 days, we refund what you paid."),
-            ("Who owns the site and the data?", "You do. The site is on your domain, and your ad accounts and CRM data stay yours."),
-            ("Is this only for clinics?", "No. The examples are clinics because that is where we started. The same system works for any local or service business that lives on enquiries."),
+            ("What do the monthly website payments cover?", "The website, the CRM set-up and the monthly work: ads, content and a report. Plans start at {w_spark} a month. What you spend on the ads themselves is separate and goes straight to Google or Meta."),
+            ("Is a pay monthly website cheaper than paying once?", "Not if you count only the pages: over several years a one-off build can cost less. The monthly price also pays for the upkeep and for the work that brings visitors, which a one-off build leaves to you."),
+            ("Is it a done for you website, or do I write the text?", "We write it. You tell us about the business, read the draft and say what is wrong."),
+            ("What does “found in AI answers” mean in practice?", "The facts about who you are, what you do and where are the same on your site and in your business listings, and written so that assistants can read them. Nobody can order a place in those answers. We make you easy to recommend."),
+            ("What if no customers come?", "If the system doesn't bring your business customers in the first 90 days, we refund what you paid."),
+            ("Who owns the site and the data?", "You do. The domain, the ad accounts and the CRM data are yours and stay yours."),
+            ("Is this web design for small business owners in any field?", "Yes. The examples are clinics because that is where we started. The same system fits any business that lives on enquiries. If you aren't sure yours does, ask us first."),
             ("Do I have to fill in a brief before I can start?", "No. “Start” opens the payment page, and we arrange everything else with you afterwards by email and WhatsApp. If you'd rather talk first, write to us."),
         ],
-        "related": ["local", "g_cost", "about"],
+        "related": ["local", "g_cost", "marketing"],
     },
     # ------------------------------------------------------------------------------------------------
     "local": {
@@ -114,22 +119,24 @@ PAGES = {
         "related": ["websites", "g_maps", "g_cost"],
     },
     # ------------------------------------------------------------------------------------------------
+    # Main search "plumbing marketing agency". Written from how a plumber's customers look for one. We have not
+    # worked for plumbers yet, and the first question says so.
     "plumbers": {
         "offer": "webplans", "parent": "local",
-        "title": "Plumber Website Design and Marketing That Gets Calls",
-        "description": "Plumber website design and marketing built for the emergency call: tap-to-call, Google Maps, reviews and ads for the jobs you want. From {w_spark} a month.",
-        "eyebrow": "Websites for plumbers",
-        "h1": ("Plumber website design ", "built for the emergency call."),
+        "title": "Plumbing Marketing Agency: Websites and Ads for More Calls",
+        "description": "A plumbing marketing agency for firms that want more calls: a site with tap-to-call, Google Maps, reviews and ads for the jobs you want. From {w_spark}.",
+        "eyebrow": "Plumber marketing",
+        "h1": ("A plumbing marketing agency ", "that starts with the emergency call."),
         "lede": "Somebody with water coming through the ceiling does not compare websites. They search on their phone, call the first plumber "
-                "who looks real and nearby, and stop looking when someone answers. We build your site and your Google presence for that "
-                "moment, and for the bigger planned jobs that pay better.",
+                "who looks real and nearby, and stop looking when someone answers. Our plumbing marketing is built for that moment: the "
+                "site, the Google profile and the ads, and after it the bigger planned jobs that pay better.",
         "points": ["A call button on every screen", "Found on Google Maps in the areas you cover", "No customers in 90 days? Your money back."],
         "blocks": [
-            {"kind": "prose", "title": ("Two kinds of plumbing customer, ", "two kinds of page."),
+            {"kind": "prose", "title": ("Plumbing website design ", "for two kinds of customer."),
              "paras": [
                  "The emergency customer is on a phone and in a hurry. They need three things in the first screen: that you do this job, that you come to their area, and a number they can tap. Everything else can wait further down the page.",
                  "The planned customer is fitting a bathroom or replacing a boiler. They have time, they read, and they compare two or three firms. For them the site has to show the work: photos of finished jobs, what is included, who will turn up, and what happens after they ask for a quote.",
-                 "Most plumbers' websites are built for neither. They open with a paragraph about the company and hide the phone number in the footer.",
+                 "Many sites in the trade are built for neither. They open with a paragraph about the company and hide the phone number in the footer.",
              ]},
             {"kind": "list", "title": ("What a plumber's site needs, ", "in order of importance."),
              "items": [
@@ -140,44 +147,46 @@ PAGES = {
                  ("Hours and call-out terms, plainly", "Whether you take calls at night, and how a call-out is charged. People call the firm that told them."),
                  ("A quote request for planned work", "A message with a photo is enough. The site passes it to your phone and into the CRM, so no job is lost in a missed call."),
              ]},
-            {"kind": "list", "title": ("And on Google Maps, ", "where most emergency calls start."),
+            {"kind": "list", "title": ("Plumbing leads from Google Maps, ", "where most emergency calls start."),
              "items": [
                  ("The right category and services", "“Plumber” as the primary category, with heating, drainage and the rest listed as services."),
                  ("A service area, not just an address", "If you travel to customers, the profile should say where, town by town."),
                  ("Reviews that mention the job", "“Fixed our boiler the same evening” does more than five stars with no words. We set up the link; you ask every customer."),
              ]},
             {"kind": "webplans"},
-            {"kind": "callout", "title": "Which jobs do you want more of?",
+            {"kind": "callout", "title": "Plumber advertising: which jobs do you want more of?",
              "text": "Ads and pages can be pointed at the work that pays: boiler installations rather than dripping taps, or the other way round if you want the phone busy. Tell us when you start and the monthly work follows it."},
             {"kind": "work"},
         ],
         "faqs": [
-            ("Have you built websites for plumbers before?", "The sites we show are the ones we built: clinics and a patient platform. The system is the same for any business that lives on local enquiries, and this page describes what we change for plumbing."),
+            ("Are you a plumbing marketing company with plumbers as clients?", "Not yet. The sites we show are the ones we built: clinics and a patient platform. The system is the same for any business that lives on local enquiries, and this page describes what we change for plumbing."),
+            ("What do your plumbing marketing services include?", "The website, your Google Business Profile, a way to ask for reviews, ads in the areas you cover, a CRM and a monthly report. Plans start at {w_spark} a month. Ad spend is separate and paid straight to Google or Meta."),
+            ("Do you sell plumber leads?", "No. Leads that are for sale usually go to several firms at once. Calls from your own site and your own profile come to you alone."),
             ("Do I need a website if I'm on Google Maps already?", "The profile gets the emergency calls. The website wins the planned jobs, where people compare, and it is where ads send people."),
-            ("Will I get calls from outside my area?", "The site and the profile name the areas you cover, and ads run only in those areas."),
             ("How do I know it is working?", "Every call, message and quote request is counted and listed in the CRM, and the monthly report shows what each one cost."),
-            ("What does it cost?", "Plans start at {w_spark} a month. Ad spend is separate and paid straight to Google or Meta."),
         ],
         "related": ["local", "electricians", "g_maps"],
     },
     # ------------------------------------------------------------------------------------------------
+    # Main search "marketing for electricians". Written from how an electrician's customers look for one. We have
+    # not worked for electricians yet, and the first question says so.
     "electricians": {
         "offer": "webplans", "parent": "local",
-        "title": "Electrician Website Design and Marketing for More Jobs",
-        "description": "Electrician website design and marketing: a page for each job, your registration up front, Google Maps and ads in your area. From {w_spark} a month.",
-        "eyebrow": "Websites for electricians",
-        "h1": ("Electrician website design ", "that wins the jobs worth having."),
+        "title": "Marketing for Electricians: a Website That Wins Better Jobs",
+        "description": "Marketing for electricians: a website with a page for each job, your registration up front, Google Maps and ads in your area. From {w_spark} a month.",
+        "eyebrow": "Electrician marketing",
+        "h1": ("Marketing for electricians ", "that wins the jobs worth having."),
         "lede": "An electrician is let into someone's home to work on something that can burn it down. Before a customer calls, they want to "
-                "know two things: that you are qualified, and that you do exactly the job they need. We build a site and a Google presence "
-                "that answer both in the first screen.",
+                "know two things: that you are qualified, and that you do exactly the job they need. Our marketing for electricians answers "
+                "both in the first screen, on your website and on Google.",
         "points": ["Your registration and insurance where people look first", "A page for every job, from fuse boards to EV chargers", "No customers in 90 days? Your money back."],
         "blocks": [
-            {"kind": "prose", "title": ("Trust comes first ", "in this trade."),
+            {"kind": "prose", "title": ("Electrician web design ", "starts with trust."),
              "paras": [
                  "With most trades a customer worries about the price. With electrics they worry about safety, and then about the price. A site that shows your registration body and number, your insurance and your name answers the first worry before it is asked.",
                  "The second question is whether you do their job. “Electrician” covers a socket that stopped working, a full rewire, an inspection report for a landlord and a car charger on the drive. Customers search for the job by name, and they call the firm whose page was about that job.",
              ]},
-            {"kind": "list", "title": ("What an electrician's site needs, ", "in order of importance."),
+            {"kind": "list", "title": ("What a website for electricians needs, ", "in order of importance."),
              "items": [
                  ("Registration, up front", "The scheme you belong to and your number (NICEIC or NAPIT in the UK, your state licence in the US), next to the phone number, on every page."),
                  ("A page for each job", "Rewiring, fuse board or panel upgrades, inspection and testing, EV charger installation, lighting, fault finding. One search, one page, one clear answer."),
@@ -186,7 +195,7 @@ PAGES = {
                  ("Photos of finished work", "A tidy fuse board tells a customer more about how you work than any paragraph."),
                  ("A quote request that takes a photo", "Most quotes start with a picture of the board. The site sends it to your phone and files it in the CRM."),
              ]},
-            {"kind": "list", "title": ("Newer jobs, ", "where the searches are growing."),
+            {"kind": "list", "title": ("Electrician leads worth having: ", "the newer jobs."),
              "lead": "These are jobs people research for weeks before they call anyone. The firm with a clear page gets the call.",
              "items": [
                  ("EV charger installation", "What it involves, which chargers you fit, what the customer needs at home, and how the quote works."),
@@ -199,10 +208,10 @@ PAGES = {
             {"kind": "work"},
         ],
         "faqs": [
-            ("Have you built websites for electricians before?", "The sites we show are the ones we built: clinics and a patient platform. The system is the same for any business that lives on local enquiries, and this page describes what we change for electrical work."),
+            ("Are you an electrician marketing agency with electricians as clients?", "Not yet. The sites we show are clinics and a patient platform, because those are the ones we have built. What stays the same is the system for local enquiries; what changes for electrical work is on this page."),
             ("I get enough work by word of mouth. Why would I need this?", "Word of mouth brings the jobs people happen to mention. A site and ads let you choose: more EV chargers, more commercial work, fewer small call-outs."),
-            ("Can the ads run only for certain jobs?", "Yes. Each job has its own page, and ads can point at the ones you want more of, in the areas you choose."),
-            ("How do I know it is working?", "Every call, message and quote request is counted and listed in the CRM, and the monthly report shows what each one cost."),
+            ("Can electrician advertising run only for certain jobs?", "Yes. Each job has its own page, and ads can point at the ones you want more of, in the areas you choose."),
+            ("Does this work as electrical contractor marketing too?", "Yes, with other pages. A contractor is chosen on finished projects, sectors and capacity, so those come first, and the quote request takes drawings instead of a photo of the fuse board."),
             ("What does it cost?", "Plans start at {w_spark} a month. Ad spend is separate and paid straight to Google or Meta."),
         ],
         "related": ["local", "plumbers", "g_maps"],

@@ -13,30 +13,30 @@ No invented anecdotes, no invented numbers: where the founder's own experience b
 
 PAGES = {
     "guides": {
-        "title": "Rehberler: Google Haritalar, Yerel Tanıtım ve Instagram",
-        "description": "Sterr Marketing'den sade rehberler: işletmenizi Google Haritalar'a eklemek, Instagram'da büyümek ve influencer olmak. Kurucunun kaleminden.",
+        "title": "Rehberler: Google Haritalar, Site Fiyatları ve Instagram",
+        "description": "Kurucunun kaleminden sade rehberler: Google Haritalar'a işletme eklemek, bir sitenin kaça çıktığı, Instagram'da büyümek ve influencer olmak.",
         "eyebrow": "Rehberler",
         "h1": ("Rehberler. ", "Bir arkadaşımıza anlatır gibi."),
         "lede": "En çok sorulan sorulara, satış konuşması olmadan uzun yanıtlar. Her biri ne yapacağınızı, hangi sırayla yapacağınızı ve neye vakit harcamamanız gerektiğini söyler.",
-        "list": ["g_maps", "g_followers", "g_influencer"],
+        "list": ["g_maps", "g_cost", "g_followers", "g_influencer"],
         "ask_title": "Yanıtlamadığımız bir sorunuz mu var?",
         "ask_text": "Bize yazın. İyi bir soruysa yanıtı bir sonraki rehber olur.",
     },
     # ------------------------------------------------------------------------------------------------
     "g_followers": {
         "guide": True, "parent": "guides", "offer": "packages",
-        "title": "Instagram Takipçi Nasıl Arttırılır? Hilesiz, Adım Adım",
-        "description": "Instagram takipçi nasıl arttırılır: profili düzeltin, sizi henüz takip etmeyenler için paylaşın, aranınca bulunun, ücretli tanıtımın ne yaptığını bilin.",
+        "title": "Instagram'da Takipçi Arttırma: Hilesiz, Adım Adım",
+        "description": "Instagram'da takipçi arttırma, sırasıyla: profili düzeltin, sizi takip etmeyenler için paylaşın, aranınca bulunun, ücretli tanıtımın ne yaptığını bilin.",
         "eyebrow": "Rehber · Instagram",
-        "h1": ("Instagram takipçi nasıl arttırılır: ", "işe yarayan sırayla."),
-        "lede": "Takipçi artışı iki sayının çarpımıdır: hesabınızı kaç yeni kişinin gördüğü ve onlardan kaçının takip etmeye karar verdiği. "
+        "h1": ("Instagram'da takipçi arttırma, ", "işe yarayan sırayla."),
+        "lede": "Instagram'da takipçi arttırma iki sayının çarpımıdır: hesabınızı kaç yeni kişinin gördüğü ve onlardan kaçının takip etmeye karar verdiği. "
                 "Tavsiyelerin çoğu yalnızca ilkini anlatır. Bu rehber ikincisinden başlar; çünkü düzeltmesi daha hızlıdır ve yaptığınız diğer her şey ancak o zaman karşılığını verir.",
         "published": "2026-12-21", "updated": "2026-12-21",
         "takeaways": [
             "Önce profili düzeltin: her yeni ziyaretçi kararını orada, birkaç saniyede verir.",
             "Hesabı tek bir konuya ve tek bir tür insana ayırın.",
             "Sizi henüz takip etmeyenler için paylaşın: kısa video ve bir arkadaşa gönderilmeye değer gönderiler.",
-            "Asla takipçi satın almayın. Sonradan paylaştığınız her şeyin erişimini düşürür.",
+            "Toplu satılan takipçiden uzak durun. Sonradan paylaştığınız her şeyin erişimini düşürür.",
         ],
         "sections": [
             {"h": "1. Profilden başlayın, çünkü insanlar orada karar verir",
@@ -83,16 +83,16 @@ PAGES = {
             {"h": "7. Sayılarınıza haftada bir bakın",
              "paras": ["İstatistikler'i açın ve üç şeye bakın: hangi gönderiler sizi takip etmeyen en çok kişiye ulaştı, hangi gönderiler takip getirdi ve profil ziyaretlerinin kaçı takibe döndü. İlk ikisine benzeyenlerden daha çok üretin. Ziyaret yüksek, takip düşükse birinci adıma dönün: profil insanları elinden kaçırıyor."]},
             {"h": "8. Nelere hiç girmemeli",
-             "paras": ["Bazı kestirmeler verdiğinden fazlasını götürür."],
+             "paras": ["Instagram'da takipçi kasma diye arayınca çıkan kestirmelerin çoğu, verdiğinden fazlasını götürür."],
              "items": [
-                 ("Satın alınmış takipçi", "Asla beğenmez, yorum yazmaz. Böylece kitlenizin tepki veren payı düşer ve Instagram bir sonraki gönderinizi daha az gerçek insana gösterir."),
+                 ("Toplu satılan takipçi", "Asla beğenmez, yorum yazmaz. Böylece kitlenizin tepki veren payı düşer ve Instagram bir sonraki gönderinizi daha az gerçek insana gösterir."),
                  ("Takip et, takipten çık", "Nezaketen geri takip edenleri getirir; hesabın kısıtlanmasına da yol açabilir."),
                  ("Etkileşim grupları", "Her gönderiden dakikalar sonra aynı hesapların beğenmesi bir kalıptır; fark edilen şey de kalıplardır."),
                  ("Alakasız ödüllü çekilişler", "Telefon dağıtırsanız telefon isteyenler gelir. Kendi ürününüzü verirseniz yaptığınız şeyi isteyen insanlar gelir."),
              ]},
             {"h": "9. Ücretli tanıtımın yeri",
              "paras": [
-                 "Para ödemek yukarıdakilerin hiçbirinin yerini tutmaz; onları çarpar. Instagram'ın kendi reklamları erişimi açık artırma fiyatıyla satın alır; net bir teklifi ve bütçesi olanlara uyar. Bizimki gibi tanıtım ise profilinizi sabit bir aylık fiyatla kendi ağımızdaki gerçek insanlara gösterir ve takip etmelerini rica eder; kararı kendileri verir.",
+                 "Buraya kadar anlatılanların hepsi organik takipçi arttırma yollarıdır. Para ödemek hiçbirinin yerini tutmaz; onları çarpar. Instagram'ın kendi reklamları erişimi açık artırma fiyatıyla satın alır; net bir teklifi ve bütçesi olanlara uyar. Bizimki gibi tanıtım ise profilinizi sabit bir aylık fiyatla kendi ağımızdaki gerçek insanlara gösterir ve takip etmelerini rica eder; kararı kendileri verir.",
                  "İki durumda da para ziyaretçi satın alır; kaçının kalacağına profil karar verir. Bu rehber o yüzden birinci adımdan başlıyor.",
              ]},
         ],
@@ -102,10 +102,10 @@ PAGES = {
         "faqs": [
             ("1.000 takipçiye ulaşmak ne kadar sürer?", "Ne sıklıkta paylaştığınıza ve gönderilerinizin ne kadar yayıldığına bağlıdır. Profilini düzelten ve haftada birkaç kez kısa video paylaşan hesaplar genellikle birkaç ay içinde düzenli bir artış görür; dürüstçe verilebilecek sabit bir sayı yoktur."),
             ("Hashtag'ler hâlâ işe yarıyor mu?", "Birkaç isabetli hashtag, Instagram'ın gönderiyi anlamasına yardım eder. Bulunmanın küçük bir parçasıdır; açıklama, hesabın konusu ve insanların verdiği tepki daha önemlidir."),
-            ("Daha büyük görünmek için takipçi satın almaya değer mi?", "Hayır. Satın alınmış takipçi tepki vermez; etkileşim oranınız düşer, gerçek erişiminiz de onunla birlikte düşer. Markalar ve müşteriler de bunu görebilir."),
+            ("Daha büyük görünmek için toplu takipçi almaya değer mi?", "Hayır. Yazılımdan gelen takipçi tepki vermez; etkileşim oranınız düşer, gerçek erişiminiz de onunla birlikte düşer. Markalar ve müşteriler de bunu görebilir."),
             ("Profesyonel hesaba geçmeli miyim?", "İstatistikler'i görmek istiyorsanız evet. İçerik üreticisi ya da işletme hesabı kimlere ulaştığınızı ve hangi gönderilerin takipçi getirdiğini gösterir; geçişin bir ücreti yoktur."),
         ],
-        "related": ["promotion", "g_influencer", "influencer"],
+        "related": ["marketing", "g_influencer", "influencer"],
     },
     # ------------------------------------------------------------------------------------------------
     "g_influencer": {
@@ -171,7 +171,7 @@ PAGES = {
             ("Ne kadar ücret istemeliyim?", "Standart bir tarife yoktur. Markanın bütçesinden, işin kapsamından ve içeriğinizi nasıl kullanmak istediklerinden yola çıkın. Erişiminiz ve sonuçlarınız büyüdükçe fiyatınızı yükseltin."),
             ("Ajansa ya da menajere ihtiyacım var mı?", "Başlangıçta hayır. Menajerler anlaşmalardan pay alır; bu, yönetilecek çok anlaşma olduğunda anlamlıdır. O zamana kadar net bir profil, bir e-posta adresi ve tek sayfalık bir özet yeter."),
         ],
-        "related": ["influencer", "g_followers", "promotion"],
+        "related": ["influencer", "g_followers", "tiktok"],
     },
     # ------------------------------------------------------------------------------------------------
     "g_maps": {
@@ -242,13 +242,13 @@ PAGES = {
     # ------------------------------------------------------------------------------------------------
     "g_cost": {
         "guide": True, "parent": "guides", "offer": "webplans",
-        "title": "Web Sitesi Fiyatları: Küçük İşletme İçin Site Kaça Çıkar?",
-        "description": "Web sitesi fiyatları neye göre değişir? Site sahibi olmanın üç yolu, her birinin gerçek maliyeti, unutulan sabit giderler, ödemeden önce sorulacak sorular.",
+        "title": "Web Tasarım Fiyatları: Küçük İşletme İçin Ne Kadar Tutar?",
+        "description": "Web tasarım fiyatları neye göre değişir? Site sahibi olmanın üç yolu, her birinin maliyeti, unutulan sabit giderler ve ödemeden önce soracağınız sorular.",
         "eyebrow": "Rehber · Web siteleri",
-        "h1": ("Web sitesi fiyatları ne kadar? ", "İşi kimin yaptığına bağlı."),
-        "lede": "Web sitesi fiyatları için tek bir rakam yok; çünkü “web sitesi” bir pazar günü kendi yaptığınız tek sayfa da olabilir, bir işletmeye "
-                "müşterilerini getiren bir sistem de. Web sitesi nasıl kurulur sorusunun üç yanıtı var ve ne ödeyeceğiniz o karardan çıkar: işi kim yapacak, siz mi, bir serbest çalışan mı, bir ekip mi.",
-        "published": "2026-12-21", "updated": "2026-12-21",
+        "h1": ("Web tasarım fiyatları ", "işi kimin yaptığına göre değişir."),
+        "lede": "Web tasarım fiyatları için tek bir rakam yok; çünkü “web sitesi” bir pazar günü kendi yaptığınız tek sayfa da olabilir, bir işletmeye "
+                "müşterilerini getiren bir sistem de. Ne ödeyeceğiniz tek bir karardan çıkar: işi kim yapacak, siz mi, bir serbest çalışan mı, bir ekip mi.",
+        "published": "2026-12-21", "updated": "2026-12-27",
         "takeaways": [
             "Kendiniz yaparsanız az para, çok zaman harcarsınız.",
             "Serbest çalışan tek seferlik bir ücret alır; ajans daha yüksek bir ücret ya da aylık plan.",
@@ -256,23 +256,23 @@ PAGES = {
             "Önemli olan sayı sitenin kaça mal olduğu değil, her müşterinin kaça geldiğidir.",
         ],
         "sections": [
-            {"h": "1. Kendiniz kurun",
+            {"h": "1. Kendiniz yaparsanız web sitesi kurma maliyeti",
              "paras": [
                  "Hazır site kurma araçları aylık küçük bir abonelik ücreti alır; alan adı ve barındırma ya buna dahildir ya da az bir farkla eklenir. Bir şablon seçer, metni yazar, görselleri eklersiniz.",
                  "Asıl bedel zamanınızdır: aracı öğrenmek, her sayfayı yazmak, fotoğraf bulmak ve telefonda bir şey bozuk göründüğünde düzeltmek. Yeni başlayan ve internette bir adrese ihtiyacı olan bir işletme için mantıklı bir ilk adımdır.",
              ]},
-            {"h": "2. Serbest çalışan biriyle anlaşın",
+            {"h": "2. Serbest çalışan biriyle anlaşırsanız",
              "paras": [
                  "Serbest çalışan (freelance) bir tasarımcı ya da yazılımcı tek seferlik bir ücret alır. Küçük bir işletme sitesinde bu ücret, kaç sayfa olduğuna ve metinleri kimin yazdığına göre değişir.",
                  "Şablona değil, size benzeyen bir site alırsınız. Sonrasını sorun: kim güncelleyecek, kim düzeltecek ve bunun bedeli ne olacak. Serbest çalışanların yaptığı birçok site iyi bitirilir, sonra yıllarca kendi hâline bırakılır.",
              ]},
-            {"h": "3. Bir ajansla çalışın",
+            {"h": "3. Ajanslarda kurumsal web tasarım fiyatları",
              "paras": [
                  "Ajans bir ekip getirir: tasarım, metin, yazılım ve çoğu zaman reklam. Tek seferlik kurulumlar genellikle daha yüksek bir bütçeyle başlar; site büyüdükçe ve karmaşıklaştıkça artar.",
                  "Bizim de aralarında olduğumuz bazı ajanslar, büyük bir ilk fatura yerine aylık planla çalışır. Planlarımız aylık {w_spark} + KDV ile başlar; web sitesini, CRM kurulumunu ve siteye müşteri getiren aylık çalışmayı kapsar: reklam, içerik ve Google'da, Haritalar'da ve yapay zekâ yanıtlarında görünürlük.",
              ]},
-            {"h": "4. Unutulan sabit giderler",
-             "paras": ["Siteyi kim kurarsa kursun bunlar vardır."],
+            {"h": "4. Tekliflerde yazmayan sabit giderler",
+             "paras": ["Site yayına girdikten sonra her ay ya da her yıl ödenenler. Siteyi kim kurarsa kursun bunlar vardır."],
              "items": [
                  ("Alan adı", "Yıllık bir ücret; yaygın uzantılarda genellikle düşüktür."),
                  ("Barındırma (hosting)", "Aylık ya da yıllık ödenir; bir site kurma aracının ya da bir planın parçası değilse."),
@@ -281,8 +281,8 @@ PAGES = {
                  ("İçerik", "Yeni fotoğraflar, yeni sayfalar, değişen fiyatlar. Hiç değişmeyen site yavaş yavaş bulunmaz olur."),
                  ("Reklam", "Ziyaretçiyi altı ay sonra değil şimdi istiyorsanız, bunların üstüne bir reklam bütçesi gerekir."),
              ]},
-            {"h": "5. Bir siteyi pahalılaştıran nedir",
-             "paras": ["Çoğunlukla beş şey: sayfa sayısı, birden fazla dil, insanların sitede yapabildiği her işlem (randevu, ödeme, üye girişi), metinleri kimin yazdığı ve tasarımın size özel mi yapıldığı, yoksa bir şablondan mı uyarlandığı. İki teklif arasında büyük fark varsa, fark genellikle bunlardan birinde saklıdır."]},
+            {"h": "5. İnternet sitesi fiyatları neyle yükselir",
+             "paras": ["Çoğunlukla beş şeyle: sayfa sayısı, birden fazla dil, insanların sitede yapabildiği her işlem (randevu, ödeme, üye girişi), metinleri kimin yazdığı ve tasarımın size özel mi yapıldığı, yoksa bir şablondan mı uyarlandığı. İki teklif arasında büyük fark varsa, fark genellikle bunlardan birinde saklıdır."]},
             {"h": "6. Asıl önemli sayı",
              "paras": [
                  "Bir web sitesi yayına girdiğinde bitmiş olmaz. Bir müşteri getirdiğinde bitmiş olur. Çok ucuza mal olan ve kimseyi getirmeyen site pahalı olandır; daha pahalıya mal olan ve ayda on talep getiren site ise kendini öder.",
@@ -303,9 +303,10 @@ PAGES = {
                 "to": "websites", "label": "Web sitesi planlarını görün"},
         "faqs": [
             ("Web sitesi sahibi olmanın en ucuz yolu nedir?", "Kendi doldurduğunuz hazır bir site kurma aracı. Aylık küçük bir abonelik ücretine ve kendi zamanınıza mal olur."),
+            ("Web sitesi kurma fiyatları için teklif istemeden önce ne hazırlamalıyım?", "Tek sayfalık bir liste: hangi sayfalar olacak, kaç dilde olacak, ziyaretçi sitede ne yapabilecek ve metinleri kim yazacak. Aynı listeyi iki üç kişiye verin; gelen rakamlar ancak o zaman karşılaştırılabilir."),
             ("Aynı site için teklifler neden bu kadar farklı?", "Çünkü nadiren aynı siteyi tarif ederler. Biri metinleri, fotoğrafları ve yayından sonraki işi içerir; diğeri yalnızca sayfaları."),
             ("Aylık plan, tek seferde ödemekten pahalı mı?", "Yalnızca siteyi sayarsanız birkaç yılda daha pahalıya gelebilir. Aylık plan, tek seferlik kurulumun size bıraktığı bakımı ve ziyaretçi getiren çalışmayı da karşılar."),
-            ("Sterr Marketing'de web sitesi fiyatları nasıl?", "Planlar aylık {w_spark} + KDV ile başlar; web sitesini, CRM kurulumunu ve müşteri getiren aylık çalışmayı kapsar. Reklam bütçesi ayrıdır ve platformlara ödenir."),
+            ("Sterr Marketing'de bir site ne kadar?", "Planlar aylık {w_spark} + KDV ile başlar; web sitesini, CRM kurulumunu ve müşteri getiren aylık çalışmayı kapsar. Reklam bütçesi ayrıdır ve platformlara ödenir."),
         ],
         "related": ["websites", "local", "g_maps"],
     },
