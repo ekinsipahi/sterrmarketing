@@ -1,5 +1,5 @@
 {# The website plans. English: each button leads to the payment page, through the account. Turkish (lira + invoice): each leads to the contact page. #}
-{% if web_canceled %}<p class="note note--plain" role="status" style="margin-bottom:20px">{% include "partials/i/alert.svg" %}<span>{{ t.web_canceled }}</span></p>{% endif %}
+{% if web_canceled %}<p class="note note--plain" role="status" data-see style="margin-bottom:20px">{% include "partials/i/alert.svg" %}<span>{{ t.web_canceled }}</span></p>{% endif %}
 {% if buy_error %}<div style="margin-bottom:20px">{% include "partials/_buy_error.html" %}</div>{% endif %}
 <div class="plans">
   {% for pl in web_plans %}<article class="plan{% if pl.popular %} plan--top{% endif %}" aria-labelledby="wplan-{{ pl.key }}">

@@ -126,7 +126,9 @@ class ThroughTheAccount(Way):
         self.sign_up()
         self.type_code()
         self.assertEqual(self.client.get(account_path("signup_code", "en"))["Location"], f"{local}?canceled=1#plans")
-        self.assertContains(self.client.get(f"{local}?canceled=1"), escape(CHROME["en"]["web_canceled"]))
+        note = re.escape(escape(CHROME["en"]["web_canceled"]))
+        self.assertRegex(self.client.get(f"{local}?canceled=1").content.decode(),
+                         re.compile(rf"<p [^>]*data-see[^>]*>(?:(?!</p>).)*{note}", re.S))      # the script brings it onto the screen
         self.assertEqual(self.client.get(account_path("signup_code", "en"))["Location"], account_path("account", "en"))        # once
         # The same for somebody who came through the sign-in page.
         self.client.logout()
