@@ -308,7 +308,17 @@ def alert_refused_cards(email, refused, customer, closed):
 def alert_busy(pages):
     """The team, once an hour: the whole site opened as many payment pages as it may in an hour."""
     return _alert("ödeme sayfaları bir saatliğine durdu", (
-        f"Son bir saatte bütün sitede {pages} ödeme sayfası açıldı; yenileri bir saat içinde kendiliğinden yeniden açılır. "
-        "Olağan bir saatte bu kadar sayfa açılmaz: kart deneyen botlar olabilir.\n\n"
-        "Stripe'ta son ödemelere bakın: https://dashboard.stripe.com/payments\n"
-        "Gerçek bir yoğunluksa sınır apps/growth/limits.py içindedir (PAGES_ON_THE_SITE_AN_HOUR).\n"))
+        f"Son bir saatte bütün sitede {pages} ödeme sayfası açıldı ve ödenmedi. Yenileri bir saat içinde kendiliğinden yeniden açılır. "
+        "O zamana kadar daha önce ödeme yapmış müşteriler sipariş verebilir; yeni gelenlere sayfa WhatsApp numaramızı gösterir.\n\n"
+        "Olağan bir saatte bu kadar sayfa açılmaz: kart deneyen botlar olabilir. Stripe'ta son ödemelere bakın: "
+        "https://dashboard.stripe.com/payments\n"
+        f"Gerçek bir yoğunluksa Render'da Environment altına PAYMENT_PAGES_AN_HOUR ekleyip sayıyı yükseltin (şu an {pages}).\n"))
+
+
+def alert_codes_stopped(mails):
+    """The team, once an hour: the sign-up sent as many emails to addresses nobody has confirmed as it may in an hour."""
+    return _alert("kayıt kodları bir saatliğine durdu", (
+        f"Son bir saatte henüz doğrulanmamış adreslere {mails} kayıt e-postası gönderildi. Yenileri bir saat içinde kendiliğinden yeniden gider. "
+        "O zamana kadar e-postayla yeni hesap açılamaz; kayıt sayfası bu sırada "
+        f"{'Google ile girişi ve ' if settings.GOOGLE_OAUTH_CLIENT_ID else ''}WhatsApp numaramızı gösterir.\n\n"
+        "Olağan bir saatte bu kadar kayıt olmaz: botlar olabilir.\n"))

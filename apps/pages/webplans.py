@@ -10,7 +10,7 @@ from datetime import datetime, timezone as dt_timezone
 from django.conf import settings
 from django.urls import reverse
 
-from apps.growth import billing
+from apps.growth import billing, purchase
 from apps.growth.notifications import _send
 
 from . import site
@@ -93,6 +93,7 @@ def on_paid(session):
 
     if session.get("payment_status") != "paid":
         return None
+    purchase.page_paid(session)
     known = Lead.objects.filter(stripe_checkout_session_id=session.get("id") or "-").first()
     if known is not None:
         return known

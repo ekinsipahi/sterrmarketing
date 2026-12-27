@@ -5,10 +5,11 @@ import itertools
 import random
 import re
 import time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone as dt_timezone
 from unittest import mock
 from urllib.parse import parse_qs, urlsplit
 
+import requests
 import stripe
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -108,12 +109,41 @@ class ThroughTheAccount(Way):
         self.type_code()
         self.assertNotIn("choice", self.client.session)
         dashboard = account_path("account", "en")
-        for name in ("signup", "signup_code"):
+        for name in ("signup", "signup_code", "login"):
             self.assertEqual(self.client.get(account_path(name, "en"))["Location"], dashboard)
+        self.assertEqual(self.client.get(account_path("login", "en", next="/account/cancel/1/"))["Location"], "/account/cancel/1/")
+        self.assertEqual(self.client.get(account_path("login", "en", next="https://elsewhere.example/"))["Location"], dashboard)
         self.assertEqual(self.sign_in()["Location"], dashboard)
         self.assertEqual(self.with_google()["Location"], dashboard)
         self.assertEqual(self.sign_up()["Location"], dashboard)
         self.assertEqual(len(self.stripe.pages), 1)
+
+    def test_back_from_the_payment_page_of_a_website_plan(self):
+        """Back leads a browser to our last page, the sign-up, and by then its visitor is signed in. An unpaid package waits in
+        the dashboard; nothing of a website plan does, so they get back to the plans."""
+        local = site.PATHS["local"]["en"]
+        self.press("website", back=local)
+        self.sign_up()
+        self.type_code()
+        self.assertEqual(self.client.get(account_path("signup_code", "en"))["Location"], f"{local}?canceled=1#plans")
+        self.assertContains(self.client.get(f"{local}?canceled=1"), escape(CHROME["en"]["web_canceled"]))
+        self.assertEqual(self.client.get(account_path("signup_code", "en"))["Location"], account_path("account", "en"))        # once
+        # The same for somebody who came through the sign-in page.
+        self.client.logout()
+        self.press("website", back=local)
+        self.sign_in()
+        self.assertEqual(self.client.get(account_path("login", "en"))["Location"], f"{local}?canceled=1#plans")
+        # Never after they have paid, whether they came back from Stripe or closed the window there.
+        for comes_back in (True, False):
+            self.press("website", plan="momentum")
+            page = self.stripe.pay(self.stripe.pages[-1])
+            if comes_back:
+                self.assertEqual(self.returns(page).status_code, 200)
+            self.event("checkout.session.completed", page.to_dict())
+            self.assertEqual(self.client.get(account_path("signup", "en"))["Location"], account_path("account", "en"))
+        self.press("website", plan="dominance")
+        with in_a_while(limits.PAGE_IS_OPEN_FOR + 5), mock.patch.object(timezone, "now", lambda: datetime.fromtimestamp(time.time(), tz=dt_timezone.utc)):
+            self.assertEqual(self.client.get(account_path("login", "en"))["Location"], account_path("account", "en"))          # the page at Stripe is closed
 
     def test_somebody_who_has_an_account_signs_in_instead(self):
         for kind, code in BUTTONS:
@@ -393,7 +423,7 @@ class NoOtherWay(Way):
         self.web.down = True
         with self.assertLogs("apps.core.turnstile", "WARNING"):
             for answer in (self.type_code(), self.another_code(), self.sign_up("other@example.com", self.client_class())):
-                self.assertContains(answer, escape(ui("en")["err_later"]), status_code=400)
+                self.assertSays(answer, "err_later", status_code=400)
         self.web.down = False
         self.assertEqual((len(mail.outbox), self.stripe.calls), (1, []))
         self.assertEqual(self.type_code()["Location"], self.stripe.pages[-1].url)          # the code was not used up by that
@@ -510,17 +540,19 @@ class Code(Way):
         with in_a_while(limits.HOUR + 5):
             self.assertEqual(self.sign_up("buyer+later@example.com", self.client_class()).status_code, 303)
 
+    @override_settings(LEAD_NOTIFY_EMAILS=["team@example.com"], GROWTH_NOTIFY_EMAILS=[])
     def test_codes_for_one_visitor_and_for_the_whole_site(self):
         for n in range(limits.CODES_PER_VISITOR_AN_HOUR):
             self.assertEqual(self.sign_up(f"a{n}@example.com", self.client_class()).status_code, 303)
-        self.assertContains(self.sign_up("more@example.com"), escape(ui("en")["err_rate"]), status_code=400)
+        self.assertSays(self.sign_up("more@example.com"), "err_rate", status_code=400)
         for n in range(limits.CODES_PER_VISITOR_AN_HOUR, limits.CODES_ON_THE_SITE_AN_HOUR):
             self.assertEqual(self.sign_up(f"a{n}@example.com", self.client_class(), HTTP_CF_CONNECTING_IP=f"198.51.100.{n}").status_code, 303)
         self.assertEqual(len(mail.outbox), limits.CODES_ON_THE_SITE_AN_HOUR)
         with self.assertLogs("apps.growth.codes", "WARNING"):
-            page = self.sign_up("more@example.com", HTTP_CF_CONNECTING_IP="203.0.113.77")
-        self.assertContains(page, escape(ui("en")["err_mail"]), status_code=400)               # Google and WhatsApp are still open
-        self.assertEqual(len(mail.outbox), limits.CODES_ON_THE_SITE_AN_HOUR)
+            for n in range(3):
+                page = self.sign_up("more@example.com", HTTP_CF_CONNECTING_IP=f"203.0.113.{n}")
+        self.assertSays(page, "err_mail", status_code=400)              # Google and WhatsApp are still open
+        self.assertEqual([m.to for m in mail.outbox[limits.CODES_ON_THE_SITE_AN_HOUR:]], [["team@example.com"]])       # told once
 
     def test_only_a_hash_of_the_code_and_of_the_password_is_kept(self):
         self.sign_up()
@@ -758,9 +790,7 @@ class Limits(Way):
         user = self.member()
         self.assertEqual([self.opens(kind=kind) for kind in ("package", "website", "package", "website", "package")], [True] * 4 + ["pages"])
         self.assertEqual(self.last, start_path("en", error="pages"))
-        page = self.client.get(self.last)
-        self.assertContains(page, escape(ui("en")["err_pages"]))
-        self.assertContains(page, "https://wa.me/")
+        self.assertSays(self.client.get(self.last), "err_pages")
         for forgets in (False, True):       # another browser and another address change nothing, and neither does a restart
             if forgets:
                 cache.clear()
@@ -785,7 +815,7 @@ class Limits(Way):
 
     def test_six_pages_an_hour_for_one_visitor_whatever_account_they_use(self):
         self.assertEqual([self.opens(self.somebody(f"a{n}")) for n in range(7)], [True] * 6 + ["rate"])
-        self.assertContains(self.client.get(self.last), escape(ui("en")["err_rate"]))
+        self.assertSays(self.client.get(self.last), "err_rate")
         cache.clear()
         self.assertEqual(self.opens(self.somebody("b")), "rate")
         self.assertIs(self.opens(self.somebody("c"), HTTP_CF_CONNECTING_IP="198.51.100.7"), True)
@@ -795,18 +825,64 @@ class Limits(Way):
         self.assertEqual([self.opens(self.somebody(f"a{n}"), HTTP_CF_CONNECTING_IP=ip) for n, ip in enumerate(addresses)], [True] * 6 + ["rate"])
         self.assertIs(self.opens(self.somebody("neighbour"), HTTP_CF_CONNECTING_IP="2001:db8:1:3::1"), True)
 
+    def test_a_page_that_was_paid_counts_no_longer(self):
+        """An agency buys for one customer after another: a sale is no try, neither here nor at Stripe."""
+        self.member()
+        for n in range(max(limits.PAGES_PER_ACCOUNT_A_DAY, limits.PAGES_PER_VISITOR_AN_HOUR) + 1):
+            kind = "website" if n % 3 == 2 else "package"
+            self.assertIs(self.opens(kind=kind), True, n)
+            page = self.stripe.pay(self.stripe.pages[-1], typed=f"brand.{n}")
+            if n % 2:
+                self.returns(page)
+            for _ in range(2):                  # Stripe may tell it twice, before or after they came back
+                self.event("checkout.session.completed", page.to_dict())
+            if n == 4:
+                cache.clear()
+        self.assertEqual((AgencySubscription.objects.filter(status="active").count(), Lead.objects.filter(paid=True).count()), (6, 3))
+        self.assertEqual([self.opens(plan=size) for size in ("starter", "rising", "pro", "starter", "rising")], [True] * 4 + ["pages"])
+
+    def test_one_open_page_for_one_thing(self):
+        """Nobody pays twice from two tabs: a new payment page closes the earlier one for the same package or plan."""
+        self.member()
+        for kind in ("package", "website", "package", "website"):
+            self.assertIs(self.opens(kind=kind), True)
+        self.assertEqual([page.status for page in self.stripe.pages], ["expired", "expired", "open", "open"])
+        with in_a_while(limits.HOUR + 5):
+            self.opens(platform="tiktok")
+            self.opens(kind="website", plan="momentum")
+        self.assertEqual([page.status for page in self.stripe.pages], ["expired", "expired"] + ["open"] * 4)
+
+    def test_paid_in_another_tab_a_moment_ago(self):
+        """Stripe has the money and its event has not arrived: no second payment page, but the page that says thank you."""
+        self.member()
+        self.opens()
+        page = self.stripe.pay(self.stripe.pages[-1])
+        self.assertEqual(AgencySubscription.objects.get().status, "pending")
+        self.opens()
+        self.assertEqual((len(self.stripe.pages), self.last), (1, page.success_url.replace("{CHECKOUT_SESSION_ID}", page.id)))
+        self.assertContains(self.client.get(self.last.removeprefix(settings.SITE_URL)), "@your.brand")
+        self.assertEqual(AgencySubscription.objects.get().status, "active")
+        self.assertIs(self.opens(), True)           # one more of the same is a package of its own
+        self.assertEqual(AgencySubscription.objects.count(), 2)
+
     def test_forty_pages_an_hour_for_the_whole_site(self):
+        customer = self.client_class()
+        self.bought(client=customer)
         for n in range(90):         # another site on the same Stripe account is busy: not our pages
             self.stripe.pages.append(Thing(id=f"cs_other_{n}", created=int(time.time()), customer="cus_other", status="open", metadata={"site": "elsewhere.example"}))
+        mail.outbox.clear()
         found = [self.opens(self.somebody(f"a{n}"), HTTP_CF_CONNECTING_IP=f"198.51.100.{n}") for n in range(limits.PAGES_ON_THE_SITE_AN_HOUR)]
         self.assertEqual(found, [True] * limits.PAGES_ON_THE_SITE_AN_HOUR)
         self.assertFalse(mail.outbox)
         for n in range(3):
             self.assertEqual(self.opens(self.somebody(f"b{n}"), HTTP_CF_CONNECTING_IP=f"203.0.113.{n}"), "payment")
-        self.assertContains(self.client.get(self.last), "https://wa.me/")
+        self.assertSays(self.client.get(self.last), "err_payment")
         self.assertEqual([m.to for m in mail.outbox], [["team@example.com"]])       # the team hears of it once
+        self.assertIn("PAYMENT_PAGES_AN_HOUR", mail.outbox[0].body)
+        self.assertIs(self.opens(customer, platform="tiktok"), True)                # whoever has paid here before is let through
         cache.clear()
         self.assertEqual(self.opens(self.somebody("c"), HTTP_CF_CONNECTING_IP="203.0.113.99"), "payment")
+        self.assertIs(self.opens(customer, kind="website"), True)
         with in_a_while(limits.HOUR + 5):
             self.assertIs(self.opens(self.somebody("d")), True)
 
@@ -977,6 +1053,7 @@ class PaymentPage(Way):
             self.assertEqual(asked.payment_method_options, {"card": {"request_three_d_secure": "any"}})
             self.assertEqual(asked.branding_settings["display_name"], "Sterr Marketing")
             self.assertRegex(asked.metadata["visitor"], r"^[0-9a-f]{24}$")
+            self.assertEqual(asked.metadata["account"], str(user.pk))
             self.assertNotIn("203.0.113.9", str(asked.metadata))                            # a mark, not the address
             self.assertEqual(len(self.stripe.customers), n + 1)
 
@@ -1029,6 +1106,14 @@ class PaymentPage(Way):
         second = self.stripe.pages[-1].customer
         self.assertNotEqual(second, first.id)
         self.assertEqual(AgencySubscription.objects.get().stripe_customer_id, second)
+
+    def test_stripe_gets_ten_seconds_for_an_answer(self):
+        """The site has a handful of threads. The library alone would hold one for minutes."""
+        with mock.patch("requests.Session.request", side_effect=requests.Timeout) as asked, mock.patch("time.sleep"):
+            with self.assertRaises(stripe.APIConnectionError):
+                billing._connection("sk_test_slow").v1.customers.retrieve("cus_1")
+        self.assertEqual([call.kwargs["timeout"] for call in asked.call_args_list], [billing.ANSWER_WITHIN] * 2)
+        self.assertIs(billing._connection("sk_test_slow"), billing._connection("sk_test_slow"))
 
     def test_two_presses_in_the_same_second_make_one_customer(self):
         """Stripe answers the second request with the first one's customer: both name the same key."""

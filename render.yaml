@@ -58,7 +58,8 @@ services:
       - key: STRIPE_WEBHOOK_SECRET
         sync: false
       # Not listed because the site has good values of its own: STRIPE_3DS (any; "automatic" lets Stripe decide when the
-      # card's bank is asked) and VERIFY_EMAIL (True; never switch it off here).
+      # card's bank is asked), PAYMENT_PAGES_AN_HOUR (40 on the whole site; raise it for a real rush of buyers) and
+      # VERIFY_EMAIL (True; never switch it off here).
       # Opens the whole growth API to a tool of our own. Leave it empty; the network's token never goes in here.
       - key: GROWTH_API_TOKEN
         sync: false

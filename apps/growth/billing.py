@@ -14,6 +14,7 @@ import logging
 import time
 from datetime import datetime, timezone as dt_timezone
 from decimal import Decimal
+from functools import lru_cache
 from itertools import islice
 from typing import NamedTuple
 
@@ -55,8 +56,17 @@ def connected():
     return bool(settings.STRIPE_SECRET_KEY)
 
 
+ANSWER_WITHIN = 10      # seconds. The library alone would wait 80, three times over, and hold one of the few threads of the site
+
+
+@lru_cache(maxsize=2)
+def _connection(key):
+    """One client for the whole worker: its connections stay open, and a payment page takes several calls."""
+    return stripe.StripeClient(key, max_network_retries=1, http_client=stripe.RequestsClient(timeout=ANSWER_WITHIN))
+
+
 def _client():
-    return stripe.StripeClient(settings.STRIPE_SECRET_KEY)
+    return _connection(settings.STRIPE_SECRET_KEY)
 
 
 def lookup_key(platform, plan_key):
@@ -113,7 +123,8 @@ def open_page(buyer, params):
         **params,
         "mode": "subscription",
         "customer": buyer.customer,
-        "metadata": {**params["metadata"], "site": SITE_KEY, "visitor": buyer.visitor},     # read by pages_this_hour()
+        # read by pages_this_hour() and purchase.page_paid()
+        "metadata": {**params["metadata"], "site": SITE_KEY, "account": str(user.pk), "visitor": buyer.visitor},
         "expires_at": int(time.time()) + limits.PAGE_IS_OPEN_FOR,
         "branding_settings": BRANDING,
         # 3-D Secure: a fraud chargeback on a payment the bank confirmed is the bank's loss, and a stolen number
@@ -199,19 +210,23 @@ def customer_email(customer):
     return (getattr(found, "email", None) or "") if metadata(found).get("site") == SITE_KEY else ""
 
 
-def pages_opened(customer):
-    """(in the last hour, in the last day): how many payment pages a customer has been given."""
-    now = time.time()
-    made = [page.created for page in _client().v1.checkout.sessions.list(
-        params={"customer": customer, "created": {"gte": int(now) - limits.DAY}, "limit": 100}).data]
-    return sum(at > now - limits.HOUR for at in made), len(made)
+def pages_today(customer):
+    """The payment pages a customer was given in the last day, newest first."""
+    return _client().v1.checkout.sessions.list(
+        params={"customer": customer, "created": {"gte": int(time.time()) - limits.DAY}, "limit": 100}).data
+
+
+def was_paid(page):
+    """A page that was paid is a sale. The limits count the others."""
+    return getattr(page, "payment_status", "") == "paid"
 
 
 def pages_this_hour():
-    """The payment pages this site opened in the last hour, of both kinds, as the marks of who opened them (Buyer.visitor).
-    Stripe is asked: this worker's memory ends with a restart, and a site nobody visits for a while is put to sleep."""
+    """The payment pages this site opened in the last hour and nobody has paid, of both kinds, as the marks of who opened
+    them (Buyer.visitor). Stripe is asked: this worker's memory ends with a restart, and a site nobody visits for a while
+    is put to sleep."""
     pages = _client().v1.checkout.sessions.list(params={"created": {"gte": int(time.time()) - limits.HOUR}, "limit": 100})
-    ours = [metadata(page) for page in islice(pages.auto_paging_iter(), 500)]      # the account is shared: most are not ours
+    ours = [metadata(page) for page in islice(pages.auto_paging_iter(), 500) if not was_paid(page)]    # shared: most are not ours
     return [meta.get("visitor", "") for meta in ours if meta.get("site") == SITE_KEY]
 
 
@@ -234,14 +249,17 @@ def refused_cards(customer):
 def close_pages(customer):
     """Close the payment pages a customer has open; returns how many this call closed. A page that was paid, closed
     or ran out in the meantime is left alone."""
-    client, closed = _client(), 0
-    for page in client.v1.checkout.sessions.list(params={"customer": customer, "status": "open", "limit": 100}).data:
-        try:
-            client.v1.checkout.sessions.expire(page.id)
-            closed += 1
-        except stripe.InvalidRequestError:
-            logger.info("Payment page %s was closed already", page.id)
-    return closed
+    return sum(close(page) for page in _client().v1.checkout.sessions.list(params={"customer": customer, "status": "open", "limit": 100}).data)
+
+
+def close(page):
+    """Close one payment page. False when it was open no longer."""
+    try:
+        _client().v1.checkout.sessions.expire(page.id)
+        return True
+    except stripe.InvalidRequestError:
+        logger.info("Payment page %s was closed already", page.id)
+        return False
 
 
 def typed_handle(session):

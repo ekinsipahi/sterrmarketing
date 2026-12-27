@@ -28,7 +28,7 @@ from apps.pages import site
 
 from . import billing, codes, limits, plan
 from .backends import address_confirmed
-from .constants import DEFAULT_PLATFORM, PLATFORM_NAMES, TERMS_VERSION
+from .constants import DEFAULT_PLATFORM, PLATFORM_NAMES, SITE_KEY, TERMS_VERSION
 from .forms import ANYWHERE
 from .models import AgencySubscription, Customer
 from .notifications import alert_busy, alert_refused_cards
@@ -37,11 +37,12 @@ from .ui import ui
 logger = logging.getLogger(__name__)
 
 KEY = "choice"      # session: what was chosen and not paid for yet
+LEFT = "left"       # session: where a website plan was chosen whose payment page is open (left_for)
 SOURCE_FIELDS = ("source_page", "utm_source", "utm_medium", "utm_campaign", "gclid")
 # Why no payment page opened: the end of an address (?error=...) and the words for it (ui). The second ones also show
-# the way to WhatsApp.
-ERRORS = {"again": "err_again", "later": "err_later", "rate": "err_rate", "unpaid": "err_unpaid"}
-ERRORS_TO_WHATSAPP = {"payment": "err_payment", "pages": "err_pages", "refused": "err_refused"}
+# the way to WhatsApp: the buyer can do nothing about them here and now.
+ERRORS = {"again": "err_again", "unpaid": "err_unpaid"}
+ERRORS_TO_WHATSAPP = {"later": "err_later", "rate": "err_rate", "payment": "err_payment", "pages": "err_pages", "refused": "err_refused"}
 
 
 def see_other(url):
@@ -140,16 +141,18 @@ def go_on(request, code):
     if not billing.enabled():
         return see_other(site.PATHS["contact"][choice["lang"]])
     # Counted here before the page is made, so that presses in the same second can't slip through together, and given
-    # back when none was made. What a restart forgets is asked from Stripe (_payment_page).
-    counted, url = [], ""
-    for name, limit, window, error in _limits(request):
+    # back when none was made, or once it was paid (page_paid). What a restart forgets is asked from Stripe (_payment_page).
+    counted, url, mark, paying = [], "", _mark(request), paying_customer(request.user)
+    for name, limit, window, error in _limits(request.user.pk, mark):
         counted.append(name)
-        if guard.tally(name, window) > limit:
+        if guard.tally(name, window) > limit and not (paying and name == SITE_WIDE):
             error = _full(name, error)
             break
     else:
-        url, error = _payment_page(request.user, choice, _mark(request))
+        url, error = _payment_page(request.user, choice, mark, paying)
     if url:
+        if choice["kind"] == "website":
+            request.session[LEFT] = {"to": _where(choice, canceled=1), "at": timezone.now().isoformat()}
         return see_other(url)
     for name in counted:
         guard.untally(name)
@@ -158,18 +161,39 @@ def go_on(request, code):
     return see_other(_where(choice, **({"error": error} if error else {})))
 
 
-def _limits(request):
+def _limits(account, mark):
     """What a payment page is counted under: (name, how many, in how many seconds, what to say when it is full)."""
-    account = request.user.pk
     return (
         (f"pages:account:{account}", limits.PAGES_PER_ACCOUNT_AN_HOUR, limits.HOUR, "pages"),
         (f"pages:account-day:{account}", limits.PAGES_PER_ACCOUNT_A_DAY, limits.DAY, "pages"),
-        (f"pages:visitor:{visitor(request)}", limits.PAGES_PER_VISITOR_AN_HOUR, limits.HOUR, "rate"),
+        (f"pages:visitor:{mark}", limits.PAGES_PER_VISITOR_AN_HOUR, limits.HOUR, "rate"),
         (SITE_WIDE, limits.PAGES_ON_THE_SITE_AN_HOUR, limits.HOUR, "payment"),
     )
 
 
+# The one limit somebody else can use up for everybody. Whoever has paid here before is known and passes it.
 SITE_WIDE = "pages:site"
+
+
+def page_paid(session):
+    """A payment page that was paid is a sale, not a try, and counts no longer: an agency may buy for five accounts in one
+    hour. `session`: the paid Checkout session as a dict. The webhook and the success page both say it; the first one counts."""
+    meta = session.get("metadata") or {}
+    if meta.get("site") == SITE_KEY and meta.get("account") and cache.add(f"page-paid:{session.get('id')}", 1, limits.DAY):
+        for name, *_ in _limits(meta["account"], meta.get("visitor", "")):
+            guard.untally(name)
+
+
+def left_for(request):
+    """Where somebody goes who presses Back on the payment page of a website plan and lands on our sign-up: to the plans,
+    with the note that nothing was charged. "" when they paid, or left long ago. Good once. (An unpaid package waits in
+    the dashboard.)"""
+    from apps.pages.models import Lead
+
+    left = request.session.pop(LEFT, None)
+    if left is None or timezone.now() - datetime.fromisoformat(left["at"]) > timedelta(seconds=limits.PAGE_IS_OPEN_FOR):
+        return ""
+    return "" if Lead.objects.filter(paid=True, email=request.user.email, created_at__gte=left["at"]).exists() else left["to"]
 
 
 def _full(name, error):
@@ -184,34 +208,56 @@ def _mark(request):
     return salted_hmac("apps.growth.purchase.visitor", visitor(request), algorithm="sha256").hexdigest()[:24]
 
 
-def _payment_page(user, choice, mark):
-    """(the address of a new payment page, "") or ("", why there is none). `mark`: who asks (_mark)."""
+def _payment_page(user, choice, mark, paying=""):
+    """(the address of a new payment page, "") or ("", why there is none). `mark`: who asks (_mark). `paying`: the
+    account's paying_customer()."""
     from apps.pages import webplans
 
     try:
-        customer, made_now = billing.customer_for(user, [c for c in (paying_customer(user), _asking_customer(user)) if c])
+        customer, made_now = billing.customer_for(user, [c for c in (paying, _asking_customer(user)) if c])
+        earlier = []
         if not made_now:            # a customer made a moment ago has no past
             if refused_too_often(customer):
                 return "", "refused"
-            hour, day = billing.pages_opened(customer)
-            if hour >= limits.PAGES_PER_ACCOUNT_AN_HOUR or day >= limits.PAGES_PER_ACCOUNT_A_DAY:
+            earlier = billing.pages_today(customer)
+            tries = [page.created for page in earlier if not billing.was_paid(page)]
+            if (len(tries) >= limits.PAGES_PER_ACCOUNT_A_DAY
+                    or sum(at > time.time() - limits.HOUR for at in tries) >= limits.PAGES_PER_ACCOUNT_AN_HOUR):
                 return "", _full(f"account #{user.pk}", "pages")
         opened = billing.pages_this_hour()
         if opened.count(mark) >= limits.PAGES_PER_VISITOR_AN_HOUR:
             return "", _full(f"visitor {mark}", "rate")
-        if len(opened) >= limits.PAGES_ON_THE_SITE_AN_HOUR:
+        if len(opened) >= limits.PAGES_ON_THE_SITE_AN_HOUR and not paying:
             return "", _full(SITE_WIDE, "payment")
         buyer = billing.Buyer(user, customer, mark, ask_phone=not _phone_known(user))
         if choice["kind"] == "website":
+            _one_page_each(earlier, app=webplans.APP, plan=choice["plan"])
             return webplans.create_session(buyer, choice["plan"], back=choice["back"], source=choice["source_page"],
                                            terms=f"{choice['terms']}, {choice['at']}"), ""
         sub = _unpaid_package(user, choice)
         if sub is None:             # paid or closed in another tab, or there are too many
             return "", "" if choice["sub"] else "unpaid"
+        paid_already = _one_page_each(earlier, subscription_id=str(sub.pk))
+        if paid_already is not None:
+            return paid_already.success_url.replace("{CHECKOUT_SESSION_ID}", paid_already.id), ""
         return _package_page(sub, buyer, _where(choice, canceled=1)), ""
     except Exception:
         logger.exception("The payment page for account #%s could not be opened", user.pk)
         return "", "payment"
+
+
+def _one_page_each(earlier, **what):
+    """Before a new payment page: the ones still open for the same thing (`what`, in their metadata) are closed, so that
+    nobody pays twice from two tabs. Returns one that was used already, or None: a package whose news has not reached us
+    yet. Its buyer gets our success page, which asks Stripe and starts it, and no second payment page."""
+    done = None
+    for page in earlier:
+        if what.items() <= billing.metadata(page).items():
+            if page.status == "open":
+                billing.close(page)
+            elif page.status == "complete":
+                done = done or page
+    return done
 
 
 def paying_customer(user):

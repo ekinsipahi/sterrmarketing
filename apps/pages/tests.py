@@ -402,7 +402,7 @@ class WebsitePlans(Shop):
         for data in ({"stamp": stamp_from(0.1)}, {"cf-turnstile-response": ""}, {"cf-turnstile-response": self.web.token("contact")}):
             self.assertEqual(self.order_plan(back=local, **data)["Location"], local + "?error=again#plans", data)
         self.assertEqual(self.stripe.calls, [])
-        self.assertContains(self.client.get(local + "?error=again"), escape(ui("en")["err_again"]))
+        self.assertSays(self.client.get(local + "?error=again"), "err_again", whatsapp=False)
         self.web.down = True
         with self.assertLogs("apps.core.turnstile", "WARNING"):
             self.assertEqual(self.order_plan(back=local)["Location"], local + "?error=later#plans")
@@ -410,7 +410,7 @@ class WebsitePlans(Shop):
         for _ in range(limits.PRESSES_AN_HOUR):
             self.order_plan(back=local, client=self.client_class())
         self.assertEqual(self.order_plan(back=local)["Location"], local + "?error=rate#plans")
-        self.assertContains(self.client.get(local + "?error=rate"), escape(ui("en")["err_rate"]))
+        self.assertSays(self.client.get(local + "?error=rate"), "err_rate")
         self.assertEqual(self.stripe.calls, [])
 
     def test_a_signed_in_customer_goes_straight_to_stripe(self):

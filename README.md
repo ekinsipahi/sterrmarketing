@@ -34,7 +34,8 @@ an account with a confirmed address. On that way:
 - every press, the sign-up and the code pass the bot check with Cloudflare Turnstile. While Cloudflare can't be asked,
   nothing goes through;
 - `apps/growth/limits.py` says how many payment pages an account, a visitor and the whole site get, and how many wrong
-  codes and emails there are;
+  codes and emails there are. A page that was paid stops counting. When the whole site is full (`PAYMENT_PAGES_AN_HOUR`,
+  40), the team gets an email and only customers who have paid before get a page;
 - a page belongs to the account's Stripe customer, its email address can't be changed, it is open for 45 minutes, and the
   card's bank confirms the buyer (3-D Secure, `STRIPE_3DS`);
 - after three refused cards in a day the account gets no new payment page for 24 hours; at the fifth the open one is

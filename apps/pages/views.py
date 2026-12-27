@@ -253,8 +253,10 @@ def _done_url(lang):
 def done(request):
     """After a message is sent, and where Stripe returns a buyer of a website plan (?paid=1)."""
     lang = request.GET.get("lang") if request.GET.get("lang") in site.LANGS else "en"
-    ctx = site.shell(lang, "contact")
-    ctx.update(p=PAGES[lang]["contact"], robots="noindex, nofollow", paid=request.GET.get("paid") == "1",
+    ctx, paid = site.shell(lang, "contact"), request.GET.get("paid") == "1"
+    if paid:
+        request.session.pop(purchase.LEFT, None)        # nothing to go back to
+    ctx.update(p=PAGES[lang]["contact"], robots="noindex, nofollow", paid=paid,
                lead_event=request.session.pop("lead_event", None), back_url=site.PATHS["home"][lang])
     return render(request, "pages/done.html", ctx)
 

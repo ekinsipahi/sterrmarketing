@@ -331,6 +331,21 @@ class Paying(Shop):
         self.event("checkout.session.completed", self.stripe.pay(asked).to_dict())
         self.assertContains(self.client.get(reverse("growth:account")), escape(ui("en")["acc_web_title"]))
 
+    def test_what_was_not_paid_yet_has_not_started(self):
+        user = self.member()
+        self.order()
+        for code, amount in (("en", "$149.99 / month"), ("tr", "$149.99 / ay")):
+            page = self.client.get(purchase.account_path("account", code))
+            self.assertContains(page, ui(code)["st_pending"])
+            self.assertContains(page, f"{ui(code)['acc_pay']} · {amount}</button>")
+            for untrue in ("acc_ordered", "acc_no_handle"):
+                self.assertNotContains(page, escape(ui(code)[untrue].replace("{date}", "").strip()))
+        AgencySubscription.objects.all().delete()
+        Lead.objects.create(name="Ada", email=user.email, plan="spark", amount="$749 / ay", paid=True, lang="en")
+        page = self.client.get(purchase.account_path("account", "en"))
+        self.assertContains(page, "$749")
+        self.assertNotContains(page, escape(ui("en")["acc_empty"]))         # a website plan is not "no packages yet"
+
     def test_the_owner_cancels_from_the_dashboard(self):
         sub = self.bought()
         page = self.client.get(reverse("growth:account")).content.decode()
@@ -758,7 +773,7 @@ class BotCheck(Shop):
             response = self.sign_in("owner@example.com", "wrong-password", HTTP_CF_CONNECTING_IP=f"198.51.100.{n}")
             self.assertContains(response, escape(ui("en")["login_error"]), status_code=400)
         response = self.sign_in("owner@example.com", HTTP_CF_CONNECTING_IP="192.0.2.50")
-        self.assertContains(response, escape(ui("en")["err_rate"]), status_code=400)
+        self.assertSays(response, "err_rate", status_code=400)
 
     def test_a_sign_in_without_the_page_s_stamp_or_token_is_asked_again(self):
         self.account("owner@example.com")
@@ -775,7 +790,7 @@ class BotCheck(Shop):
             self.assertContains(self.post("growth:reset", {"email": "owner@example.com", **self.form("reset")}, self.client_class()), escape(ui("en")["reset_sent"]))
             self.assertEqual(len(mail.outbox), 1)
             self.assertEqual(self.order()["Location"], purchase.start_path("en", error="later"))
-        self.assertContains(self.client.get(purchase.start_path("en", error="later")), escape(ui("en")["err_later"]))
+        self.assertSays(self.client.get(purchase.start_path("en", error="later")), "err_later")
         self.assertEqual(self.stripe.calls, [])
 
     def test_reset_emails_to_one_account_are_limited_and_bots_get_none(self):

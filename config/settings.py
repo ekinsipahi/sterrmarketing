@@ -162,6 +162,9 @@ GROWTH_PAYMENTS = env.bool("GROWTH_PAYMENTS", default=False)
 STRIPE_3DS = env("STRIPE_3DS", default="any").strip().lower()
 if STRIPE_3DS not in ("any", "automatic", "challenge"):
     STRIPE_3DS = "any"
+# The circuit breaker: how many payment pages nobody paid may be opened on the whole site in an hour. The team gets an email
+# when it is reached; raise it when the rush is real. The limits of an account and a visitor: apps/growth/limits.py.
+PAYMENT_PAGES_AN_HOUR = int(env("PAYMENT_PAGES_AN_HOUR", default="") or 40)
 # An account opened with an email address starts with a six-digit code sent to it. Off: no code, and nobody has to confirm an
 # address before paying. For a computer; leave it on where money is taken.
 VERIFY_EMAIL = env.bool("VERIFY_EMAIL", default=True)

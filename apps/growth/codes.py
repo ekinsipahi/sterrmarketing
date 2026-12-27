@@ -14,6 +14,7 @@ import time
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
+from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.urls import reverse
 from django.utils.crypto import constant_time_compare, salted_hmac
@@ -27,7 +28,7 @@ from . import limits
 from .backends import forget_unconfirmed_password
 from .constants import SITE_KEY
 from .models import Customer
-from .notifications import send_code, send_known
+from .notifications import alert_codes_stopped, send_code, send_known
 
 logger = logging.getLogger(__name__)
 KEY = "confirming"      # session: the address that waits for its code
@@ -89,6 +90,8 @@ def _send(request, item):
         return "codes"
     if guard.tally(counted[1]) > limits.CODES_ON_THE_SITE_AN_HOUR:
         logger.warning("No code sent: the whole site has sent %s in the last hour", limits.CODES_ON_THE_SITE_AN_HOUR)
+        if cache.add("codes:site-told", 1, limits.HOUR):
+            alert_codes_stopped(limits.CODES_ON_THE_SITE_AN_HOUR)
         return "mail"
     owner = None if item["user"] else get_user_model().objects.filter(username=email).first()
     code, nonce = f"{secrets.randbelow(10 ** 6):06d}", secrets.token_urlsafe(16)

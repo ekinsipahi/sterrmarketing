@@ -105,7 +105,7 @@ def _go_on(request, code, nxt="", **query):
         return redirect(nxt)
     if purchase.kept(request):
         return purchase.go_on(request, code)
-    return redirect(account_path("account", code, **query))
+    return redirect(purchase.left_for(request) or account_path("account", code, **query))
 
 
 def _dashboard_page(request, code, status=200, **extra):
@@ -202,7 +202,7 @@ def _dashboard(owner, code, readonly=False):
             now = next((d for d in daily if d["date"] == today), None)
             subs.append({
                 "s": s, "ui": sui, "status": ui[f"st_{s.status}"], "amount": f"${s.amount:.2f}", "name": ui[f"plan_{s.plan}"],
-                "started": ui["acc_ordered"].replace("{date}", day(s.started_at or s.created_at)),
+                "started": ui["acc_ordered"].replace("{date}", day(s.started_at)) if s.started_at else "",
                 "renews": renews,
                 # Only what Linksterr measured: new followers and profile visits (no likes or comments).
                 "today": [(f"+{count(now['followers'] or 0, code)}" if now else "–", ui["acc_gained"])]
@@ -322,7 +322,8 @@ def _entrance(request, code, mode, form, error="", **extra):
     failed = request.method == "POST" and (form.errors or error)
     return render(request, "growth/account.html", _ctx(
         request, code, mode, form=form, next=_asked_next(request), agree_label=agree_label(code),
-        entrance_error=ui_for(code)[ERRORS[error]] if error else "", other_ways=error == "mail", **extra), status=400 if failed else 200)
+        entrance_error=ui_for(code)[ERRORS[error]] if error else "", other_ways=error == "mail",
+        to_whatsapp=error in purchase.ERRORS_TO_WHATSAPP, **extra), status=400 if failed else 200)
 
 
 @never_cache
@@ -391,8 +392,11 @@ def _signed_up(request, code):
 
 # --- signing in -----------------------------------------------------------------------------------------------------
 
+@never_cache
 def login_view(request):
     code = _lang(request)
+    if request.method == "GET" and request.user.is_authenticated:       # back from Stripe, or an old link
+        return _go_on(request, code, _asked_next(request))
     form = LoginForm(request.POST or None, ui=ui_for(code))
     error = ""
     if request.method == "POST" and form.is_valid():

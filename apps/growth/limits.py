@@ -5,8 +5,12 @@ below are far above what a buyer does and far below what a tester needs.
 
 Where each one is counted: this worker's memory (apps/core/guard.tally) counts every press at once, also when many
 arrive in the same second, and forgets at a restart. So the ones that must hold are counted a second time where
-nothing is forgotten: payment pages and refused cards at Stripe (billing.pages_opened, pages_this_hour, refused_cards),
-unpaid packages in the database (purchase._unpaid_package). A page opens only when both counts have room."""
+nothing is forgotten: payment pages and refused cards at Stripe (billing.pages_today, pages_this_hour, refused_cards),
+unpaid packages in the database (purchase._unpaid_package). A page opens only when both counts have room.
+
+A payment page that was paid is a sale and stops counting (purchase.page_paid): an agency may buy for five accounts in an
+hour. And whoever has paid before passes the limit of the whole site, the only one a stranger could use up for everybody."""
+from django.conf import settings
 
 MINUTE = 60
 HOUR = 60 * MINUTE
@@ -16,7 +20,7 @@ DAY = 24 * HOUR
 PAGES_PER_ACCOUNT_AN_HOUR = 4
 PAGES_PER_ACCOUNT_A_DAY = 8
 PAGES_PER_VISITOR_AN_HOUR = 6         # one address (core/net.visitor), whatever accounts it uses
-PAGES_ON_THE_SITE_AN_HOUR = 40        # a circuit breaker, far above any real hour
+PAGES_ON_THE_SITE_AN_HOUR = settings.PAYMENT_PAGES_AN_HOUR      # 40, a circuit breaker far above a usual hour
 PAGE_IS_OPEN_FOR = 45 * MINUTE        # Stripe allows 30 minutes to a day
 UNPAID_PACKAGES_PER_ACCOUNT = 3
 UNPAID_PACKAGE_GIVES_WAY = 2 * DAY    # left alone this long, it makes room for another one

@@ -262,6 +262,7 @@ def paid(sub_id, session):
     """A paid Checkout session of ours: the package gets its owner, then follows Stripe's subscription."""
     if session.get("mode") != "subscription" or session.get("payment_status") != "paid" or not session.get("subscription"):
         return None
+    purchase.page_paid(session)
     claim(sub_id, session)
     return sync(billing.retrieve_subscription(session["subscription"]), sub_id)
 

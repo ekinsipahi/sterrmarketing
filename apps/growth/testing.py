@@ -18,12 +18,14 @@ from django.core import mail
 from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils.html import escape
 
 from apps.core import resend_backend, turnstile
 from apps.core.testing import Browser, pressed
 
 from . import accounts, billing
 from .models import AgencySubscription, Customer
+from .ui import ui
 
 User = get_user_model()
 PASSWORD = "a-long-password-1"
@@ -333,6 +335,14 @@ class Shop(TestCase):
         """Whose account a browser is in, or None."""
         found = (client or self.client).session.get("_auth_user_id")
         return User.objects.get(pk=found) if found else None
+
+    def assertSays(self, page, key, lang="en", whatsapp=True, status_code=200):
+        """The red note of a page: a sentence of ui, and whether our WhatsApp number follows it."""
+        self.assertEqual(page.status_code, status_code)
+        note = re.search(r'<p class="note note--red".*?</p>', page.content.decode(), re.S)
+        self.assertIsNotNone(note, "no red note on the page")
+        self.assertIn(escape(ui(lang)[key]), note[0])
+        self.assertIs("https://wa.me/" in note[0], whatsapp)
 
     # --- paying ------------------------------------------------------------------------------------
 
