@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 {% include "partials/_hero.html" %}
+{% if p.jump %}{% include "partials/_jump.html" %}{% endif %}
 {% include "partials/_blocks.html" %}
 {% include "partials/_founder.html" %}
 {% include "partials/_faq.html" %}

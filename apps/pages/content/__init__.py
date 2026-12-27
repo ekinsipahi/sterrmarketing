@@ -1,6 +1,6 @@
 """The pages' copy, per language, with prices and ranges filled in from the code that charges them."""
 from apps.growth import plan
-from apps.pages import webplans
+from apps.pages import webplans, week
 
 from . import en, tr
 
@@ -42,6 +42,8 @@ def _load(code):
         for block in page.get("blocks", []):
             if block.get("rows") in ("likes_table", "comments_table"):
                 block["rows"] = _table(code, block["rows"].split("_")[0])
+            elif block.get("rows") == "regulars_table":
+                block["rows"] = week.table(page["week"])
     return _fill(source.CHROME, values), pages, _fill(source.LEGAL, values)
 
 

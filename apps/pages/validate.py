@@ -128,6 +128,12 @@ def problems():
         for key, page in PAGES[code].items():
             if not site.has(key, code):
                 found.append(f"{code} {key}: a page without an address")
+            for path, text in _strings(page):
+                for target in re.findall(r"\]\((\w+)\)", text):
+                    if not re.match(r"(blocks|sections)\[", path):
+                        found.append(f"{code} {key} {path}: a link in a sentence works only in a block or a guide's section")
+                    elif not site.has(target, code):
+                        found.append(f"{code} {key} {path}: a sentence links to {target!r}, which has no {code} page")
             for via, target in _targets(page):
                 if target not in site.PATHS:
                     found.append(f"{code} {key}: {via!r} names {target!r}, which is not a page")

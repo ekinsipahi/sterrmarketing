@@ -1,0 +1,20 @@
+{# The week in the appointment book with its gaps, and what they come to (apps/pages/week.py). static/js/site.js works the buttons; without it the card is one worked example, and the table under it has the others. #}
+<div class="desk week" role="group" aria-labelledby="week-title" data-week data-plan="{{ week.plan }}">
+  <h2 class="week__title" id="week-title">{{ p.week.title }}</h2>
+  <div class="book" role="img" aria-label="{{ p.week.picture }}">
+    <div class="book__day book__day--hours"><b></b>{% for hour in p.week.hours %}<span>{{ hour }}</span>{% endfor %}</div>
+    {% for day, blocks in p.week.days %}<div class="book__day"><b>{{ day }}</b>{% for what, hours, turn in blocks %}<i class="slot slot--{{ hours }}{% if not what %} slot--off{% elif turn and turn <= week.empty %} is-empty{% endif %}"{% if turn %} data-turn="{{ turn }}"{% endif %}><span>{{ what }}</span>{% if turn %}<b data-tag>{{ week.price }}</b>{% endif %}</i>{% endfor %}</div>
+    {% endfor %}
+  </div>
+  <p class="book__key" aria-hidden="true"><span><i class="slot"></i>{{ p.week.booked }}</span><span><i class="slot is-empty"></i>{{ p.week.gap }}</span></p>
+  <div class="week__sums">{% for a in week.answers %}<p><b class="num" data-answer="{{ a.what }}">{{ a.value }}</b> <span data-say="{{ a.say }}">{{ a.text }}</span></p>{% endfor %}</div>
+  <p class="muted small no-js">{{ p.week.still }}</p>
+  <div class="week__set needs-js">
+    <p class="muted small">{{ p.week.lead }}</p>
+    <div class="week__pick" role="group" aria-label="{{ p.week.pick }}">{% for tr in week.treatments %}<button type="button" data-treat data-price="{{ tr.price }}" data-weeks="{{ tr.weeks }}" aria-pressed="{% if tr.on %}true{% else %}false{% endif %}">{{ tr.name }}</button>{% endfor %}</div>
+    {% for s in week.steps %}<div class="step" role="group" aria-label="{{ s.name }}" data-step="{{ s.what }}" data-value="{{ s.value }}" data-min="{{ s.min }}" data-max="{{ s.max }}"><span>{{ s.name }}</span><button type="button" data-by="-1" aria-label="{{ s.less }}">−</button><b class="num" data-now>{{ s.shown }}</b><button type="button" data-by="1" aria-label="{{ s.more }}">+</button></div>
+    {% endfor %}
+  </div>
+  <p class="week__pays" data-say="{{ p.week.pays }}" data-say-not="{{ p.week.pays_not }}">{{ week.pays }}</p>
+  <p class="sr" role="status" data-spoken="{{ p.week.spoken }}"></p>
+</div>

@@ -11,13 +11,13 @@ never ask for a password; the delivery network is "our own network"; no reply-ti
 counts or invented reviews.
 
 A block may carry "id" (an anchor other pages link to) and "to" + "to_label" (a button to another page)."""
-from . import en_guides, en_web
+from . import en_beauty, en_guides, en_web
 
 CHROME = {
     "nav": {"home": "Home", "promotion": "Instagram", "tiktok": "TikTok", "marketing": "Instagram marketing",
             "influencer": "For creators",
             "websites": "Websites", "local": "Local businesses", "plumbers": "Plumbers", "electricians": "Electricians",
-            "salons": "Salons and barbers", "guides": "Guides", "g_followers": "Growing on Instagram",
+            "salons": "Hair salons and barbers", "beauty": "Beauty salons", "guides": "Guides", "g_followers": "Growing on Instagram",
             "g_influencer": "Become an influencer", "g_maps": "Get on Google Maps", "g_cost": "What a website costs",
             "contact": "Contact", "about": "About", "terms": "Terms", "privacy": "Privacy"},
     "skip": "Skip to content",
@@ -520,6 +520,7 @@ PAGES = {
     },
 }
 PAGES.update(en_web.PAGES)
+PAGES.update(en_beauty.PAGES)
 PAGES.update(en_guides.PAGES)
 
 LEGAL = {

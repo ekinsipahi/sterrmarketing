@@ -1,0 +1,14 @@
+{# The first screen of a salon's website, drawn, and a note for each number on it. #}
+<div class="screen">
+  <div class="phone" role="img" aria-label="{{ b.phone.picture }}">
+    <p class="phone__top"><b>{{ b.phone.name }}</b><span>{{ b.phone.line }}</span></p>
+    <p class="phone__cap"><span>{{ b.phone.prices }}</span><i class="mark">1</i></p>
+    {% for what, minutes, price, mark in b.phone.rows %}<p class="phone__row"><span>{{ what }}{% if mark %} <i class="mark">{{ mark }}</i>{% endif %}</span><span class="num">{{ minutes }}</span><b class="num">{{ price }}</b></p>
+    {% endfor %}<p class="phone__patch"><span>{{ b.phone.patch }}</span><i class="mark">4</i></p>
+    <p class="phone__who"><i></i><span>{{ b.phone.who }}<br>{{ b.phone.licence }}</span><i class="mark">5</i></p>
+    <p class="phone__late"><span>{{ b.phone.late }}</span><i class="mark">6</i></p>
+    <p class="phone__book"><span>{{ b.phone.book }}</span><i class="mark">7</i></p>
+  </div>
+  <ol class="screen__notes">{% for title, text in b.notes %}<li><i class="mark" aria-hidden="true">{{ forloop.counter }}</i><div><b>{{ title }}</b><p>{{ text }}</p></div></li>{% endfor %}</ol>
+</div>
+<div class="prose screen__after"><p>{{ b.after }}</p></div>

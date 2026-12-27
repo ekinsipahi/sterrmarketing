@@ -243,6 +243,90 @@
     new IntersectionObserver(function (entries) { bar.classList.toggle("is-on", !entries[0].isIntersecting); }, { rootMargin: "-80px 0px 0px 0px" }).observe(desk);
   } else if (bar) { bar.classList.add("is-on"); }
 
+  /* ---------- beauty salons: the appointment book ----------
+     A treatment and three numbers. The sums are those of apps/pages/week.py, the sentences stand in the page. */
+  var weekSums = function (price, weeks, empty, plan) {
+    var money = function (n) { return "$" + String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ","); };
+    return { price: money(price), weeks: weeks, empty: empty, month: money(price * empty * 52 / 12), regulars: empty * weeks,
+      year: money(52 / weeks * price), visits: Math.ceil(plan / price), open: Math.round(empty * 52 / 12) };
+  };
+  $$("[data-week]").forEach(function (card) {
+    var now = {}, spoken = $("[data-spoken]", card), wait = 0;
+    var steps = $$("[data-step]", card), treats = $$("[data-treat]", card), pays = $("[data-say-not]", card);
+    var limit = function (step, by) { return Number(by < 0 ? step.dataset.min : step.dataset.max); };
+    var show = function () {
+      var v = weekSums(now.price, now.weeks, now.empty, Number(card.dataset.plan));
+      var say = function (text) { return text.replace(/\{(\w+)\}/g, function (all, name) { return name in v ? v[name] : all; }); };
+      steps.forEach(function (step) {
+        var what = step.dataset.step;
+        $("[data-now]", step).textContent = v[what];
+        $$("[data-by]", step).forEach(function (btn) { btn.setAttribute("aria-disabled", now[what] === limit(step, btn.dataset.by) ? "true" : "false"); });
+      });
+      $$("[data-turn]", card).forEach(function (slot) {
+        slot.classList.toggle("is-empty", Number(slot.dataset.turn) <= now.empty);
+        $("[data-tag]", slot).textContent = v.price;
+      });
+      $$("[data-answer]", card).forEach(function (b) { b.textContent = v[b.dataset.answer]; });
+      $$("[data-say]", card).forEach(function (el) { el.textContent = say(el.dataset.say); });
+      if (v.visits > v.open) pays.textContent = say(pays.dataset.sayNot);
+      // a screen reader hears one sentence once the pressing stops
+      clearTimeout(wait);
+      wait = setTimeout(function () { spoken.textContent = say(spoken.dataset.spoken); }, 700);
+    };
+    steps.forEach(function (step) {
+      var what = step.dataset.step;
+      now[what] = Number(step.dataset.value);
+      $$("[data-by]", step).forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var by = Number(btn.dataset.by), end = limit(step, by);
+          if (now[what] === end) return;
+          // money moves in fives, from a hundred in tens
+          var next = now[what] + by * (what !== "price" ? 1 : now.price + by < 100 ? 5 : 10);
+          now[what] = by < 0 ? Math.max(next, end) : Math.min(next, end);
+          show();
+        });
+      });
+    });
+    treats.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        now.price = Number(btn.dataset.price); now.weeks = Number(btn.dataset.weeks);
+        treats.forEach(function (other) { other.setAttribute("aria-pressed", other === btn ? "true" : "false"); });
+        show();
+      });
+    });
+  });
+  /* the twelve weeks: what is ticked off stays on this device; the list prints by itself; an ad's words can be copied */
+  var ticks = $$("[data-done]");
+  if (ticks.length) {
+    var ticked = function () { return ticks.filter(function (b) { return b.getAttribute("aria-pressed") === "true"; }).map(function (b) { return b.closest("li").dataset.weekN; }); };
+    var tick = function (btn, on) { btn.setAttribute("aria-pressed", on ? "true" : "false"); btn.closest("li").classList.toggle("is-done", on); };
+    var saved = "";
+    try { saved = localStorage.getItem("weeks") || ""; } catch (e) {}
+    ticks.forEach(function (btn) {
+      if (saved.split(",").indexOf(btn.closest("li").dataset.weekN) > -1) tick(btn, true);
+      btn.addEventListener("click", function () {
+        tick(btn, btn.getAttribute("aria-pressed") !== "true");
+        try { localStorage.setItem("weeks", ticked().join(",")); } catch (e) {}
+      });
+    });
+  }
+  $$("[data-print]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var part = doc.getElementById(btn.dataset.print);
+      root.classList.add("only-this"); part.classList.add("is-this");
+      window.print();
+      root.classList.remove("only-this"); part.classList.remove("is-this");
+    });
+  });
+  $$("[data-copy]").forEach(function (btn) {
+    if (!navigator.clipboard) { btn.hidden = true; return; }
+    var label = btn.textContent;
+    btn.addEventListener("click", function () {
+      var words = $$("[data-words]", btn.closest("figure")).map(function (el) { return el.textContent.trim(); }).join("\n");
+      navigator.clipboard.writeText(words).then(function () { btn.textContent = btn.dataset.copy; setTimeout(function () { btn.textContent = label; }, 1800); });
+    });
+  });
+
   /* ---------- audience ring: a slice or its legend row, pointed at or focused, shows in the middle ---------- */
   $$("[data-audience]").forEach(function (root) {
     var value = $("[data-audience-value]", root), label = $("[data-audience-name]", root);

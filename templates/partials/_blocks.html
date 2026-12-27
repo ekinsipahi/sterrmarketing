@@ -15,14 +15,16 @@
     {% elif b.kind == "list" %}
     <div class="{% if b.items|length == 4 %}grid-2{% else %}grid-3{% endif %}">{% for title, text in b.items %}<div class="tile"><b>{{ title }}</b><p>{{ text }}</p></div>{% endfor %}</div>
     {% elif b.kind == "links" %}
-    <div class="related">{% for r in b.cards %}<a href="{{ r.url }}"><b>{{ r.p.h1.0 }}{{ r.p.h1.1 }}</b><span>{{ r.p.description }}</span></a>{% endfor %}</div>
+    <div class="related{% if b.cards|length == 4 %} related--4{% endif %}">{% for r in b.cards %}<a href="{{ r.url }}"><b>{{ r.p.h1.0 }}{{ r.p.h1.1 }}</b><span>{{ r.p.description }}</span></a>{% endfor %}</div>
     {% elif b.kind == "compare" or b.kind == "example" %}
-    <div class="tbl-wrap"><table class="tbl tbl--stack{% if b.kind == 'compare' %} tbl--vs{% endif %}">
+    <div class="tbl-wrap"><table class="tbl {% if b.tight %}tbl--tight{% else %}tbl--stack{% endif %}{% if b.kind == 'compare' %} tbl--vs{% endif %}">
       <thead><tr>{% for col in b.cols %}<th scope="col">{% if col %}{{ col }}{% else %}<span class="sr">·</span>{% endif %}</th>{% endfor %}</tr></thead>
       <tbody>{% for row in b.rows %}<tr>{% for cell in row %}{% if forloop.first %}<th scope="row">{{ cell }}</th>{% else %}<td class="num" data-label="{% for col in b.cols %}{% if forloop.counter0 == forloop.parentloop.counter0 %}{{ col }}{% endif %}{% endfor %}">{{ cell }}</td>{% endif %}{% endfor %}</tr>{% endfor %}</tbody>
     </table></div>
     {% if b.note %}<p class="tbl__note">{{ b.note }}</p>{% endif %}
+    {% elif b.kind == "drawn" %}{% include b.draw %}
     {% endif %}
+    {% if b.sources %}<p class="src">{{ b.read }}: {% for name, url in b.sources %}<a href="{{ url }}" target="_blank" rel="noopener">{{ name }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
     {% if b.to_url %}<p class="more"><a class="btn btn--line btn--sm" href="{{ b.to_url }}">{{ b.to_label }} {% include "partials/i/arrow.svg" %}</a></p>{% endif %}
     {% endif %}
   </div>
