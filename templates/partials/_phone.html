@@ -1,0 +1,10 @@
+{# The first screen of a small shop's website, drawn line by line, and a note for each number on it. A line: (kind, words, second, third, number). #}
+<div class="screen">
+  <div class="phone" role="img" aria-label="{{ b.phone.picture }}">
+    <p class="phone__top"><b>{{ b.phone.name }}</b><span>{{ b.phone.line }}</span></p>
+    {% for kind, what, second, third, mark in b.phone.lines %}<p class="phone__{{ kind }}">{% if kind == "row" %}<span>{{ what }}{% if mark %} <i class="mark">{{ mark }}</i>{% endif %}</span><span class="num">{{ second }}</span><b class="num">{{ third }}</b>{% elif kind == "who" %}<i></i><span>{{ what }}<br>{{ second }}</span>{% elif kind == "in" %}<i></i><b>{{ what }}</b><span class="num">{{ second }}</span>{% else %}<span>{{ what }}</span>{% endif %}{% if mark and kind != "row" %}<i class="mark">{{ mark }}</i>{% endif %}</p>
+    {% endfor %}
+  </div>
+  <ol class="screen__notes">{% for title, text in b.notes %}<li><i class="mark" aria-hidden="true">{{ forloop.counter }}</i><div><b>{{ title }}</b><p>{{ text }}</p></div></li>{% endfor %}</ol>
+</div>
+<div class="prose screen__after"><p>{{ b.after }}</p></div>

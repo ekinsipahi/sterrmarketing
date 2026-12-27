@@ -19,7 +19,7 @@ CHROME = {
     "nav": {"home": "Ana sayfa", "promotion": "Instagram", "tiktok": "TikTok", "marketing": "İşletmeler için Instagram",
             "influencer": "İçerik üreticileri için",
             "websites": "Web sitesi", "local": "Yerel işletmeler", "plumbers": "Tesisatçılar", "electricians": "Elektrikçiler",
-            "salons": "Kuaför ve berberler", "guides": "Rehberler", "g_followers": "Instagram'da büyümek",
+            "salons": "Kuaför ve berberler", "beauty": "Güzellik salonları", "guides": "Rehberler", "g_followers": "Instagram'da büyümek",
             "g_influencer": "Influencer nasıl olunur", "g_maps": "Google Haritalar", "g_cost": "Bir site kaça çıkar",
             "contact": "İletişim", "about": "Hakkımızda", "terms": "Koşullar", "privacy": "Gizlilik"},
     "skip": "İçeriğe geç",

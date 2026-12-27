@@ -160,7 +160,7 @@ class Pages(TestCase):
                 self.assertIn('name="platform" value="instagram"', both, code)
 
     def test_the_trade_pages_are_english_only_and_linked_only_there(self):
-        for key in ("plumbers", "electricians", "salons"):
+        for key in ("plumbers", "electricians", "salons", "beauty"):
             self.assertEqual(list(site.PATHS[key]), ["en"])
             path = site.PATHS[key]["en"]
             self.assertIn(f'href="{path}"', self.client.get(site.PATHS["local"]["en"]).content.decode())
@@ -318,7 +318,7 @@ class NoTemplatedPages(TestCase):
     (menu, plans, founder, closing) are not counted."""
 
     LIMIT = 0.20
-    COUNT = 35      # pages open to Google; a new one is a decision, not a side effect
+    COUNT = 36      # pages open to Google; a new one is a decision, not a side effect
 
     def test_no_two_pages_open_to_google_are_variants_of_one_another(self):
         runs = {}

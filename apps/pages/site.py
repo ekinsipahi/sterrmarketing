@@ -26,6 +26,7 @@ PATHS = {
     "plumbers": {"en": "/websites/plumbers/"},
     "electricians": {"en": "/websites/electricians/"},
     "salons": {"en": "/websites/salons-and-barbers/"},
+    "beauty": {"en": "/websites/beauty-salons/"},
     "guides": {"en": "/guides/", "tr": "/tr/rehber/"},
     "g_followers": {"en": "/guides/how-to-get-more-followers-on-instagram/", "tr": "/tr/rehber/instagramda-takipci-nasil-arttirilir/"},
     "g_influencer": {"en": "/guides/how-to-become-an-influencer/", "tr": "/tr/rehber/influencer-nasil-olunur/"},
@@ -47,7 +48,7 @@ LEGAL_KEYS = ("terms", "privacy")
 # Local businesses first.
 NAV = ("local", "g_maps", "guides", "promotion", "tiktok")
 FOOTER = (
-    ("footer_websites", ("local", "salons", "g_maps", "websites", "plumbers", "electricians", "g_cost")),
+    ("footer_websites", ("local", "beauty", "salons", "g_maps", "websites", "plumbers", "electricians", "g_cost")),
     ("footer_social", ("promotion", "tiktok", "marketing", "influencer", "g_followers", "g_influencer")),
     ("footer_company", ("about", "guides", "contact", "terms", "privacy")),
 )

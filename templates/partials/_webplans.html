@@ -11,4 +11,4 @@
     {% else %}<a class="btn {% if pl.popular %}btn--buy{% else %}btn--ink{% endif %} btn--wide" href="{{ pl.ask_url }}">{{ pl.ask }}</a>{% endif %}
   </article>{% endfor %}
 </div>
-<p class="plans__note">{% if web_pays_online %}{{ t.web_start_note }}{% else %}{{ t.web_ask_note }}{% endif %} <a href="{{ contact_url }}">{{ t.write_to_us }}</a> · <a href="{{ whatsapp_url }}" target="_blank" rel="noopener">{{ t.whatsapp }} <span class="tel">{{ whatsapp_display }}</span></a></p>
+<p class="plans__note">{% if web_pays_online %}{{ t.web_start_note }} {{ agree_label }}<br>{% else %}{{ t.web_ask_note }} {% endif %}<a href="{{ contact_url }}">{{ t.write_to_us }}</a> · <a href="{{ whatsapp_url }}" target="_blank" rel="noopener">{{ t.whatsapp }} <span class="tel">{{ whatsapp_display }}</span></a></p>

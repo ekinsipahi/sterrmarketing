@@ -1,0 +1,27 @@
+{# Three small ads, drawn the way they look where they run. #}
+<div class="ads">
+  {% with a=b.search %}<figure class="ad">
+    <div class="ad__show"><div class="ad__google">
+      <p class="ad__mark">{{ a.mark }}</p>
+      <p class="ad__site"><i aria-hidden="true">Y</i><span>{{ a.name }}<br><small>{{ a.url }}</small></span></p>
+      <p class="ad__title" data-words>{{ a.heads|join:" | " }}</p>
+      <p class="ad__text" data-words>{{ a.lines|join:" " }}</p>
+    </div></div>
+    {% include "partials/_ad_caption.html" %}
+  </figure>{% endwith %}
+  {% with a=b.story %}<figure class="ad">
+    <div class="ad__show"><div class="ad__story">
+      <p class="ad__who"><i aria-hidden="true"></i>{{ a.name }} <small>{{ a.when }}</small></p>
+      <p class="ad__hand" aria-hidden="true"><i></i><i></i><i></i><i></i></p>
+      <p class="ad__big" data-words>{{ a.big }}</p>
+      <p class="ad__small" data-words>{{ a.small }}</p>
+      <p class="ad__press">{{ a.press }}</p>
+    </div></div>
+    {% include "partials/_ad_caption.html" %}
+  </figure>{% endwith %}
+  {% with a=b.text %}<figure class="ad">
+    <div class="ad__show"><div class="ad__phone"><p class="ad__from">{{ a.name }}</p><p class="ad__bubble" data-words>{{ a.words }}</p></div></div>
+    {% include "partials/_ad_caption.html" %}
+  </figure>{% endwith %}
+</div>
+<div class="prose screen__after"><p>{{ b.after }}</p></div>

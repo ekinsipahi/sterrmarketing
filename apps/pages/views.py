@@ -16,6 +16,8 @@ from django.template.loader import render_to_string
 from django.templatetags.static import static
 from django.urls import reverse
 from django.utils import formats, timezone, translation
+from django.utils.html import escape
+from django.utils.safestring import mark_safe
 from django.views.decorators.http import require_POST
 
 from apps.core import guard, turnstile
@@ -26,7 +28,7 @@ from apps.growth.purchase import start_path
 from apps.growth.ui import ui
 from apps.growth.views import agree_label, order_context, pressed_too_often
 
-from . import site, webplans
+from . import site, webplans, week
 from .content import LEGAL, PAGES
 from .forms import ContactForm
 from .models import Lead
@@ -60,12 +62,27 @@ def _crumbs(key, p, lang, t):
     return trail + [(t["nav"][key], "")]
 
 
+LINK = re.compile(r"\[([^\[\]]+)\]\((\w+)\)")      # "[words](page key)" in a block or a guide's section: a link to that page
+
+
+def _linked(node, lang):
+    """The copy with the links of its sentences in place. A text with a link is escaped here, because the template then
+    prints it as it stands; every other text is left alone."""
+    if isinstance(node, str):
+        return mark_safe(LINK.sub(lambda m: f'<a href="{site.PATHS[m[2]][lang]}">{m[1]}</a>', escape(node))) if LINK.search(node) else node
+    if isinstance(node, dict):
+        return {key: _linked(value, lang) for key, value in node.items()}
+    if isinstance(node, (list, tuple)):
+        return type(node)(_linked(value, lang) for value in node)
+    return node
+
+
 def _blocks(p, lang, t, open_only=False):
     """A page's sections with their links resolved. A block that only links to pages this language doesn't
     have (the trade pages, in Turkish), or only to pages kept out of Google on a page open to it, is left out."""
     out = []
     for block in p.get("blocks", []):
-        block = dict(block)
+        block = _linked(block, lang)
         if block.get("to") and site.has(block["to"], lang):
             block["to_url"] = site.PATHS[block["to"]][lang]
         if block["kind"] == "links":
@@ -74,6 +91,9 @@ def _blocks(p, lang, t, open_only=False):
                 continue
         if block["kind"] == "work":
             block["items"] = PAGES[lang]["websites"]["work"]
+        if block.get("months"):         # the year: what to say this month, and what fills
+            now = timezone.localdate().month
+            block["now"] = {"month": now, "name": block["months"][now - 1], "say": [r[0] for r in block["rows"] if now in r[2]], "full": [r[0] for r in block["rows"] if now in r[3]]}
         out.append(block)
     return out
 
@@ -100,6 +120,8 @@ def _context(request, key, lang):
         "blocks": _blocks(p, lang, t, open_only),
         "offer": p.get("offer", ""),
     })
+    if p.get("week"):
+        ctx["week"] = week.card(p["week"])
     if not open_only:
         ctx["googlebot"] = "noindex, follow"     # site.NOINDEX: Google only, other search engines and AI assistants may show it
     if ctx["offer"] != "packages":
@@ -190,6 +212,7 @@ def page(request, key, lang):
     if key == "guides":
         ctx["guides"] = _cards(p["list"], lang, t, open_only=True)
     if p.get("guide"):
+        ctx["p"] = {**p, "sections": _linked(p["sections"], lang)}
         cta = dict(p["cta"])
         cta["url"] = site.PATHS[cta["to"]][lang]
         ctx.update(cta=cta, guides_url=site.PATHS["guides"][lang])

@@ -1,6 +1,6 @@
 """Turkish: the website pages. The offer (websites) and the page for local businesses.
 
-The trade pages (plumbers, electricians, salons) exist in English only: nobody searches for them in Turkish
+The trade pages (beauty, salons, plumbers, electricians) exist in English only: nobody searches for them in Turkish
 (keyword notes). So the local page names the trades itself, and its "links" block, which the site
 hides in Turkish, keeps the English keys.
 
@@ -59,7 +59,7 @@ PAGES = {
         ],
         "trades_title": ("Mesleğinize göre yazılır, ", "“işletmeler” için değil."),
         "trades_lead": "Bir tesisatçının müşterisi ile bir kuaförün müşterisi farklı arar, sayfadan da farklı şeyler bekler. Neyin değiştiğini aşağıda tek tek anlatıyoruz.",
-        "trades": ["local", "plumbers", "electricians", "salons"],
+        "trades": ["local", "beauty", "salons", "plumbers", "electricians"],
         "faqs": [
             ("Firma web sitesi kurma işi sizde ne kadar tutar?", "Planlar aylık {w_spark} + KDV ile başlar. Web sitesi, CRM'in kurulması ve müşteri getiren aylık çalışma bunun içindedir. Reklama harcadığınız para ayrıdır ve platformlara ödenir."),
             ("Aylık ödemek, siteyi tek seferde yaptırmaktan ucuz mu?", "Yalnızca sayfaları sayarsanız hayır; tek seferlik kurulum birkaç yılda daha ucuza gelebilir. Aylık plan, onun size bıraktığı bakımı ve ziyaretçi getiren çalışmayı da karşılar."),
@@ -101,7 +101,7 @@ PAGES = {
              ]},
             {"kind": "links", "title": ("Meslek meslek: ", "müşterileriniz neye bakar."),
              "lead": "Ayrıntılar mesleğe göre değişir. Bu sayfalar onları tek tek ele alır.",
-             "keys": ["plumbers", "electricians", "salons"]},
+             "keys": ["beauty", "salons", "plumbers", "electricians"]},
             {"kind": "webplans"},
             {"kind": "callout", "title": "Müşteri gelmedi mi? Paranızı geri alırsınız.",
              "text": "Site ve çevresindeki sistem, işletmenize müşteri getirmek için vardır. İlk 90 günde getirmezse ödediğinizi iade ederiz."},

@@ -1,6 +1,6 @@
 """English: the website pages. One page for the offer (websites), one for local businesses, and one each for the
-trades with real search demand (plumbers, electricians, salons and barbers). The trade pages exist in English
-only: nobody searches for them in Turkish.
+trades with real search demand (plumbers, electricians, hair; beauty salons are in en_beauty.py). The trade pages
+exist in English only: nobody searches for them in Turkish.
 
 Each trade page is written from how that trade's customers look for it. No results are claimed for a trade we
 have not worked in: the work shown is the work we did."""
@@ -54,7 +54,7 @@ PAGES = {
         ],
         "trades_title": ("Written for your trade, ", "not for “businesses”."),
         "trades_lead": "A plumber's customer and a salon's customer search in different ways and need different things from the page. These go through it trade by trade.",
-        "trades": ["local", "plumbers", "electricians", "salons"],
+        "trades": ["local", "beauty", "salons", "plumbers", "electricians"],
         "faqs": [
             ("What do the monthly website payments cover?", "The website, the CRM set-up and the monthly work: ads, content and a report. Plans start at {w_spark} a month. What you spend on the ads themselves is separate and goes straight to Google or Meta."),
             ("Is a pay monthly website cheaper than paying once?", "Not if you count only the pages: over several years a one-off build can cost less. The monthly price also pays for the upkeep and for the work that brings visitors, which a one-off build leaves to you."),
@@ -95,8 +95,8 @@ PAGES = {
                  ("Readable by AI", "The same facts, in the same words, on your site and your listings, marked up so assistants can tell who you are, what you do and where."),
              ]},
             {"kind": "links", "title": ("Trade by trade: ", "what your customers look for."),
-             "lead": "The details change with the trade. Salons and barbers live on bookings, photos and reviews; this page goes through them.",
-             "keys": ["plumbers", "electricians", "salons"]},
+             "lead": "The details change with the trade. A [beauty salon](beauty) lives on the second visit, a [hair salon](salons) on the stylist people ask for, a plumber on the first call.",
+             "keys": ["beauty", "salons", "plumbers", "electricians"]},
             {"kind": "webplans"},
             {"kind": "callout", "title": "No customers? You get your money back.",
              "text": "The site and the system around it exist to bring your business customers. If they don't in the first 90 days, we refund what you paid."},
@@ -109,7 +109,7 @@ PAGES = {
              "to": "g_maps", "to_label": "Read: how to get your business on Google Maps"},
         ],
         "faqs": [
-            ("Which local businesses do you work with?", "Any business that lives on enquiries from its own area: trades, salons, clinics, repair shops, studios, restaurants. The pages for plumbers, electricians and salons go into detail; the same system fits the others."),
+            ("Which local businesses do you work with?", "Any business that lives on enquiries from its own area: trades, salons, clinics, repair shops, studios, restaurants. The pages for beauty salons, hair, plumbers and electricians go into detail; the same system fits the others."),
             ("I already have a Google Business Profile. Is that enough?", "It is the start. A profile brings the people who find you on the map; the website convinces the ones who check before they call, and it is what ads and AI answers point to."),
             ("Can you get me to the top of Google Maps?", "Nobody can promise a position. Google says local results depend on relevance, distance and prominence. We work on the two you can change: how well your profile and site match what people search for, and how well known your business is online."),
             ("Do you write or buy reviews?", "Never. We set up a simple way to ask your real customers, and we help you answer the reviews you get."),
@@ -217,51 +217,107 @@ PAGES = {
         "related": ["local", "plumbers", "g_maps"],
     },
     # ------------------------------------------------------------------------------------------------
+    # Hair: "hair salon marketing" and "barber website". One idea: people follow a pair of hands, so the work is for the
+    # second chair, the one that still has room. Nails, lashes, brows and skin have a page of their own (en_beauty.py).
     "salons": {
         "offer": "webplans", "parent": "local",
-        "title": "Salon and Barber Website Design + Marketing That Books",
-        "description": "Salon marketing and barber website design built around the booking: prices, real photos, Google Maps and Instagram working together. From {w_spark} a month.",
-        "eyebrow": "Websites for salons and barbers",
-        "h1": ("Salon and barber websites ", "built around the booking."),
-        "lede": "People choose a hairdresser, a barber or a beauty salon with their eyes. They look at the work on Instagram, check the "
-                "price and the opening hours, and book where it takes the fewest taps. We build a site that does those three things, set "
-                "up your Google Business Profile, and can grow the Instagram account that fills the chair.",
-        "points": ["Booking in two taps, from any page", "Your prices and your own work, not stock photos", "No customers in 90 days? Your money back."],
+        "title": "Hair Salon Marketing and Barber Website Design That Books",
+        "description": "Hair salon marketing for every chair: a page for each stylist, prices by length, a barber website on one screen, Google Maps, Instagram. From {w_spark}.",
+        "eyebrow": "For hairdressers and barbers",
+        "h1": ("Hair salon marketing ", "for every chair in the room."),
+        "lede": "People do not follow a salon, they follow a pair of hands. So one stylist is booked out until the end of the month while "
+                "the next chair has room on Saturday. Our salon marketing gives each of your people a page, pictures and a booking button "
+                "of their own, and sends whoever searches for a cut, a colour or a fade to the chair that has time.",
+        "points": ["A page and a booking button for each chair", "Pictures of your own cuts and colours", "No customers in 90 days? Your money back."],
         "blocks": [
-            {"kind": "prose", "title": ("A salon is chosen ", "in three looks."),
+            {"kind": "drawn", "draw": "partials/_chairs.html", "id": "chairs", "title": ("A hair salon marketing strategy ", "for the chair that has room."),
              "paras": [
-                 "First the work. A new customer wants to see hair, nails, skin or fades done by the people in your chairs, recently. That lives on Instagram and in the photos on your Google profile, and the website should show the same pictures, not a model from a photo library.",
-                 "Then the practical part: what does it cost, when are you open, where are you, can I park. A surprising number of salon sites hide the price list. The customer who can't find it books somewhere that showed it.",
-                 "Then the booking. Every extra step loses people. The button should be on every screen and open the booking system you already use, or a message to your phone.",
-             ]},
-            {"kind": "list", "title": ("What a salon or barber site needs, ", "in order of importance."),
+                 "Read your book by chair, not by day. The owner is full, the senior stylist is full, and whoever joined in spring has room at ten, at noon and at half past four. Advertising the salon makes the first two fuller and changes nothing for the third.",
+                 "So the strategy is made of names. Who does curls, who does blondes, who cuts a short grey crop so that it still sits after six weeks? Each of them gets their own work, their own prices and their own days on the site. When the first choice has nothing left before the wedding, the page shows who does.",
+                 "It also makes you less nervous about losing one person, because the salon is known for more than one.",
+             ],
+             # An example day from nine to six in quarters of an hour: (words, quarters, kind). "room" shows the time that is open.
+             "day": {
+                 "picture": "An example Saturday in a salon with three chairs, nine to six. The owner and the senior stylist are booked all day. The third chair has room at ten, at noon and from half past four.",
+                 "hours": ["9 am", "10", "11", "12", "1 pm", "2", "3", "4", "5"],
+                 "chairs": [
+                     ("The owner", "full", [("Cut", 4, ""), ("Colour", 6, ""), ("", 2, "slot--wait"), ("Dry", 4, ""), ("", 2, "slot--off"), ("Balayage", 8, ""), ("", 2, "slot--wait"), ("Dry", 4, ""), ("Cut", 4, "")]),
+                     ("Senior stylist", "full", [("Curls", 5, ""), ("Cut", 4, ""), ("Blonde", 7, ""), ("", 2, "slot--wait"), ("Dry", 4, ""), ("", 2, "slot--off"), ("Cut", 4, ""), ("Curls", 5, ""), ("Cut", 3, "")]),
+                     ("Joined in spring", "3½ hours of room", [("Cut", 4, ""), ("10", 4, "is-empty"), ("Cut", 4, ""), ("12", 4, "is-empty"), ("", 2, "slot--off"), ("Colour", 6, ""), ("", 2, "slot--wait"), ("Dry", 4, ""), ("4:30", 6, "is-empty")]),
+                 ],
+                 "legend": [("", "taken"), ("slot--wait", "a colour develops"), ("is-empty", "room")],
+                 "say": "An example Saturday. An ad for the salon brings people who ask for the first two chairs. An ad with a name in it brings them to the third.",
+             }},
+            {"kind": "list", "title": ("Hair salon website design, ", "chair by chair."),
+             "lead": "Most salon website design starts with the room: the mirrors, the lamps, the logo. Your clients start with somebody's hair.",
              "items": [
-                 ("A booking button on every screen", "Linked to the booking system you already use, or to WhatsApp if you book by message. We don't make you change how you work."),
-                 ("The price list, complete", "Every service with its price or its starting price. It is the page a new customer looks for first."),
-                 ("Your own photos", "Recent work, the room, the team. Taken on a phone is fine; taken somewhere else is not."),
-                 ("Who does what", "A short page for each stylist or barber, with their work. Regulars follow people, not logos."),
-                 ("Hours, address and a map", "With the late evenings and the closed day stated, and the same on Google."),
-                 ("Your Instagram, shown properly", "The latest work on the site, and a clear way from Instagram to the booking."),
+                 ("A page for each stylist", "Ten pictures of their own work, what they are known for, and the days they are in. This is the page a client sends to a friend."),
+                 ("Prices by length and by hands", "Short, shoulder, long. Junior, senior, owner. And whether the blow-dry is included. “From” is fine if the page says what moves the price."),
+                 ("Colour starts with two photos", "The hair as it is and the hair they want, sent before anybody blocks four hours for a correction. The page asks for both."),
+                 ("Hair like theirs", "Curls, coils, fine hair, grey hair. People look for somebody who has cut hair like their own, so the gallery is sorted that way and not by date."),
+                 ("A button with a name on it", "“Book with Sam”, not “Book now”. It opens the right diary in the system you already use, or a message to your phone."),
+                 ("The late evening and the closed day", "Opening hours, the evening you stay longer, where to park. The same on Google, down to the minute."),
              ]},
-            {"kind": "list", "title": ("On Google, ", "where “near me” happens."),
+            {"kind": "drawn", "draw": "partials/_phone.html", "id": "barber", "title": ("A barber website ", "fits on one screen."),
+             "lead": "Somebody stands outside with half an hour to spare. This is the screen that gets them into a chair, drawn for an invented shop.",
+             "phone": {
+                 "picture": "A phone with the first screen of an invented barbershop's website: which barbers are in today and who has time next, three prices with their minutes, when walking in works, the way there and a booking button.",
+                 "name": "Your Shop", "line": "Barbers, open today until 7 pm",
+                 "lines": [
+                     ("cap", "Today", "", "", "1"),
+                     ("in", "Sam", "walk in until 1 pm", "", ""),
+                     ("in", "Jo", "next at 3:15 pm", "", ""),
+                     ("in", "Ali", "back on Friday", "", ""),
+                     ("cap", "Prices", "", "", "2"),
+                     ("row", "Cut", "30 min", "$35", ""),
+                     ("row", "Skin fade", "45 min", "$42", ""),
+                     ("row", "Beard", "15 min", "$18", ""),
+                     ("box", "Walk in before 1 pm, book after.", "", "", "3"),
+                     ("small", "Your street, side door. Parking behind the shop.", "", "", "4"),
+                     ("press", "Book Jo, 3:15 pm", "", "", "5"),
+                 ],
+             },
+             "notes": [
+                 ("Who is in today", "Names, faces and days. A regular wants to know that before crossing town for a fade."),
+                 ("Cut, fade, beard", "Three lines with the price and the minutes. In a barbershop most questions end there."),
+                 ("Walk in or book", "Say which. If it is both, say when: “before 1 pm” helps, “subject to availability” does not."),
+                 ("The way there", "The street, the door, the parking. One tap opens the map."),
+                 ("The next open chair", "The button offers whoever has time next. Nobody with half an hour wants to compare three diaries."),
+             ],
+             "after": "Barber shop website design can stop here for a while. A skin fade, a beard or a child's first haircut can have a page of its own later, because people search for each of them."},
+            {"kind": "list", "title": ("Hair salon marketing ideas ", "for a quiet chair."),
              "items": [
-                 ("The right categories", "Hair salon, barber shop, nail salon, beauty salon: the primary category decides which searches show you."),
-                 ("Photos, added every week", "A profile with fresh pictures of real work looks open and busy. An empty one looks closed."),
-                 ("Reviews, asked at the till", "A small card with a code that opens the review page. We set it up; you hand it over."),
+                 ("The second name on the phone", "When the first choice is full, don't say “nothing until March”. Say who has Thursday, and which cut on your page is theirs."),
+                 ("Your followers, their work", "If people follow the salon because of you, let every third picture be a colleague's, with the name under it."),
+                 ("One evening with five models", "A new stylist needs pictures of the cut nobody has asked them for yet. One evening gives them something to show."),
+                 ("The half hour inside a colour", "While a colour develops, a chair and two hands wait. A fringe trim or a dry cut fits in. Give it a name and put it on the price list."),
+                 ("The bride and her bridesmaids", "She wants the owner. The bridesmaids need every other chair on the same morning. Offer that morning on a page of its own, as one booking."),
+                 ("Room today, with a name", "“Mia has four thirty”, on the window, in the story and on your Google profile. A name and a time can be answered. “We have availability” cannot."),
              ]},
+            {"kind": "list", "title": ("On Google Maps, ", "hair has words of its own."),
+             "items": [
+                 ("Hair salon or barber shop", "Two categories and two searches. Take the one most of your clients would say, and add the other only if you do both."),
+                 ("The name of the cut", "“Skin fade”, “copper balayage”, “curly bob”. People type it, so it belongs under the photo on your site and among your services on Google."),
+                 ("The review comes a day later", "A haircut is judged the next morning, after the first wash at home. That is when the link should arrive, not at the till."),
+             ]},
+            {"kind": "callout", "title": "Nails, lashes, brows or skin under the same roof?",
+             "text": "They fill in another way: the same client is due again every few weeks, and what stays empty is the morning, not the chair. There is a page for that, with a plan for twelve weeks and a calculator for the empty hours.",
+             "to": "beauty", "to_label": "Beauty salon marketing plan"},
             {"kind": "webplans"},
-            {"kind": "callout", "title": "Instagram is half of a salon's marketing",
+            {"kind": "callout", "title": "Instagram is half of a hair salon's marketing",
              "text": "From the Momentum plan up, organic Instagram growth for your area is included. If you only want the Instagram part, our monthly promotion packages start at {p_starter}; read first who is in our network, because it is international and a salon's customers are local.",
              "to": "promotion", "to_label": "How the Instagram part works"},
             {"kind": "work"},
         ],
         "faqs": [
-            ("Have you built websites for salons or barbers before?", "The sites we show are the ones we built: clinics and a patient platform, with booking and WhatsApp. The system is the same for any business that lives on local bookings, and this page describes what we change for salons and barbers."),
+            ("Are you a salon marketing agency with hair salons as clients?", "Not yet. The work on this page is ours, clinics and a patient platform, and none of it is a salon. What changes for hair is written above, so you can judge it before you pay."),
+            ("What is in your salon marketing services?", "The site with a page for each chair, the Google profile, ads for the chairs that have room, a list of every call and message, and a report each month. Plans start at {w_spark} a month. Ad spend is separate and paid straight to Google or Meta."),
+            ("What happens to the page when a stylist leaves?", "It comes down, and its address leads to whoever takes over the chair. Some clients will follow the stylist. The ones who search for the cut still find your salon."),
             ("We already take bookings through an app. Do we have to change?", "No. The site sends people to the booking system you already use. We only make the way there shorter."),
-            ("Is a website worth it for a single barber's chair?", "If your book is full, probably not yet. If you have empty hours, a complete Google profile and a simple site with prices and a booking button are the first things to put right."),
+            ("Is barbershop marketing any different?", "It is about today. A fade grows out in weeks, the decision takes a minute, and many people walk in. So who is in, the next open time and the way there come first, and the gallery comes second. Barber marketing that shows a mood and hides the opening hours has it the wrong way round."),
+            ("Is a barber website worth it for a single chair?", "If your book is full, probably not yet. If it has holes, start with a complete Google profile and one page with the prices, your face and a button."),
             ("Can you run our Instagram for us?", "We don't post for you: nobody takes pictures of your work better than you do. We bring people to the account and tell you what to fix on the profile."),
-            ("What does it cost?", "Plans start at {w_spark} a month. Ad spend is separate and paid straight to Google or Meta."),
         ],
-        "related": ["local", "promotion", "g_maps"],
+        "related": ["beauty", "local", "g_maps"],
     },
 }

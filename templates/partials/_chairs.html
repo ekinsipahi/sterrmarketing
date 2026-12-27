@@ -1,0 +1,14 @@
+{# One day in a hair salon, chair by chair, beside the words: what is taken, where a colour develops, where there is room. A block: (words, quarters of an hour, kind). #}
+<div class="chairs">
+  <div class="prose">{% for para in b.paras %}<p>{{ para }}</p>{% endfor %}</div>
+  <figure class="chairs__day">
+    <div role="img" aria-label="{{ b.day.picture }}">
+      <p class="chairs__row chairs__row--hours">{% for hour in b.day.hours %}<span>{{ hour }}</span>{% endfor %}</p>
+      {% for who, say, blocks in b.day.chairs %}<p class="chairs__who"><b>{{ who }}</b> <span>{{ say }}</span></p>
+      <p class="chairs__row">{% for what, quarters, kind in blocks %}<i class="slot q{{ quarters }}{% if kind %} {{ kind }}{% endif %}">{{ what }}</i>{% endfor %}</p>
+      {% endfor %}
+    </div>
+    <p class="book__key" aria-hidden="true">{% for kind, what in b.day.legend %}<span><i class="slot{% if kind %} {{ kind }}{% endif %}"></i>{{ what }}</span>{% endfor %}</p>
+    <figcaption>{{ b.day.say }}</figcaption>
+  </figure>
+</div>

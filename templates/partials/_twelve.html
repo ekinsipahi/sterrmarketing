@@ -1,0 +1,10 @@
+{# The plan, week by week. What is ticked off stays on the reader's own device (static/js/site.js); without the script there is nothing to tick. #}
+{% for when, what, weeks in b.phases %}<div class="twelve">
+  <div class="twelve__head"><p class="pkg__label">{{ when }}</p><h3 class="h3">{{ what }}</h3></div>
+  <ol class="twelve__list">{% for n, title, text, takes, worked in weeks %}<li data-week-n="{{ n }}">
+    <p class="twelve__n num"><span class="sr">{{ b.week }} </span>{{ n }}</p>
+    <div class="twelve__do"><h4>{{ title }}</h4><p>{{ text }}</p></div>
+    <div class="twelve__by"><p><b>{{ b.takes }}</b> {{ takes }}</p><p><b>{{ b.worked }}</b> {{ worked }}</p><button class="tick needs-js" type="button" aria-pressed="false" aria-label="{{ b.week }} {{ n }}: {{ b.done }}" data-done>{% include "partials/i/check.svg" %}{{ b.done }}</button></div>
+  </li>{% endfor %}</ol>
+</div>
+{% endfor %}<p class="more needs-js"><button class="btn btn--line btn--sm" type="button" data-print="{{ b.id }}">{{ b.print }}</button></p>

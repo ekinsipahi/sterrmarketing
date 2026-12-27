@@ -189,7 +189,7 @@ PAGES = {
              "paras": ["These fields decide which searches you can appear in."],
              "items": [
                  ("Name", "The real name on your sign and your invoices. Adding words like “best plumber in Leeds” to the name breaks Google's rules and can get the profile suspended."),
-                 ("Primary category", "The one that best describes the whole business: “Plumber”, “Hair salon”, “Dental clinic”. Add secondary categories for the rest."),
+                 ("Primary category", "The one that best describes the whole business: “Plumber”, “Hair salon”, “Dental clinic”. Add secondary categories for the rest. Be as exact as the list allows: which one to take for nails, lashes or skin is in week four of the plan for [beauty salons](beauty)."),
                  ("Address or service area", "If customers come to you, give the address. If you travel to them, hide the address and list the areas you serve."),
                  ("Phone and website", "The number that is answered, and your own site."),
              ]},

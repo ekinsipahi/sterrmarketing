@@ -1,6 +1,6 @@
 """The pages' copy, per language, with prices and ranges filled in from the code that charges them."""
 from apps.growth import plan
-from apps.pages import webplans
+from apps.pages import webplans, week
 
 from . import en, tr
 
@@ -42,6 +42,8 @@ def _load(code):
         for block in page.get("blocks", []):
             if block.get("rows") in ("likes_table", "comments_table"):
                 block["rows"] = _table(code, block["rows"].split("_")[0])
+            elif block.get("rows") == "regulars_table":
+                block["rows"] = week.table(page["week"])
         # Without this a template that asks a section for its "items" gets Python's dict.items, not the list.
         for section in page.get("sections", []) if page.get("guide") else ():
             section.setdefault("items", [])

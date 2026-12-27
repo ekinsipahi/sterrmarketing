@@ -1,0 +1,9 @@
+{# The year: the months to say it in, and the months in which it fills. The current month is marked (views._blocks). #}
+<div class="year__now"><h3 class="h3">{{ b.now.name }}</h3>{% if b.now.say %}<p><b>{{ b.say }}</b> {{ b.now.say|join:", " }}</p>{% endif %}{% if b.now.full %}<p><b>{{ b.full }}</b> {{ b.now.full|join:", " }}</p>{% endif %}</div>
+<div class="year">
+  <div class="year__row year__row--head" aria-hidden="true"><p class="year__key"><i class="is-say"></i>{{ b.say }}<i class="is-full"></i>{{ b.full }}</p><p class="year__band">{% for m in b.months %}<b{% if forloop.counter == b.now.month %} class="is-now"{% endif %}>{{ m|slice:":1" }}</b>{% endfor %}</p></div>
+  {% for what, how, say, full in b.rows %}<div class="year__row"><div><b>{{ what }}</b><p>{{ how }}</p></div>
+    <p class="year__band" role="img" aria-label="{{ b.say }}:{% for m in b.months %}{% if forloop.counter in say %} {{ m }}{% endif %}{% endfor %}. {{ b.full }}:{% for m in b.months %}{% if forloop.counter in full %} {{ m }}{% endif %}{% endfor %}.">{% for m in b.months %}<i class="{% if forloop.counter in full %}is-full{% elif forloop.counter in say %}is-say{% endif %}{% if forloop.counter == b.now.month %} is-now{% endif %}"></i>{% endfor %}</p></div>
+  {% endfor %}
+</div>
+<div class="prose screen__after"><p>{{ b.after }}</p></div>
