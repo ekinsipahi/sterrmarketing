@@ -50,7 +50,7 @@ def missing():
 
 def guards_payments():
     """True where a payment page may open: a computer, the tests, or the live site with both keys."""
-    return settings.DEBUG or settings.TESTING or not missing()
+    return settings.ON_A_COMPUTER or settings.TESTING or not missing()
 
 
 def say_what_is_missing():

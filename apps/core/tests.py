@@ -2,6 +2,7 @@
 import os
 import runpy
 import sys
+from datetime import timedelta
 from io import StringIO
 from unittest import mock
 
@@ -9,12 +10,14 @@ import requests
 from django.apps import apps
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.contrib.sessions.models import Session
 from django.core.cache import cache
 from django.core.management import CommandError, call_command
 from django.db.migrations import Migration
 from django.db.migrations.loader import MigrationLoader
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.growth import billing
 from apps.pages import site
@@ -156,7 +159,7 @@ class Turnstile(SimpleTestCase):
 
 class WithoutKeys(TestCase):
     """The live site without both Turnstile keys takes no payment, whatever else is set."""
-    LIVE = {"DEBUG": False, "TESTING": False, "GROWTH_PAYMENTS": True, "STRIPE_SECRET_KEY": "sk", "STRIPE_WEBHOOK_SECRET": "whsec"}
+    LIVE = {"ON_A_COMPUTER": False, "TESTING": False, "GROWTH_PAYMENTS": True, "STRIPE_SECRET_KEY": "sk", "STRIPE_WEBHOOK_SECRET": "whsec"}
     NONE = {"TURNSTILE_SITE_KEY": "", "TURNSTILE_SECRET_KEY": ""}
 
     def setUp(self):
@@ -173,7 +176,7 @@ class WithoutKeys(TestCase):
                 billing.enabled()
                 self.assertEqual(said.call_count, 1 if missing else 0)              # once an hour, not at every page
             cache.clear()
-        for at_home in ({"DEBUG": True}, {"TESTING": True}):
+        for at_home in ({"ON_A_COMPUTER": True}, {"TESTING": True}):
             with override_settings(**{**self.LIVE, **self.NONE, **at_home}):
                 self.assertEqual((billing.enabled(), turnstile.say_what_is_missing()), (True, ""))
 
@@ -229,6 +232,15 @@ class WithoutKeys(TestCase):
         for debug, keys, taken in (("True", KEYS, self.NONE), ("True", TEST_KEYS, TEST_KEYS), ("False", KEYS, KEYS)):
             found = self.settings_with(DEBUG=debug, SECRET_KEY="a-long-random-text", **keys)
             self.assertEqual({name: found[name] for name in KEYS}, taken, debug)
+
+    def test_debug_on_the_live_site_opens_nothing(self):
+        """Somebody switches DEBUG on at Render to look for a fault: the check in front of the payment stays."""
+        live = {"RENDER": "true", "SECRET_KEY": "a-long-random-text", "DATABASE_URL": "sqlite:///:memory:"}
+        for keys in (KEYS, self.NONE):
+            found = self.settings_with(DEBUG="True", **live, **keys)
+            self.assertEqual((found["DEBUG"], found["ON_A_COMPUTER"], {name: found[name] for name in KEYS}), (True, False, keys))
+        self.assertTrue(self.settings_with(DEBUG="True")["ON_A_COMPUTER"])
+        self.assertFalse(self.settings_with(DEBUG="False", SECRET_KEY="a-long-random-text")["ON_A_COMPUTER"])
 
     def test_3_d_secure_can_be_set_and_never_to_nonsense(self):
         for value, taken in (("any", "any"), ("automatic", "automatic"), ("Challenge ", "challenge"), ("off", "any"), ("", "any")):
@@ -324,10 +336,21 @@ class SharedTables(TestCase):
         self.assertLessEqual(needed, set(tables.OWN_APPS))
 
     def test_a_deploy_sets_up_stripe_only_when_asked(self):
-        for asked, expected in (("", ["migrate"]), ("False", ["migrate"]), ("True", ["migrate", "setup_stripe"])):
+        always = ["migrate", "clearsessions"]
+        for asked, expected in (("", always), ("False", always), ("True", [*always, "setup_stripe"])):
             with mock.patch.dict(os.environ, {"SETUP_STRIPE": asked}), mock.patch("apps.core.management.commands.on_deploy.call_command") as called:
                 call_command("on_deploy", stdout=StringIO())
             self.assertEqual([c.args[0] for c in called.call_args_list], expected)
+
+    def test_a_deploy_deletes_the_sessions_that_ran_out_and_no_others(self):
+        for name, days in (("over", -1), ("running", 1)):
+            Session.objects.create(session_key=name, session_data="", expire_date=timezone.now() + timedelta(days=days))
+        call_command("on_deploy", stdout=StringIO())
+        self.assertEqual([s.session_key for s in Session.objects.all()], ["running"])
+        out = StringIO()
+        with mock.patch("django.contrib.sessions.management.commands.clearsessions.Command.handle", side_effect=OSError("no answer")):
+            call_command("on_deploy", stdout=out)                       # it goes live all the same
+        self.assertIn("Old sessions were not deleted: no answer", out.getvalue())
 
     def test_no_second_administrator_on_the_shared_accounts(self):
         name = {"DJANGO_SUPERUSER_USERNAME": "boss", "DJANGO_SUPERUSER_PASSWORD": "a-long-password-1"}

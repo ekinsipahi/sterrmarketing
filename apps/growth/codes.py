@@ -98,7 +98,7 @@ def _send(request, item):
         sent = send_known(email, f"{settings.SITE_URL}{reverse('growth:login')}?lang={lang}", password_link(owner, lang), lang)
     else:
         sent = True         # the team switched this account off: no email, and the page doesn't tell
-    if not sent and not (settings.DEBUG and "console" in settings.EMAIL_BACKEND):       # on a computer it is printed
+    if not sent and not (settings.ON_A_COMPUTER and "console" in settings.EMAIL_BACKEND):       # there it is printed
         for name in counted:
             guard.untally(name)
         return "address" if sent.bad_address else "mail"

@@ -13,6 +13,9 @@ environ.Env.read_env(BASE_DIR / ".env")
 TESTING = "test" in sys.argv[1:2]
 SECRET_KEY = env("SECRET_KEY", default="dev-insecure-change-me")
 DEBUG = env("DEBUG")
+# Not the live site. DEBUG alone doesn't say so: somebody may switch it on there to look for a fault, and what stands in front
+# of the payment page (the bot check and its keys) must stay as it is.
+ON_A_COMPUTER = DEBUG and not env("RENDER", default="")
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["sterrmarketing.com", "www.sterrmarketing.com", "localhost", "127.0.0.1"])
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=["https://sterrmarketing.com", "https://www.sterrmarketing.com"])
 # Render sets this to the service's *.onrender.com host; allow it so the deploy works before the domain is attached.
@@ -177,7 +180,7 @@ LINKSTERR_AGENCY_TOKEN = "" if TESTING else env("LINKSTERR_AGENCY_TOKEN", defaul
 # --- Bot check: Cloudflare Turnstile -----------------------------------------
 # A widget made on Cloudflare (Turnstile → Add widget: domain sterrmarketing.com, mode Managed). With both keys set,
 # every guarded button and form also needs a Turnstile token (apps/core/turnstile.py). The live site takes no payment
-# without them: the buy buttons then lead to the contact page, as with GROWTH_PAYMENTS off. On a computer (DEBUG) the
+# without them: the buy buttons then lead to the contact page, as with GROWTH_PAYMENTS off. On a computer (DEBUG=True) the
 # live keys are ignored, because they only work on the site's own address; Cloudflare's public test keys do work there
 # (they begin with 1x, 2x or 3x: site 1x00000000000000000000AA, secret 1x0000000000000000000000000000000AA). Tests
 # never call Cloudflare.
@@ -186,7 +189,7 @@ TURNSTILE_TEST_KEYS = ("1x", "2x", "3x")
 
 def _turnstile_key(name):
     key = "" if TESTING else env(name, default="").strip()
-    return "" if DEBUG and not key.startswith(TURNSTILE_TEST_KEYS) else key
+    return "" if ON_A_COMPUTER and not key.startswith(TURNSTILE_TEST_KEYS) else key
 
 
 TURNSTILE_SITE_KEY = _turnstile_key("TURNSTILE_SITE_KEY")

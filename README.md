@@ -73,6 +73,8 @@ them. The column `site` says where a row came from.
   project goes live first. A column added there must be `null=True` or have a `db_default`.
 - An account can be made there with any email address before its owner has confirmed it. It opens here once the address is
   confirmed, and a payment ends a password nobody has confirmed (`apps/growth/backends.py`).
+- Every build deletes the sessions that ran out, the other project's too: nobody can use them any more, and an unfinished
+  sign-up waits in one.
 - On a computer and in the tests the site has a SQLite database of its own, with every table.
 
 ## House rules for the copy
