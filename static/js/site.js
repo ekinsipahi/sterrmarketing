@@ -143,7 +143,8 @@
      One widget for the page, in the box at its foot; it tells Cloudflare what the page's forms are for (data-action),
      and the server takes the token for nothing else. It loads at the visitor's first move on a page with a
      guarded form and nearly always finishes unseen. A press puts the token into its form; a press before the
-     token is ready waits for it (the box says so), and when Cloudflare wants a tick the box shows the widget.
+     token is ready waits for it (the box says so), and when Cloudflare wants a tick the box shows the widget:
+     only to somebody who pressed, never to a reader. Its focus closes the keyboard of a phone, which covers it.
      A token works once: back on the page after a press, the widget makes a new one. */
   var tsKey = body.dataset.turnstile, tsBox = $("[data-ts]"), TS_FIELD = 'input[name="cf-turnstile-response"]';
   if (tsKey && tsBox && $(TS_FIELD)) {
@@ -154,7 +155,7 @@
       tsBox.classList.add("is-on");
       tsBox.classList.toggle("is-error", mode === "error");
       tsBox.setAttribute("aria-hidden", "false");
-      if (mode === "ask" && ts.waiting) tsBox.focus({ preventScroll: true });
+      if (mode !== "wait") tsBox.focus({ preventScroll: true });
     };
     var hideTs = function () { tsBox.classList.remove("is-on", "is-error"); tsBox.setAttribute("aria-hidden", "true"); };
     var resume = function () {
@@ -183,7 +184,7 @@
           callback: function (token) { ts.token = token; ts.broken = false; ts.ticking = false; if (ts.waiting) resume(); else hideTs(); },
           "expired-callback": function () { ts.token = ""; },
           "timeout-callback": function () { ts.token = ""; },
-          "before-interactive-callback": function () { ts.ticking = true; showTs("ask"); },
+          "before-interactive-callback": function () { ts.ticking = true; if (ts.waiting) showTs("ask"); },
           "after-interactive-callback": function () { ts.ticking = false; },
           "error-callback": function () { failTs(); return false; },
           "unsupported-callback": failTs

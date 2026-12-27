@@ -76,6 +76,7 @@
 {% if TURNSTILE_SITE_KEY %}<div class="ts" data-ts aria-hidden="true" tabindex="-1" aria-labelledby="ts-title">
   <p class="ts__title" id="ts-title">{{ t.ts_title }}</p>
   <p class="ts__text" role="status" data-ts-text data-wait="{{ t.ts_wait }}" data-ask="{{ t.ts_ask }}" data-error="{{ t.ts_error }}"></p>
+  <a class="ts__help" href="{{ whatsapp_url }}" target="_blank" rel="noopener" aria-label="{{ t.whatsapp }} {{ whatsapp_display }}"><span class="tel">{{ whatsapp_display }}</span></a>
   <div class="ts__widget" data-ts-widget></div>
 </div>{% endif %}
 {% block events %}{% endblock %}

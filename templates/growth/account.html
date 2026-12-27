@@ -129,7 +129,7 @@
   <div class="hero__copy">
     <h1 class="h1">{{ entrance_title }}</h1>
     {% if entrance_lead %}<p class="lede">{{ entrance_lead }}</p>{% endif %}
-    {% if choice %}<p class="chosen"><span><small>{{ gu.choice_label }}</small><b>{{ choice.name }}</b> <span class="muted">{{ choice.for }}</span></span><span class="chosen__price num">{{ choice.amount }} <small>{{ gu.per_month }}</small></span><a href="{{ choice.change }}">{{ gu.choice_change }}</a></p>{% endif %}
+    {% if choice %}<p class="chosen"><small>{{ gu.choice_label }}</small><span class="chosen__name"><b>{{ choice.name }}</b> <span class="muted">{{ choice.for }}</span></span><span class="chosen__price num">{{ choice.amount }} <small>{{ gu.per_month }}</small></span><a href="{{ choice.change }}">{{ gu.choice_change }}</a></p>{% endif %}
   </div>
   <form class="desk" method="post" novalidate data-once{% if form.errors %} data-form-errors{% endif %}>
     {% csrf_token %}
@@ -140,7 +140,7 @@
     {% if sent_again %}<p class="note note--ok" role="status">{% include "partials/i/check.svg" %}<span>{{ gu.code_sent }}</span></p>{% endif %}
     {% if entrance_error or form.non_field_errors %}<p class="note note--red" role="alert">{% include "partials/i/alert.svg" %}<span>{{ entrance_error }}{{ form.non_field_errors|join:" " }}{% if other_ways %} <a href="{{ whatsapp_url }}" target="_blank" rel="noopener">{{ t.whatsapp }} <span class="tel">{{ whatsapp_display }}</span></a>{% endif %}</span></p>{% endif %}
     {% if google_failed %}<p class="note note--red" role="alert">{% include "partials/i/alert.svg" %}<span>{{ gu.google_failed }}</span></p>{% endif %}
-    {% if google %}{% if mode == "signup" or mode == "login" or other_ways %}<a class="g-link" style="justify-content:center" href="{% url 'growth:google' %}?lang={{ lang }}{% if mode != "login" %}&amp;from=signup{% endif %}{% if next %}&amp;next={{ next|urlencode }}{% endif %}">{% include "partials/i/google.svg" %}{{ gu.google_btn }}</a><p class="or">{{ gu.or }}</p>{% endif %}{% endif %}
+    {% if google %}{% if mode == "signup" or mode == "login" or other_ways %}<a class="g-link" href="{% url 'growth:google' %}?lang={{ lang }}{% if mode != "login" %}&amp;from=signup{% endif %}{% if next %}&amp;next={{ next|urlencode }}{% endif %}">{% include "partials/i/google.svg" %}{{ gu.google_btn }}</a><p class="or">{{ gu.or }}</p>{% endif %}{% endif %}
     {% for field in form %}
     <div class="field{% if field.name == "code" %} field--code{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}</label>
       {% if field.name == "password" %}<div class="pw">{{ field }}<button type="button" data-show-password data-show="{{ gu.show }}" data-hide="{{ gu.hide }}" aria-pressed="false">{{ gu.show }}</button></div>{% else %}{{ field }}{% endif %}

@@ -422,14 +422,18 @@ button[aria-busy="true"] { opacity: .7; }
 .add__col { display: grid; gap: 14px; align-content: start; }
 .auth { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); gap: clamp(24px, 5vw, 72px); align-items: start; }
 .auth form, .auth .desk { display: grid; gap: 16px; }
-/* the ways into an account: everything on one screen of a phone, the buy button above the keyboard's edge */
+/* the ways into an account: everything on one screen of a phone, the button above the browser's own bar */
 .hero--entrance .h1 { font-size: clamp(1.85rem, 4.4vw, 3.3rem); line-height: 1.06; }
 .hero--entrance .btn--buy { min-height: 56px; }
-.chosen { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; align-items: center; max-width: 460px; padding: 14px 16px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--card); line-height: 1.35; }
+.hero--entrance .desk > .g-link { justify-self: stretch; justify-content: center; }
+.hero--entrance .field > div:empty, .hero--entrance .field__help:empty { display: none; }     /* no error, no help: no gap */
+/* two rows: "You chose" and the price, then what it is and the way back to change it */
+.chosen { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 16px; align-items: baseline; max-width: 460px; padding: 10px 16px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--card); line-height: 1.35; }
 .chosen b { font-weight: 500; }
-.chosen small { display: block; font-size: 13px; color: var(--text-3); }
-.chosen__price { text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.chosen a { justify-self: start; font-size: 14.5px; padding-block: 4px; }
+.chosen small { font-size: 13px; color: var(--text-3); }
+.chosen > small, .chosen__price { grid-row: 1; }
+.chosen__price { grid-column: 2; text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chosen a { justify-self: end; font-size: 14.5px; padding-block: 4px; }
 .field--code input[type="text"] { font-size: 1.7rem; letter-spacing: .3em; text-align: center; font-variant-numeric: tabular-nums; }
 .or { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; color: var(--text-3); font-size: 14px; }
 .or::before, .or::after { content: ""; height: 1px; background: var(--line-2); }
@@ -463,6 +467,8 @@ button[aria-busy="true"] { opacity: .7; }
 .ts__title { font-weight: 500; }
 .ts__text { font-size: 14.5px; line-height: 1.45; color: var(--text-2); }
 .ts.is-error .ts__text { color: var(--red); }
+.ts__help { display: none; justify-self: start; padding-block: 8px; font-weight: 500; }
+.ts.is-error .ts__help { display: inline-block; }
 .ts__widget { justify-self: start; max-width: 100%; }
 .consent { position: fixed; left: 16px; bottom: 16px; z-index: 60; max-width: 420px; padding: 18px; border-radius: var(--r-lg); background: var(--card-2); border: 1px solid var(--line-2); box-shadow: var(--shadow); display: grid; gap: 12px; font-size: 15px; }
 
@@ -481,8 +487,8 @@ button[aria-busy="true"] { opacity: .7; }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 900px) {
-  .hero--entrance { padding-block: 18px 40px; }
-  .hero--entrance .auth { gap: 14px; }
+  .hero--entrance { padding-block: 16px 40px; }
+  .hero--entrance .auth { gap: 12px; }
   .hero--entrance .hero__copy { gap: 10px; }
   .hero--entrance .lede { font-size: 1rem; line-height: 1.45; }
   .hero--entrance .desk { padding: 18px; gap: 12px; }

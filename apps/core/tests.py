@@ -263,6 +263,8 @@ class TurnstileOnThePage(TestCase):
                     html = self.html(path)
                     self.assertIn(f'data-turnstile="{KEYS["TURNSTILE_SITE_KEY"]}"', html, path)
                     self.assertIn("data-ts-widget", html, path)
+                    # who can't get the check to run finds the way to a person in the box that says so
+                    self.assertRegex(html, r'<a class="ts__help" href="https://wa\.me/\d+')
                     self.assertNotIn(KEYS["TURNSTILE_SECRET_KEY"], html, path)
                     self.assertGreater(html.count(f'name="{turnstile.FIELD}"'), 0, path)
                     # one widget for the page: every form of it says the same thing it is for
