@@ -24,12 +24,12 @@ PAGES = {
         "h1": ("How to get more followers on Instagram, ", "in the order that works."),
         "lede": "Follower growth is two numbers multiplied: how many new people see your account, and how many of them decide to follow. "
                 "Most advice only talks about the first. This guide starts with the second, because it is quicker to fix and it makes everything else pay off.",
-        "published": "2026-12-21", "updated": "2026-12-21",
+        "published": "2026-12-21", "updated": "2026-12-27",
         "takeaways": [
             "Fix the profile first: every new visitor decides there, in a few seconds.",
             "Make one account about one thing, for one kind of person.",
             "Post for people who don't follow you yet: short video and posts worth sending to a friend.",
-            "Never buy followers. They lower the reach of everything you post afterwards.",
+            "Stay away from followers sold in bulk. They lower the reach of everything you post afterwards.",
         ],
         "sections": [
             {"h": "1. Start with the profile, because that is where people decide",
@@ -95,7 +95,7 @@ PAGES = {
         "faqs": [
             ("How long does it take to get 1,000 followers?", "It depends on how often you post and how far your posts travel. Accounts that fix the profile and post short video several times a week usually see steady growth within a few months; there is no honest fixed number."),
             ("Do hashtags still work?", "A few precise ones help Instagram understand a post. They are a small part of being found; the caption, the subject of the account and how people react matter more."),
-            ("Is it worth buying followers to look bigger?", "No. Bought followers don't react, so your engagement rate falls and your real reach falls with it. Brands and customers can also see it."),
+            ("Is it worth buying followers in bulk to look bigger?", "No. Followers made by software don't react, so your engagement rate falls and your real reach falls with it. Brands and customers can also see it."),
             ("Should I switch to a professional account?", "If you want Insights, yes. A creator or business account shows who you reach and which posts bring followers, and switching costs nothing."),
         ],
         "related": ["marketing", "g_influencer", "influencer"],

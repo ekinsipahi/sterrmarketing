@@ -31,7 +31,7 @@ PAGES = {
         "h1": ("Instagram'da takipçi arttırma, ", "işe yarayan sırayla."),
         "lede": "Instagram'da takipçi arttırma iki sayının çarpımıdır: hesabınızı kaç yeni kişinin gördüğü ve onlardan kaçının takip etmeye karar verdiği. "
                 "Tavsiyelerin çoğu yalnızca ilkini anlatır. Bu rehber ikincisinden başlar; çünkü düzeltmesi daha hızlıdır ve yaptığınız diğer her şey ancak o zaman karşılığını verir.",
-        "published": "2026-12-21", "updated": "2026-12-21",
+        "published": "2026-12-21", "updated": "2026-12-27",
         "takeaways": [
             "Önce profili düzeltin: her yeni ziyaretçi kararını orada, birkaç saniyede verir.",
             "Hesabı tek bir konuya ve tek bir tür insana ayırın.",
