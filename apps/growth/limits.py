@@ -22,6 +22,10 @@ PAGES_PER_ACCOUNT_A_DAY = 8
 PAGES_PER_VISITOR_AN_HOUR = 6         # one address (core/net.visitor), whatever accounts it uses
 PAGES_ON_THE_SITE_AN_HOUR = settings.PAYMENT_PAGES_AN_HOUR      # 40, a circuit breaker far above a usual hour
 PAGE_IS_OPEN_FOR = 45 * MINUTE        # Stripe allows 30 minutes to a day
+# The same for an account that goes on without its code because our mail service refuses to send it (codes.py)
+NO_CODE_PAGES_PER_ACCOUNT_AN_HOUR = 3
+NO_CODE_PAGES_PER_VISITOR_AN_HOUR = 4
+NO_CODE_PAGES_ON_THE_SITE_AN_HOUR = 10      # all of them together
 UNPAID_PACKAGES_PER_ACCOUNT = 3
 UNPAID_PACKAGE_GIVES_WAY = 2 * DAY    # left alone this long, it makes room for another one
 
@@ -46,6 +50,10 @@ CODE_TRIES = 5
 CODES_PER_ADDRESS_AN_HOUR = 3
 CODES_PER_VISITOR_AN_HOUR = 10
 CODES_ON_THE_SITE_AN_HOUR = 60        # what we mail to addresses nobody has confirmed yet
+# While our mail service refuses to send codes, accounts open without one: this many, and only on the spot
+NO_CODE_ACCOUNTS_PER_VISITOR_AN_HOUR = 3
+NO_CODE_ACCOUNTS_ON_THE_SITE_AN_HOUR = 20
+NO_CODE_IS_GOOD_FOR = 2 * MINUTE      # the way from the refusal to the payment page; the next press tries to send a code first
 
 # --- signing in and the password link --------------------------------------------------------------
 SIGN_INS_PER_VISITOR_AN_HOUR = 10

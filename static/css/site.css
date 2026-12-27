@@ -830,6 +830,8 @@ button.todo__box:hover { border-color: var(--text); }
   .tbl--stack tbody th { font-size: 1.12rem; }
   .tbl--stack td::before { content: attr(data-label); display: block; font-size: 11.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: var(--text-3); }
 }
+/* no room for the theme switch beside the menu button: the page keeps to the screen, and the device decides light or dark */
+@media (max-width: 374px) { .theme-btn { display: none; } .top__side { gap: 0; } }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; animation: none !important; }

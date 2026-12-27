@@ -24,12 +24,14 @@ Django 5.2, server-rendered, English and Turkish. No build step: one CSS file, o
 2. `/account/signup/`: Google, or an email address and a password. The address is confirmed with a six-digit code
    (`apps/growth/codes.py`). An address that has an account gets a sign-in link by email instead of a code, and the page
    looks the same, so nobody finds out here who is a customer. A signed-in customer skips this step.
+   Only while the mail service refuses every email of ours (the domain is not verified there, the key is wrong, the quota is
+   used up, no answer) is there no code: an address that has nothing here yet opens its account without one and goes on.
 3. Stripe Checkout asks for the Instagram or TikTok username, the phone and the card, once.
 
 A payment page that opens for anybody is what people look for who try out stolen cards, and every card they try costs
 this company fees, disputes and in the end its Stripe account. So there is one way to it (`apps/growth/purchase.py`),
 and `billing.open_page`, the only place that asks Stripe for a payment page, refuses everybody who is not signed in to
-an account with a confirmed address. On that way:
+an account with a confirmed address (the exception is above, step 2). On that way:
 
 - every press, the sign-up and the code pass the bot check with Cloudflare Turnstile. While Cloudflare can't be asked,
   nothing goes through;
@@ -44,6 +46,13 @@ an account with a confirmed address. On that way:
   shuts at the fifth refused card.
 
 When Cloudflare doesn't answer, or doesn't take our secret, nobody can pay: the team gets an email about it, once an hour.
+
+When the mail service refuses our emails, the log says so once an hour, with its answer ("The mail service refuses our
+emails"). An account that goes on without its code gets fewer payment pages (`NO_CODE_...` in `limits.py`), and its page at
+Stripe carries `address: unconfirmed` in the metadata. Its address stays unconfirmed in the database: the first press after
+emails go out again asks for the code. Whoever owns the address can take the account over with Google or the password link, and
+the password that was chosen without a code ends there. Receipts and notes to the team are refused in that state too: the
+admin shows the reason at every package ("E-posta hatası").
 
 Until December 2026 a payment page opened for anybody and the account was made from the email typed at Stripe. Pages
 opened before the change run out after a day; whoever pays on one still gets that account (`apps/growth/views.py: claim`),
@@ -116,15 +125,15 @@ In this order; each step says what it needs from the one before.
    In Cloudflare "DNS only" until Render shows the certificate, no AAAA record.
 4. **Email.** Verify `sterrmarketing.com` in Resend so `noreply@sterrmarketing.com` can send; create the mailbox
    `hello@sterrmarketing.com`. Do this before step 5: until Resend says "Verified" it refuses every email. Then nobody
-   gets the code of the sign-up page (it says so and shows Google and WhatsApp), and the emails of an order or a message
-   are not sent a second time.
+   gets the code of the sign-up page: new addresses open an account without it (above), one that has an account is shown
+   Google and WhatsApp. And the emails of an order or a message are not sent a second time.
 5. **Stripe**: set `SETUP_STRIPE=True` under Environment and save. The next build makes the products and prices of the
    packages and the website plans, the customer portal and the webhook (`/growth/stripe/webhook/`); it makes nothing
    twice. When the build log says "Created webhook", copy the secret from Stripe → Developers → Webhooks → this address →
    Signing secret into `STRIPE_WEBHOOK_SECRET`, set `GROWTH_PAYMENTS=True` and take `SETUP_STRIPE` out. Without the
    secret payments stay off. With a shell: `python manage.py setup_stripe --site-url https://sterrmarketing.com`.
-   A webhook made by an earlier version does not send the two events about refused cards yet (`charge.failed`,
-   `payment_intent.payment_failed`): this step, run once more, adds them. Without them the stop after three refused cards
+   A webhook made by an earlier version does not send the three events about refused cards yet (`charge.failed`,
+   `payment_intent.payment_failed`, `setup_intent.setup_failed`): this step, run once more, adds them. Without them the stop after three refused cards
    works, the closing of the open page at the fifth does not.
 6. **Delivery.** The network reads `/growth/api/subscriptions/` with the shared token (`LINKSTERR_AGENCY_TOKEN`, the same
    value on both services). This site is a source in the network's code since 26 December 2026; it is read once
@@ -133,7 +142,7 @@ In this order; each step says what it needs from the one before.
    network opens for this site are named "… · Sterr Marketing #<id>", and its note to the owner has a line "Kaynak:
    Sterr Marketing (sterrmarketing.com)". The notes this site sends to the team start with `[sterrmarketing.com]`.
 7. Google sign-in: add `https://sterrmarketing.com/account/google/complete/` as a redirect URI. Optional, but it is the
-   shortest way through the sign-up page and the only one while emails can't be sent.
+   shortest way through the sign-up page, and while emails can't be sent the only one for a customer who forgot the password.
 8. Search Console: verify the domain, submit `/sitemap.xml`.
 
 No cron job is needed, but the site has to be awake: before the first sale it belongs on a plan that does not sleep

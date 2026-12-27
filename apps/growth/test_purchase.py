@@ -22,11 +22,12 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import escape
 
+from apps.core import turnstile
 from apps.pages import site, validate
 from apps.pages.content import CHROME, LEGAL, PAGES
 from apps.pages.models import Lead
 
-from . import billing, codes, limits, notifications, purchase
+from . import backends, billing, codes, limits, notifications, purchase
 from .constants import SITE_KEY, TERMS_VERSION
 from .models import AgencySubscription, Customer
 from .purchase import account_path, start_path
@@ -126,7 +127,9 @@ class ThroughTheAccount(Way):
         self.sign_up()
         self.type_code()
         self.assertEqual(self.client.get(account_path("signup_code", "en"))["Location"], f"{local}?canceled=1#plans")
-        self.assertContains(self.client.get(f"{local}?canceled=1"), escape(CHROME["en"]["web_canceled"]))
+        note = re.escape(escape(CHROME["en"]["web_canceled"]))
+        self.assertRegex(self.client.get(f"{local}?canceled=1").content.decode(),
+                         re.compile(rf"<p [^>]*data-see[^>]*>(?:(?!</p>).)*{note}", re.S))      # the script brings it onto the screen
         self.assertEqual(self.client.get(account_path("signup_code", "en"))["Location"], account_path("account", "en"))        # once
         # The same for somebody who came through the sign-in page.
         self.client.logout()
@@ -405,6 +408,31 @@ class NoOtherWay(Way):
         self.assertEqual(AgencySubscription.objects.get(), self.theirs)
         self.assertEqual(User.objects.count(), 2)
         self.assertFalse(Customer.objects.get(user=self.halfway).email_verified)
+
+    @override_settings(EMAIL_BACKEND=RESEND, RESEND_API_KEY="re_test")
+    def test_nor_into_somebodys_account_while_the_codes_are_refused(self):
+        """Then an address with nothing in it needs no code (MailTrouble). The same pairs of steps: whoever gets to Stripe is
+        signed in to an account of their own, and nobody is let into one that was there."""
+        self.web.resend, steps, opened = (403, "{}"), self.steps(), 0
+        for one, two in itertools.product(steps, repeat=2):
+            cache.clear()
+            self.stripe.pages.clear()
+            User.objects.filter(username="new@example.com").delete()
+            browser, path = self.client_class(), ("press", one, two)
+            for step in path:
+                before = len(self.stripe.pages)
+                answer = steps[step](browser)
+                self.assertLess(answer.status_code, 500, path)
+                user = self.signed_in(browser)
+                self.assertIn(user and user.email, (None, "halfway@example.com", "new@example.com"), path)
+                if len(self.stripe.pages) > before:
+                    opened += 1
+                    self.assertEqual((self.stripe.pages[-1].user, answer["Location"]), (user, self.stripe.pages[-1].url), path)
+        self.assertGreater(opened, 60)
+        self.theirs.refresh_from_db()
+        self.assertEqual((self.theirs.user, self.theirs.status), (self.victim, "pending"))
+        self.assertFalse(Customer.objects.filter(email_verified=True).exclude(user=self.victim).exists())
+        self.assertTrue(User.objects.get(pk=self.victim.pk).check_password(PASSWORD))
 
     def test_long_walks_of_two_browsers_with_the_right_steps_among_them(self):
         """Now somebody reads the inboxes too, so pages do open: each for the account that is signed in in that browser, whose
@@ -787,52 +815,303 @@ class KnownAddress(Way):
         self.assertEqual(self.with_google()["Location"], account_path("signup", "en", google="failed"))
 
 
-@override_settings(EMAIL_BACKEND=RESEND, RESEND_API_KEY="re_test")
+@override_settings(EMAIL_BACKEND=RESEND, RESEND_API_KEY="re_test", LEAD_NOTIFY_EMAILS=["team@example.com"], GROWTH_NOTIFY_EMAILS=[])
 class MailTrouble(Way):
-    def test_when_the_fault_is_ours_the_page_says_so_and_shows_the_other_ways(self):
-        """Resend refuses our key (401) or our domain (403), the month's quota is used up (429), it is out of order (500), or
-        there is no answer at all."""
-        gu = ui("en")
+    """The mail service does not take an email of ours, and that says why."""
+
+    NOT_VERIFIED = (403, '{"name": "validation_error", "message": "The domain is not verified. Please, add and verify your domain"}')
+    # Whoever the email is for: our key, our domain, our own address, the quota, an outage, no answer at all.
+    FOR_ALL = ((401, '{"message": "API key is invalid"}'), NOT_VERIFIED, (422, '{"message": "Invalid `from` field."}'),
+               (429, '{"name": "daily_quota_exceeded"}'), (429, '{"name": "monthly_quota_exceeded"}'), (500, ""), None)
+    # Only this email: a busy second, or something about it that we don't know.
+    THIS_ONE = ((429, '{"name": "rate_limit_exceeded"}'), (400, "{}"), (451, '{"name": "security_error"}'))
+
+    def refuses(self, answer=NOT_VERIFIED):
+        self.web.resend = answer
+        return self.assertLogs("apps", "ERROR")
+
+    def assertOtherWays(self, page, lang="en"):
+        """The note says that the fault is ours, and the page leads to Google and to WhatsApp. No account, no payment page."""
+        self.assertContains(page, escape(ui(lang)["err_mail"]), status_code=400)
+        self.assertContains(page, "https://wa.me/", status_code=400)
+        self.assertContains(page, escape(reverse("growth:google") + f"?lang={lang}&from=signup"), status_code=400)
+
+    def new_codes(self):
+        """Emails go out again, to the outbox of the tests."""
+        return override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+
+    # --- refused, whoever it is for: a new address goes on without the code ------------------------
+
+    def test_a_new_address_goes_straight_to_the_payment_page(self):
+        for n, (answer, (kind, code)) in enumerate(zip(self.FOR_ALL, itertools.cycle(BUTTONS))):
+            with self.subTest(answer=answer, kind=kind, code=code):
+                browser, email, ip = self.client_class(), f"new{n}@example.com", {"HTTP_CF_CONNECTING_IP": f"198.51.100.{n}"}
+                self.assertEqual(self.press(kind, code, browser, plan="pro" if kind == "package" else "spark", **ip)["Location"], account_path("signup", code))
+                with self.refuses(answer):
+                    arrived = self.sign_up(email, browser, lang=code, **ip)
+                page, user = self.stripe.pages[-1], User.objects.get(username=email)
+                self.assertEqual((arrived.status_code, arrived["Location"], len(self.stripe.pages)), (303, page.url, n + 1))
+                self.assertEqual((page.user, self.stripe.customers[page.customer].email, page.metadata["address"]), (user, email, "unconfirmed"))
+                self.assertEqual(page.metadata["plan"], "pro" if kind == "package" else "spark")
+                self.assertEqual(self.signed_in(browser), user)
+                self.assertTrue(user.check_password(PASSWORD))
+                customer = Customer.objects.get(user=user)
+                self.assertEqual((customer.site, customer.email_verified, customer.lang), (SITE_KEY, False, code))      # honest: the other site reads it
+                self.assertNotIn("confirming", browser.session)
+
+    def test_without_a_key_on_the_live_site_too(self):
+        """No RESEND_API_KEY: emails are printed, and on the live site that is no way to get a code."""
+        with override_settings(EMAIL_BACKEND="django.core.mail.backends.console.EmailBackend", ON_A_COMPUTER=False), \
+                mock.patch("sys.stdout"), self.assertLogs("apps", "ERROR"):
+            self.press()
+            self.web.takes_our_mail = lambda: False
+            self.assertEqual(self.sign_up()["Location"], self.stripe.pages[-1].url)
+
+    def test_an_address_with_something_in_it_does_not(self):
+        """An account, here or on the other site, or a paid website plan: only its owner gets to that, with a password, Google or a
+        code. What was chosen waits."""
+        here, there = self.account("here@example.com"), User.objects.create_user("there@example.com", "there@example.com", PASSWORD)
+        Customer.objects.create(user=there, site="elsewhere.example")
+        self.account("halfway@example.com", confirmed=False)
+        Lead.objects.create(name="Dentist", email="clinic@example.com", plan="spark", paid=True, lang="en")
+        for n, email in enumerate((here.email, there.email, "halfway@example.com", "clinic@example.com", "Clinic@Example.com")):
+            for code in UI:
+                browser = self.client_class()
+                self.press(lang=code, client=browser)
+                with self.refuses(self.FOR_ALL[n]):
+                    page = self.sign_up(email, browser, lang=code, password="a-guess-12345", HTTP_CF_CONNECTING_IP=f"198.51.100.{n}")
+                self.assertOtherWays(page, code)
+                self.assertContains(page, "$149.99", status_code=400)
+                self.assertIsNone(self.signed_in(browser))
+        self.assertEqual((self.stripe.calls, User.objects.count()), ([], 3))
+        self.assertTrue(User.objects.get(pk=here.pk).check_password(PASSWORD))
+        self.assertEqual(self.with_google("clinic@example.com", browser)["Location"], self.stripe.pages[-1].url)     # and Google does lead on
+
+    def test_somebody_was_quicker_with_the_same_address(self):
+        """The account appears between our look and our hand: it is somebody else's, and nobody is signed in to it."""
         self.press()
-        for answer in ((401, '{"message": "API key is invalid"}'), (403, '{"message": "The domain is not verified"}'), (429, "{}"), (500, ""), None):
-            self.web.resend = answer
-            with self.assertLogs("apps", "ERROR"):
+        self.account()
+        with mock.patch.object(codes, "unclaimed", return_value=True), self.refuses():
+            self.assertOtherWays(self.sign_up(password="another-password-1"))
+        self.assertIsNone(self.signed_in())
+        self.assertEqual(self.stripe.calls, [])
+
+    def test_the_hourly_limits_are_no_way_around_the_code(self):
+        """What we stop ourselves stays stopped, whatever the mail service says at the moment."""
+        full = {"codes:visitor:127.0.0.1": limits.CODES_PER_VISITOR_AN_HOUR, f"codes:address:{BUYER}": limits.CODES_PER_ADDRESS_AN_HOUR,
+                "codes:site": limits.CODES_ON_THE_SITE_AN_HOUR}
+        self.press()
+        for name, says in zip(full, ("err_rate", "err_codes", "err_mail")):
+            for answer in ((200, "{}"), *self.FOR_ALL):
+                cache.clear()
+                cache.set(f"guard:{name}", full[name], limits.HOUR)
+                self.web.resend = answer
                 page = self.sign_up()
-            self.assertContains(page, escape(gu["err_mail"]), status_code=400)
-            self.assertContains(page, "https://wa.me/", status_code=400)
-            self.assertContains(page, escape(reverse("growth:google") + "?lang=en&from=signup"), status_code=400)
-            self.assertContains(page, "$149.99", status_code=400)                 # what was chosen still waits
+                self.assertContains(page, escape(ui("en")[says]), status_code=400)
+                self.assertNotIn("confirming", self.client.session)
+        self.assertEqual((User.objects.count(), self.stripe.calls), (0, []))
+        # the same for the owner of an account whose address nobody has confirmed
+        self.client.force_login(self.account(confirmed=False))
+        for name, error in zip(full, ("rate", "codes", "mail")):
+            cache.clear()
+            cache.set(f"guard:{name}", full[name], limits.HOUR)
+            self.assertEqual(self.press()["Location"], account_path("signup_code", "en", error=error))
+        self.assertEqual(self.stripe.calls, [])
+
+    def test_this_one_email_refused_is_no_way_around_it_either(self):
+        self.press()
+        for answer in self.THIS_ONE:
+            with self.refuses(answer):
+                page = self.sign_up()
+            self.assertOtherWays(page)
+            self.assertContains(page, "$149.99", status_code=400)
             self.assertNotIn("confirming", self.client.session)
+        self.assertEqual((User.objects.count(), self.stripe.calls), (0, []))
         self.web.resend = (200, "{}")
         self.assertEqual(self.sign_up().status_code, 303)                         # none of those counted as a code for this address
         self.assertEqual(self.with_google()["Location"], self.stripe.pages[-1].url)
 
+    def test_the_code_comes_back_by_itself(self):
+        """With the first email that goes out: for the next visitor at once, and for an account opened without one at its next press."""
+        self.press()
+        with self.refuses():
+            self.sign_up()
+        with self.new_codes():
+            other = self.client_class()
+            self.press(client=other)
+            self.assertEqual(self.sign_up("other@example.com", other)["Location"], account_path("signup_code", "en"))
+            self.assertIsNone(self.signed_in(other))
+            with in_a_while(limits.NO_CODE_IS_GOOD_FOR + 1):
+                self.assertEqual(self.press("website")["Location"], account_path("signup_code", "en"))
+                self.assertEqual(len(self.stripe.pages), 1)
+                self.assertEqual(self.type_code()["Location"], self.stripe.pages[-1].url)
+        self.assertEqual((len(self.stripe.pages), "address" in self.stripe.pages[-1].metadata), (2, False))
+        self.assertTrue(Customer.objects.get(user=self.signed_in()).email_verified)
+
+    def test_an_account_nobody_has_confirmed_goes_on_too(self):
+        """Signed in again later, with the password: the press tries to send the code first, and the account goes on when it is refused."""
+        user = self.account(confirmed=False)
+        self.sign_in()
+        for kind, code in BUTTONS:
+            with in_a_while(len(self.stripe.pages) * (limits.NO_CODE_IS_GOOD_FOR + 1)):
+                asked = len(self.web.mails)
+                with self.refuses():
+                    self.assertEqual(self.press(kind, code)["Location"], self.stripe.pages[-1].url)
+                self.assertEqual(self.web.mails[asked]["to"], [BUYER])
+        self.assertEqual((len(self.stripe.pages), {page.user for page in self.stripe.pages}), (3, {user}))
+        self.assertNotIn("confirming", self.client.session)
+        self.assertFalse(Customer.objects.get(user=user).email_verified)
+
+    def test_the_last_door_shuts_again(self):
+        user = self.account(confirmed=False)
+        buyer = billing.Buyer(user, self.stripe.customers_create({"email": BUYER, "metadata": {"user_id": str(user.pk)}}).id, "mark", True)
+        self.web.resend = self.NOT_VERIFIED
+        with self.assertRaises(PermissionDenied):
+            billing.open_page(buyer, {"metadata": {}})
+        backends.let_go_on_without_code(user)
+        self.web.accepted.append("buy")
+        billing.open_page(buyer, {"metadata": {}})
+        with in_a_while(limits.NO_CODE_IS_GOOD_FOR + 1), self.assertRaises(PermissionDenied):
+            billing.open_page(buyer, {"metadata": {}})
+        backends.let_go_on_without_code(user)
+        user.is_active = False
+        with self.assertRaises(PermissionDenied):
+            billing.open_page(buyer, {"metadata": {}})
+
+    def test_lower_limits_for_these_accounts(self):
+        opens = lambda client, **over: (parse_qs(urlsplit(self.press("website", client=client, **over)["Location"]).query).get("error") or [True])[0]      # noqa: E731
+        self.web.resend, everybody = self.NOT_VERIFIED, []
+
+        def somebody(ip):
+            browser = self.client_class(HTTP_CF_CONNECTING_IP=ip)
+            self.press("website", client=browser)
+            answer = self.sign_up(f"a{len(everybody)}@example.com", browser)
+            everybody.append(browser)
+            return browser, "stripe.test" in answer.get("Location", "")
+
+        first, on_stripe = somebody("198.51.100.1")
+        self.assertTrue(on_stripe)
+        self.assertEqual([opens(first) for _ in range(3)], [True, True, "pages"])                       # 3 for an account
+        self.assertEqual([somebody("198.51.100.1")[1] for _ in range(3)], [True, False, False])        # 4 for a visitor, and 3 accounts
+        self.assertEqual((User.objects.count(), len(self.stripe.pages)), (3, 4))
+        for n in range(2, 8):
+            self.assertTrue(somebody(f"198.51.100.{n}")[1])
+        late, on_stripe = somebody("198.51.100.8")                                                       # 10 for all of them together
+        self.assertEqual((on_stripe, len(self.stripe.pages)), (False, 10))
+        self.assertSays(late.get("/websites/?error=payment"), "err_payment")
+        member = self.client_class(HTTP_CF_CONNECTING_IP="203.0.113.5")
+        self.member("member@example.com", member)
+        self.assertIs(opens(member), True)                                                               # a confirmed account has the limits of every day
+        cache.clear()                                                                                    # a restart forgets our counts: Stripe has them
+        self.assertEqual([opens(first), opens(late)], ["pages", "payment"])
+        for page in self.stripe.pages[4:6]:                                                              # a sale is no try
+            self.event("checkout.session.completed", self.stripe.pay(page).to_dict())
+        self.assertIs(opens(late), True)
+
+    def test_twenty_accounts_an_hour_for_the_whole_site(self):
+        self.web.resend = self.NOT_VERIFIED
+        for n in range(limits.NO_CODE_ACCOUNTS_ON_THE_SITE_AN_HOUR):
+            self.assertEqual(self.sign_up(f"a{n}@example.com", self.client_class(), HTTP_CF_CONNECTING_IP=f"198.51.100.{n}")["Location"], account_path("account", "en"))
+        self.assertOtherWays(self.sign_up(HTTP_CF_CONNECTING_IP="203.0.113.1"))
+        self.assertEqual(User.objects.count(), 20)
+
+    def test_the_bot_check_stays_in_front(self):
+        self.web.resend = self.NOT_VERIFIED
+        self.press()
+        self.assertEqual(self.sign_up(**{"cf-turnstile-response": ""}).status_code, 400)
+        self.assertEqual(self.sign_up(**{"cf-turnstile-response": self.web.token("contact")}).status_code, 400)
+        with mock.patch.object(turnstile, "verify", return_value=(turnstile.UNREACHABLE, "cloudflare unreachable")):
+            self.assertEqual(self.sign_up().status_code, 400)
+        self.assertEqual((User.objects.count(), self.stripe.calls, self.web.mails), (0, [], []))
+
+    def test_the_log_says_it_once_an_hour_and_why(self):
+        """No email can say it: a note to the team would be refused too, and a visitor would wait for that."""
+        with self.refuses() as said:
+            for n in range(3):
+                self.sign_up(f"a{n}@example.com", self.client_class())
+        lines = [line for line in said.output if "without a code until they go out again" in line]
+        self.assertEqual(len(lines), 1)
+        self.assertIn("Resend error 403", lines[0])
+        self.assertIn("The domain is not verified", lines[0])
+        self.assertEqual([m["to"] for m in self.web.mails], [[f"a{n}@example.com"] for n in range(3)])
+
+    def test_a_strangers_password_ends_when_the_owner_comes(self):
+        """Without a code anybody can open an account with somebody's address. Whoever owns the address gets it: by Google, by the
+        emailed link, or with a code that was on its way. The stranger is signed out and their password is good for nothing."""
+        google = lambda browser: self.with_google(client=browser)                                                       # noqa: E731
+
+        def link(browser):
+            self.post("growth:reset", {"lang": "en", "email": BUYER, **self.form("reset")}, browser)
+            return browser.post(re.search(r"https?://[^/]+(/\S+)", mail.outbox[-1].body)[1], {"password": "the-owners-password-1"})
+
+        for way in (google, link):
+            User.objects.all().delete()
+            cache.clear()
+            stranger, owner = self.client_class(), self.client_class()
+            self.press(client=stranger)
+            with self.refuses():
+                self.sign_up(client=stranger, password="a-strangers-password-1")
+            self.assertEqual(stranger.get(account_path("account", "en")).status_code, 200)
+            with self.new_codes():
+                self.assertEqual(way(owner).status_code, 302)
+            self.assertEqual(owner.get(account_path("account", "en")).status_code, 200)
+            self.assertEqual(stranger.get(account_path("account", "en")).status_code, 302)
+            self.assertFalse(User.objects.get().check_password("a-strangers-password-1"))
+            self.assertTrue(Customer.objects.get().email_verified)
+        User.objects.all().delete()
+        cache.clear()
+        stranger, owner = self.client_class(), self.client_class()
+        with self.new_codes():
+            self.sign_up(client=owner, password="the-owners-password-1")
+        with self.refuses():
+            self.sign_up(client=stranger, password="a-strangers-password-1")
+        self.type_code(client=owner)
+        self.assertEqual((self.signed_in(owner), Customer.objects.get().email_verified), (User.objects.get(), True))
+        self.assertTrue(User.objects.get().check_password("the-owners-password-1"))
+        self.assertEqual(stranger.get(account_path("account", "en")).status_code, 302)
+
+    def test_a_buyer_without_a_code_gets_in_again_and_hears_of_no_receipt(self):
+        """Paid, and none of our emails went out: the page after the payment doesn't promise one, the admin says why, and the
+        password still opens the account."""
+        promise = escape(ui("en")["success_email"].split("{")[0])
+        self.press()
+        with self.refuses():
+            self.sign_up()
+            page = self.pays()
+        self.assertContains(page, "@your.brand")
+        self.assertNotContains(page, promise)
+        self.assertIn("Müşteri: Resend error 403", AgencySubscription.objects.get().mail_error)
+        self.client.logout()
+        self.assertEqual(self.sign_in()["Location"], account_path("account", "en"))
+        self.assertContains(self.client.get(account_path("account", "en")), "@your.brand")
+        self.web.resend = (200, "{}")
+        other = self.client_class()
+        self.member("other@example.com", other)
+        self.press(client=other)
+        self.assertContains(self.pays(other), promise)
+
+    # --- the rest ----------------------------------------------------------------------------------
+
     def test_an_address_the_mail_service_calls_invalid(self):
-        self.web.resend = (422, '{"name": "validation_error", "message": "Invalid `to` field. The email address needs to follow the `email@example.com` format."}')
-        with self.assertLogs("apps", "ERROR"):
+        with self.refuses((422, '{"name": "validation_error", "message": "Invalid `to` field. The email address needs to follow the `email@example.com` format."}')):
             page = self.sign_up()
         self.assertContains(page, escape(ui("en")["err_address"]), status_code=400)
         self.assertContains(page, "data-form-errors", status_code=400)
         self.assertNotContains(page, escape(ui("en")["err_mail"]), status_code=400)
-        self.web.resend = (422, '{"name": "validation_error", "message": "Invalid `from` field."}')         # that one is ours
-        with self.assertLogs("apps", "ERROR"):
-            self.assertContains(self.sign_up(), escape(ui("en")["err_mail"]), status_code=400)
+        self.assertFalse(User.objects.exists())
 
     def test_a_new_code_that_cannot_be_sent_leaves_the_old_one_working(self):
-        with override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend"):
+        with self.new_codes():
             self.press()
             self.sign_up()
-        self.web.resend = (403, "{}")
-        with self.assertLogs("apps", "ERROR"):
+        with self.refuses():
             page = self.another_code()
-        self.assertContains(page, escape(ui("en")["err_mail"]), status_code=400)
-        self.assertContains(page, escape(reverse("growth:google") + "?lang=en&from=signup"), status_code=400)
+        self.assertOtherWays(page)
         self.assertEqual(self.type_code()["Location"], self.stripe.pages[-1].url)
 
     def test_an_account_whose_code_cannot_be_sent_sees_why(self):
         self.client.force_login(self.account(confirmed=False))
-        self.web.resend = (401, "{}")
-        with self.assertLogs("apps", "ERROR"):
+        with self.refuses(self.THIS_ONE[0]):
             answer = self.press()
         self.assertEqual(answer["Location"], account_path("signup_code", "en", error="mail"))
         self.assertContains(self.client.get(answer["Location"]), escape(ui("en")["err_mail"]))
@@ -1046,6 +1325,8 @@ class Limits(Way):
         self.assertEqual((limits.PAGES_PER_ACCOUNT_AN_HOUR, limits.PAGES_PER_ACCOUNT_A_DAY, limits.PAGES_PER_VISITOR_AN_HOUR, limits.PAGES_ON_THE_SITE_AN_HOUR,
                           limits.UNPAID_PACKAGES_PER_ACCOUNT, limits.REFUSED_CARDS_STOP, limits.REFUSED_CARDS_CLOSE), (4, 8, 6, 40, 3, 3, 5))
         self.assertEqual((limits.CODE_WORKS_FOR, limits.CODE_TRIES, limits.CODES_PER_ADDRESS_AN_HOUR, limits.PAGE_IS_OPEN_FOR), (900, 5, 3, 2700))
+        self.assertEqual((limits.NO_CODE_PAGES_PER_ACCOUNT_AN_HOUR, limits.NO_CODE_PAGES_PER_VISITOR_AN_HOUR, limits.NO_CODE_PAGES_ON_THE_SITE_AN_HOUR,
+                          limits.NO_CODE_ACCOUNTS_PER_VISITOR_AN_HOUR, limits.NO_CODE_ACCOUNTS_ON_THE_SITE_AN_HOUR), (3, 4, 10, 3, 20))
 
 
 @override_settings(LEAD_NOTIFY_EMAILS=["team@example.com"], GROWTH_NOTIFY_EMAILS=[])

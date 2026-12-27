@@ -18,7 +18,7 @@
     {% include "partials/_buy_error.html" %}
     {% if flags.resumed %}<p class="note note--ok" role="status">{% include "partials/i/check.svg" %}<span>{{ gu.acc_resumed }}</span></p>{% endif %}
     {% if flags.handle %}<p class="note note--ok" role="status">{% include "partials/i/check.svg" %}<span>{{ gu.handle_saved }}</span></p>{% endif %}
-    {% if flags.canceled %}<p class="note note--plain" role="status">{% include "partials/i/alert.svg" %}<span>{{ t.web_canceled }}</span></p>{% endif %}
+    {% if flags.canceled %}<p class="note note--plain" role="status" data-see>{% include "partials/i/alert.svg" %}<span>{{ t.web_canceled }}</span></p>{% endif %}
     {% if needs_password and not readonly %}<p class="note note--plain">{% include "partials/i/lock.svg" %}<span>{{ gu.acc_password }} <a href="{{ password_url }}?lang={{ lang }}"><b>{{ gu.set_password }}</b></a></span></p>{% endif %}
 
     {% if summary %}<div class="sum{% if summary|length == 2 %} sum--2{% endif %}">{% for value, label in summary %}<div><b>{{ value }}</b><span>{{ label }}</span></div>{% endfor %}</div>{% endif %}

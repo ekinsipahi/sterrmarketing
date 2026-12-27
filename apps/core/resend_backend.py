@@ -19,12 +19,15 @@ RESEND_ENDPOINT = "https://api.resend.com/emails"
 
 
 class MailRefused(RuntimeError):
-    """Resend did not take an email. `bad_address`: it says that the recipient's address is not one. Everything else
-    (our key, our domain, the quota, an outage of theirs) is ours to fix."""
+    """Resend did not take an email. `bad_address`: it says that the recipient's address is not one. `for_all`: it would take
+    no email of ours now, whoever it is for: our key (401), our domain (403), the quota, an outage of theirs. Too many emails in
+    one second (429 too) is not that: somebody could bring it about."""
 
     def __init__(self, status, answer):
         super().__init__(f"Resend error {status}: {answer[:300]}")
         self.bad_address = status in (400, 422) and "`to`" in answer   # "Invalid `to` field. The email address needs ..."
+        self.for_all = (status in (401, 403) or status >= 500 or status == 429 and "quota" in answer
+                        or "`from`" in answer or "API key" in answer)
 
 
 class ResendEmailBackend(BaseEmailBackend):

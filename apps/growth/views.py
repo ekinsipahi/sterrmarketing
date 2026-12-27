@@ -354,7 +354,7 @@ def success(request):
     ctx.update(sub=sub, paid=is_paid, success_text=text, purchase_event=bought, owner=owner, needs_handle=needs_handle,
                handle_form=HandleForm(ui=gu) if needs_handle and owner else None,
                needs_password=owner and not request.user.has_usable_password(),
-               sent_to=gu["success_email"].replace("{email}", sub.email) if is_paid and sub.email else "",
+               sent_to=gu["success_email"].replace("{email}", sub.email) if is_paid and sub.email and "Müşteri: " not in sub.mail_error else "",
                login_url=f"{reverse('growth:login')}?lang={code}",
                signup_event=request.session.pop("growth_signup", None))
     return render(request, "growth/success.html", ctx)

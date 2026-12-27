@@ -244,6 +244,16 @@
     if (target) { target.scrollIntoView({ block: "center" }); if (summary) summary.focus({ preventScroll: true }); }
   }
 
+  /* ---------- a note the visitor has to see: nothing was charged, or why the press did not lead on ----------
+     Back from the payment page the browser goes to where the page before it stood, and the note is elsewhere. */
+  var see = $("[data-see]");
+  if (see) window.addEventListener("load", function () {
+    setTimeout(function () {
+      var box = see.getBoundingClientRect();
+      if (box.top < 70 || box.bottom > window.innerHeight) see.scrollIntoView({ block: "center", behavior: "instant" });
+    }, 60);
+  });
+
   /* ---------- the buy bar appears once the buy box has scrolled away ---------- */
   var bar = $("[data-buybar]"), desk = $("[data-hero-desk]");
   if (bar && desk && "IntersectionObserver" in window) {

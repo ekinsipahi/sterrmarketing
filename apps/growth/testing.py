@@ -1,8 +1,9 @@
 """For the tests: a shop that sells, with the services around it in memory. Nothing leaves the computer.
 
 FakeStripe is a Stripe account that our other sites share with us. It also watches the rule of the house: a payment page
-is made only for an account whose address is confirmed, and only for a press Cloudflare accepted (FakeWeb). What breaks
-the rule is noted in `wrong`, and every test of a Shop fails when there is anything in it."""
+is made only for an account whose address is confirmed, and only for a press Cloudflare accepted (FakeWeb). Without a confirmed
+address it is made only while the mail service refuses every email of ours, and it says so. What breaks the rule is noted in
+`wrong`, and every test of a Shop fails when there is anything in it."""
 import itertools
 import re
 import time
@@ -108,7 +109,12 @@ class FakeStripe:
         if user is None:
             self.wrong.append("a payment page for nobody")
         elif settings.VERIFY_EMAIL and not Customer.objects.filter(user=user, email_verified=True).exists():
-            self.wrong.append(f"a payment page for {user.email}, an address nobody has confirmed")
+            if self.web is None or self.web.takes_our_mail():
+                self.wrong.append(f"a payment page for {user.email}, an address nobody has confirmed")
+            elif params["metadata"].get("address") != billing.UNCONFIRMED:
+                self.wrong.append(f"a payment page for {user.email} that does not say that nobody has confirmed the address")
+        elif "address" in params["metadata"]:
+            self.wrong.append(f"a payment page that calls {user.email} unconfirmed")
         elif customer.email != user.email:
             self.wrong.append(f"a payment page for {user.email} that shows {customer.email}")
         if self.web is not None and turnstile.enabled():
@@ -229,15 +235,22 @@ class FakeWeb:
     email (only in the tests that set its backend; `resend` is its answer, None: no answer).
 
     A token reads "<action>-<number>" and is good once. `accepted`: the actions of the tokens Cloudflare said yes to on
-    this site. `down`: nobody answers."""
+    this site. `mails`: what Resend was asked to send. `down`: nobody answers."""
 
     def __init__(self):
         self.used, self.accepted, self.down, self.hostname = set(), [], False, urlsplit(settings.SITE_URL).hostname
-        self.google, self.resend = BUYER, (200, "{}")
+        self.google, self.resend, self.mails = BUYER, (200, "{}"), []
         self._numbers = itertools.count(1)
 
     def token(self, action):
         return f"{action}-{next(self._numbers)}"
+
+    def takes_our_mail(self):
+        """False while Resend would refuse whatever we send (its answers: resend.com/docs/api-reference/errors)."""
+        if "resend" not in settings.EMAIL_BACKEND:
+            return True
+        status, answer = self.resend or (503, "")
+        return status in (200, 400, 422) and "`from`" not in answer or status == 429 and "quota" not in answer
 
     def post(self, url, data=None, **kwargs):
         if self.down:
@@ -245,6 +258,7 @@ class FakeWeb:
         if url == accounts.GOOGLE_TOKEN:
             return mock.Mock(json=lambda: {"access_token": "at"})
         if url == resend_backend.RESEND_ENDPOINT:
+            self.mails.append(kwargs["json"])
             if self.resend is None:
                 raise requests.ConnectionError("no answer")
             return mock.Mock(status_code=self.resend[0], text=self.resend[1])
