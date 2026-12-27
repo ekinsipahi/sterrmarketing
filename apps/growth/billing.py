@@ -4,7 +4,8 @@ without the second one a payment would reach Stripe and nobody here would hear o
 Turnstile keys (core/turnstile.py). Otherwise the buy buttons become "write to us" links.
 
 open_page() is the only place that opens a payment page, for a package and for a website plan: it takes an account
-whose address is confirmed and nothing less. Which limits come before it: purchase.py.
+whose address is confirmed, or whose code our mail service has just refused to send (backends.may_pay), and nothing less.
+Which limits come before it: purchase.py.
 
 The Stripe account is shared with our other sites: every lookup is by an id this site stored, and its
 prices, customers and portal configuration carry their own names (lookup_key, metadata.site, PORTAL_TAG)."""
@@ -26,7 +27,7 @@ from django.core.exceptions import PermissionDenied
 from apps.core import turnstile
 
 from . import limits, plan
-from .backends import address_confirmed
+from .backends import address_confirmed, may_pay
 from .constants import SITE_KEY
 
 logger = logging.getLogger(__name__)
@@ -113,18 +114,23 @@ class Buyer(NamedTuple):
     ask_phone: bool     # False when an earlier payment told us the phone number
 
 
+UNCONFIRMED = "unconfirmed"     # metadata.address of a payment page whose account went on without its code (codes.py)
+
+
 def open_page(buyer, params):
     """A payment page (Stripe Checkout session) for an account: a package or a website plan, whatever `params` sells.
-    Nobody else gets one: not a visitor, not an account whose address nobody has confirmed or that the team switched off."""
+    Nobody else gets one: not a visitor, not an account the team switched off, and not one whose address nobody has confirmed,
+    unless our mail service has just refused to send its code."""
     user = buyer.user
-    if user is None or not user.is_authenticated or not user.is_active or not address_confirmed(user):
+    if user is None or not user.is_authenticated or not user.is_active or not may_pay(user):
         raise PermissionDenied("a payment page needs an account with a confirmed address")
     params = {
         **params,
         "mode": "subscription",
         "customer": buyer.customer,
         # read by pages_this_hour() and purchase.page_paid()
-        "metadata": {**params["metadata"], "site": SITE_KEY, "account": str(user.pk), "visitor": buyer.visitor},
+        "metadata": {**params["metadata"], "site": SITE_KEY, "account": str(user.pk), "visitor": buyer.visitor,
+                     **({} if address_confirmed(user) else {"address": UNCONFIRMED})},
         "expires_at": int(time.time()) + limits.PAGE_IS_OPEN_FOR,
         "branding_settings": BRANDING,
         # 3-D Secure: a fraud chargeback on a payment the bank confirmed is the bank's loss, and a stolen number
@@ -222,12 +228,11 @@ def was_paid(page):
 
 
 def pages_this_hour():
-    """The payment pages this site opened in the last hour and nobody has paid, of both kinds, as the marks of who opened
-    them (Buyer.visitor). Stripe is asked: this worker's memory ends with a restart, and a site nobody visits for a while
-    is put to sleep."""
+    """What open_page() wrote on the payment pages this site opened in the last hour and nobody has paid, of both kinds (their
+    metadata). Stripe is asked: this worker's memory ends with a restart, and a site nobody visits for a while is put to sleep."""
     pages = _client().v1.checkout.sessions.list(params={"created": {"gte": int(time.time()) - limits.HOUR}, "limit": 100})
-    ours = [metadata(page) for page in islice(pages.auto_paging_iter(), 500) if not was_paid(page)]    # shared: most are not ours
-    return [meta.get("visitor", "") for meta in ours if meta.get("site") == SITE_KEY]
+    found = [metadata(page) for page in islice(pages.auto_paging_iter(), 500) if not was_paid(page)]    # shared: most are not ours
+    return [meta for meta in found if meta.get("site") == SITE_KEY]
 
 
 def refused_cards(customer, portal=False):

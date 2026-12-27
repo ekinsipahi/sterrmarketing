@@ -135,10 +135,11 @@ def _fill(text, **values):
 
 class MailResult:
     """Truthy when sent; `error` says why not (shown in the admin). `bad_address`: the mail service says that the
-    recipient's address is not one; any other failure is ours."""
+    recipient's address is not one; any other failure is ours. `for_all`: no email of ours goes out at the moment,
+    whoever it is for (no key, a domain that is not verified, a used-up quota, no answer)."""
 
-    def __init__(self, ok, error="", bad_address=False):
-        self.ok, self.error, self.bad_address = ok, error, bad_address
+    def __init__(self, ok, error="", bad_address=False, for_all=False):
+        self.ok, self.error, self.bad_address, self.for_all = ok, error, bad_address, for_all
 
     def __bool__(self):
         return self.ok
@@ -155,9 +156,9 @@ def _send(subject, body, to, reply_to=None, once=""):
                      reply_to=reply_to, headers={"Idempotency-Key": once} if once else None).send(fail_silently=False)
     except Exception as exc:
         logger.exception("Growth email failed: %s", subject)
-        return MailResult(False, str(exc)[:500], bad_address=getattr(exc, "bad_address", False))
+        return MailResult(False, str(exc)[:500], bad_address=getattr(exc, "bad_address", False), for_all=getattr(exc, "for_all", True))
     if "console" in settings.EMAIL_BACKEND:
-        return MailResult(False, "RESEND_API_KEY yok: e-posta sadece loga yazıldı")
+        return MailResult(False, "RESEND_API_KEY yok: e-posta sadece loga yazıldı", for_all=True)
     return MailResult(True)
 
 

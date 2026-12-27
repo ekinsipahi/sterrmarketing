@@ -6,7 +6,12 @@ What waits for the code is in the visitor's session: the address, the password a
 address: a code is good for the browser that asked and the address it was sent to, and for nothing else.
 
 A stranger must not find out here who is a customer. An address that has an account gets an email that says how to sign
-in, instead of a code; the page, its answers and its limits are the same for both."""
+in, instead of a code; the page, its answers and its limits are the same for both.
+
+While the mail service refuses every email of ours (our domain is not verified there, our key is wrong, the quota is used up,
+or it is out of order), no code can reach anybody and nobody new could buy. Then an address that has nothing here yet opens its
+account without a code (NO_MAIL, open_without_code) and goes on to its payment page, with lower limits. Every sign-up and
+every press tries to send the code first, so the code is back with the first email that goes out."""
 import logging
 import secrets
 import time
@@ -25,13 +30,14 @@ from apps.core import guard
 from apps.core.net import visitor
 
 from . import limits
-from .backends import forget_unconfirmed_password
+from .backends import forget_unconfirmed_password, let_go_on_without_code, no_code
 from .constants import SITE_KEY
 from .models import Customer
 from .notifications import alert_codes_stopped, send_code, send_known
 
 logger = logging.getLogger(__name__)
 KEY = "confirming"      # session: the address that waits for its code
+NO_MAIL = "no_mail"     # why no code was sent: the mail service takes no email of ours now, whoever it is for
 
 
 def waiting(request):
@@ -48,8 +54,9 @@ def forget(request):
 # --- sending --------------------------------------------------------------------------------------------------------
 
 def start(request, email, password, lang):
-    """A new account: send the code. `password`: already hashed. Returns "" or why nothing was sent: "rate", "codes",
-    "mail" (our fault) or "address" (the mail service says that it is not one)."""
+    """A new account: send the code. `password`: already hashed. Returns "" or why nothing was sent: "rate", "codes", "mail"
+    (the whole site has sent enough in this hour, or this one email was refused), NO_MAIL, or "address" (the mail service says
+    that it is not one)."""
     before = waiting(request)
     item = {"email": email, "password": password, "user": None, "lang": lang}
     error = _send(request, item)
@@ -61,13 +68,19 @@ def start(request, email, password, lang):
 
 def start_own(request, lang):
     """The signed-in owner of an account whose address nobody has confirmed: send the code, unless one that works is on
-    its way. Whatever goes wrong, the page of the code can ask for another."""
+    its way. NO_MAIL: it is refused, and the account may go on without it. Whatever else goes wrong, the page of the code can
+    ask for another."""
+    if no_code(request.user):       # refused a moment ago, on this very way to the payment page
+        return NO_MAIL
     before = waiting(request)
     if before and _works(before):
         return ""
     item = {"email": request.user.email, "password": "", "user": request.user.pk, "lang": lang}
     error = _send(request, item)
-    if error:
+    if error == NO_MAIL:
+        forget(request)
+        let_go_on_without_code(request.user)
+    elif error:
         request.session[KEY] = {**item, **NOTHING_SENT}
     return error
 
@@ -104,7 +117,10 @@ def _send(request, item):
     if not sent and not (settings.ON_A_COMPUTER and "console" in settings.EMAIL_BACKEND):       # there it is printed
         for name in counted:
             guard.untally(name)
-        return "address" if sent.bad_address else "mail"
+        if sent.for_all and cache.add("codes:refused-told", 1, limits.HOUR):       # the log is all there is: a note to the team is an email too
+            logger.error("The mail service refuses our emails, so new accounts open and pay without a code until they go out again. "
+                         "Its answer: %s", sent.error)
+        return "address" if sent.bad_address else NO_MAIL if sent.for_all else "mail"
     request.session[KEY] = {**item, "known": owner is not None, "nonce": nonce, "code": _digest(email, nonce, code),
                             "until": time.time() + limits.CODE_WORKS_FOR, "tries": 0}
     return ""
@@ -165,27 +181,45 @@ def confirm(request):
 
 
 def unclaimed(email):
-    """No account and no paid website plan stands under this address: with VERIFY_EMAIL off it can open an account
-    without a code, because there is nothing in it that belongs to somebody."""
+    """No account and no paid website plan stands under this address: it can open an account without a code, because there is
+    nothing in it that belongs to somebody."""
     from apps.pages.models import Lead
 
     return not get_user_model().objects.filter(username=email).exists() and not Lead.objects.filter(paid=True, email=email).exists()
 
 
+def open_without_code(request, email, password, lang):
+    """After NO_MAIL: a new account that may go on to a payment page without a code. Its address counts as confirmed nowhere,
+    neither here nor on the other site. None: something of somebody's stands under the address, so it takes the code, or
+    enough accounts were opened like this in the last hour."""
+    if (not unclaimed(email) or guard.tally(f"no-code:visitor:{visitor(request)}") > limits.NO_CODE_ACCOUNTS_PER_VISITOR_AN_HOUR
+            or guard.tally("no-code:site") > limits.NO_CODE_ACCOUNTS_ON_THE_SITE_AN_HOUR):
+        return None
+    user = new_account(email, password, lang)
+    if user is not None:
+        let_go_on_without_code(user)
+    return user
+
+
+def new_account(email, password, lang):
+    """An account made now with this password (a hash), or None when there is one, made a moment ago perhaps."""
+    try:
+        with transaction.atomic():
+            user = get_user_model().objects.create(username=email, email=email, password=password)
+            Customer.objects.create(user=user, lang=lang)
+        return user
+    except IntegrityError:
+        return None
+
+
 def open_account(email, password, lang):
-    """The account of an address, made now with this password (a hash) unless there is one."""
-    User = get_user_model()
-    user = User.objects.filter(username=email).first()
-    if user is None:
-        try:
-            with transaction.atomic():
-                user = User.objects.create(username=email, email=email, password=password)
-                Customer.objects.create(user=user, lang=lang)
-            return user
-        except IntegrityError:      # somebody made it a moment ago: Google in another tab, or a payment
-            user = User.objects.get(username=email)
-    # Made while the code was on its way. The code went to the owner, so the account is theirs; a password somebody
-    # else chose for it stops working, one of its own stays.
+    """After the right code: the account of the address, made now with this password (a hash) unless there is one."""
+    made = new_account(email, password, lang)
+    if made is not None:
+        return made
+    user = get_user_model().objects.get(username=email)
+    # Made while the code was on its way. The code went to the owner, so the account is theirs; a password chosen for it
+    # before anybody had confirmed the address stops working, a later one stays.
     forget_unconfirmed_password(user)
     if not user.has_usable_password():
         user.password = password

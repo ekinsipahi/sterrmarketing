@@ -6,14 +6,17 @@ otherwise somebody who typed a stranger's address into the sign-up form there co
 because packages and website plans are matched to an account by its email address."""
 from django.conf import settings
 from django.contrib.auth.backends import ModelBackend
+from django.core.cache import cache
 
+from . import limits
 from .constants import SITE_KEY
 from .models import Customer
 
 
 def confirmed(user):
-    """Staff, an account made here (a code sent to the address, Google, or in the past a payment), or an address its owner
-    has confirmed. This is about signing in; paying needs more (address_confirmed)."""
+    """Staff, an account made here (a code sent to the address, Google, in the past a payment, or an address that had nothing
+    here while our codes were refused), or an address its owner has confirmed. This is about signing in; paying needs more
+    (may_pay)."""
     if user.is_staff:
         return True
     customer = Customer.objects.filter(user=user).only("site", "email_verified").first()
@@ -26,10 +29,25 @@ def address_confirmed(user):
     return not settings.VERIFY_EMAIL or Customer.objects.filter(user=user, email_verified=True).exists()
 
 
+def may_pay(user):
+    """The rule in front of every payment page: a confirmed address. The one exception: our mail service has just refused to
+    send this account its code, for a reason of ours (codes.py). The address stays unconfirmed, and the limits are lower."""
+    return address_confirmed(user) or no_code(user)
+
+
+def let_go_on_without_code(user):
+    cache.set(f"no-code:{user.pk}", 1, limits.NO_CODE_IS_GOOD_FOR)
+
+
+def no_code(user):
+    return cache.get(f"no-code:{user.pk}") is not None
+
+
 def forget_unconfirmed_password(user):
-    """Before such an account becomes a buyer's (a payment with its address, or Google): whoever chose its password may be
-    somebody else. The password stops working; the owner of the address chooses one with the emailed link."""
-    if user.has_usable_password() and not confirmed(user):
+    """Before an account becomes the one of whoever owns its address (Google, the code, a payment with that address): as long
+    as nobody had confirmed the address, somebody else may have chosen the password, on the other site or here while our codes
+    were refused. The password stops working, and with it every sign-in; the owner chooses one with the emailed link."""
+    if user.has_usable_password() and not user.is_staff and not Customer.objects.filter(user=user, email_verified=True).exists():
         user.set_unusable_password()
         user.save(update_fields=["password"])
 

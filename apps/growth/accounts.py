@@ -302,9 +302,10 @@ def _bars(daily, days=30, width=320, height=72):
 
 # --- opening an account ---------------------------------------------------------------------------------------------
 
-# What stops a sign-up, a code or a sign-in (guard.check, codes.py) → the words for it. "mail" also shows the other ways.
+# What stops a sign-up, a code or a sign-in (guard.check, codes.py) → the words for it. An email of ours that can't be sent
+# also shows the other ways.
 ERRORS = {guard.BOT: "err_again", guard.AGAIN: "err_again", guard.LATER: "err_later", guard.COOKIES: "err_cookies", "rate": "err_rate", "codes": "err_codes",
-          "mail": "err_mail", "address": "err_address", "code": "err_code", "code_tries": "err_code_tries",
+          "mail": "err_mail", codes.NO_MAIL: "err_mail", "address": "err_address", "code": "err_code", "code_tries": "err_code_tries",
           "code_old": "err_code_old"}
 AT_THE_FIELD = {"address": "email", "code": "code", "code_tries": "code", "code_old": "code"}
 
@@ -322,7 +323,7 @@ def _entrance(request, code, mode, form, error="", **extra):
     failed = request.method == "POST" and (form.errors or error)
     return render(request, "growth/account.html", _ctx(
         request, code, mode, form=form, next=_asked_next(request), agree_label=agree_label(code),
-        entrance_error=ui_for(code)[ERRORS[error]] if error else "", other_ways=error == "mail",
+        entrance_error=ui_for(code)[ERRORS[error]] if error else "", other_ways=error in ("mail", codes.NO_MAIL),
         to_whatsapp=error in purchase.ERRORS_TO_WHATSAPP, **extra), status=400 if failed else 200)
 
 
@@ -340,10 +341,13 @@ def signup(request):
     if error == guard.OK:
         # Hashed for every address, known or not: the time it takes must not tell them apart either.
         email, password = form.cleaned_data["email"], make_password(form.cleaned_data["password"])
-        if not settings.VERIFY_EMAIL and codes.unclaimed(email):
-            _sign_in(request, codes.open_account(email, password, code))
+        user = codes.new_account(email, password, code) if not settings.VERIFY_EMAIL and codes.unclaimed(email) else None
+        error = codes.start(request, email, password, code) if user is None else ""
+        if error == codes.NO_MAIL:
+            user = codes.open_without_code(request, email, password, code)
+        if user is not None:
+            _sign_in(request, user)
             return _signed_up(request, code)
-        error = codes.start(request, email, password, code)
     if error:
         return _entrance(request, code, "signup", form, error)
     return see_other(account_path("signup_code", code))

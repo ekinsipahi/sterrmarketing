@@ -3,7 +3,8 @@
 1. The press (views.order, pages.views.plan_checkout, accounts.pay). It passes the bot check, then keep() writes what
    was chosen into the visitor's session. Nothing is saved in the database and Stripe hears nothing.
 2. The account (accounts.py). Whoever is signed out opens one or signs in; an account whose address nobody has
-   confirmed yet gets the six-digit code first (codes.py). What was chosen waits in the session.
+   confirmed yet gets the six-digit code first (codes.py; only while our mail service refuses to send it, the account goes
+   on without, with lower limits). What was chosen waits in the session.
 3. go_on(). Signed in and confirmed: the limits (limits.py), the refused cards at Stripe, the unpaid package, then the
    payment page. The choice is used up with it, so every payment page costs a press that passed the bot check.
 
@@ -135,9 +136,11 @@ def go_on(request, code):
         return see_other(account_path("account", code))
     if not request.user.is_authenticated:
         return see_other(account_path("signup", code))
-    if not address_confirmed(request.user):
+    without_code = not address_confirmed(request.user)
+    if without_code:
         error = codes.start_own(request, code)
-        return see_other(account_path("signup_code", code, **({"error": error} if error else {})))
+        if error != codes.NO_MAIL:
+            return see_other(account_path("signup_code", code, **({"error": error} if error else {})))
     del request.session[KEY]
     if not billing.enabled():
         return see_other(site.PATHS["contact"][choice["lang"]])
@@ -148,13 +151,13 @@ def go_on(request, code):
     if not cache.add(one_at_a_time, 1, limits.MINUTE):      # pressed in two tabs in the same second
         return see_other(_where(choice, error="again"))
     try:
-        for name, limit, window, error in _limits(request.user.pk, mark):
+        for name, limit, window, error in _limits(request.user.pk, mark, without_code):
             counted.append(name)
-            if guard.tally(name, window) > limit and not (paying and name == SITE_WIDE):
+            if guard.tally(name, window) > limit and not (paying and name in (SITE_WIDE, NO_CODE)):
                 error = _full(name, error)
                 break
         else:
-            url, error = _payment_page(request.user, choice, mark, paying)
+            url, error = _payment_page(request.user, choice, mark, paying, without_code)
     finally:
         cache.delete(one_at_a_time)
     if url:
@@ -168,18 +171,28 @@ def go_on(request, code):
     return see_other(_where(choice, **({"error": error} if error else {})))
 
 
-def _limits(account, mark):
-    """What a payment page is counted under: (name, how many, in how many seconds, what to say when it is full)."""
+def _limits(account, mark, without_code):
+    """What a payment page is counted under: (name, how many, in how many seconds, what to say when it is full).
+    `without_code`: for an account that goes on without its code, because our mail service refuses to send it."""
+    per_account, per_visitor = _an_hour(without_code)
     return (
-        (f"pages:account:{account}", limits.PAGES_PER_ACCOUNT_AN_HOUR, limits.HOUR, "pages"),
+        (f"pages:account:{account}", per_account, limits.HOUR, "pages"),
         (f"pages:account-day:{account}", limits.PAGES_PER_ACCOUNT_A_DAY, limits.DAY, "pages"),
-        (f"pages:visitor:{mark}", limits.PAGES_PER_VISITOR_AN_HOUR, limits.HOUR, "rate"),
+        (f"pages:visitor:{mark}", per_visitor, limits.HOUR, "rate"),
+        *([(NO_CODE, limits.NO_CODE_PAGES_ON_THE_SITE_AN_HOUR, limits.HOUR, "payment")] if without_code else []),
         (SITE_WIDE, limits.PAGES_ON_THE_SITE_AN_HOUR, limits.HOUR, "payment"),
     )
 
 
-# The one limit somebody else can use up for everybody. Whoever has paid here before is known and passes it.
-SITE_WIDE = "pages:site"
+def _an_hour(without_code):
+    """How many payment pages an account and a visitor get in an hour."""
+    if without_code:
+        return limits.NO_CODE_PAGES_PER_ACCOUNT_AN_HOUR, limits.NO_CODE_PAGES_PER_VISITOR_AN_HOUR
+    return limits.PAGES_PER_ACCOUNT_AN_HOUR, limits.PAGES_PER_VISITOR_AN_HOUR
+
+
+# The limits somebody else can use up for everybody. Whoever has paid here before is known and passes them.
+SITE_WIDE, NO_CODE = "pages:site", "pages:no-code"
 
 
 def page_paid(session):
@@ -187,7 +200,7 @@ def page_paid(session):
     hour. `session`: the paid Checkout session as a dict. The webhook and the success page both say it; the first one counts."""
     meta = session.get("metadata") or {}
     if meta.get("site") == SITE_KEY and meta.get("account") and cache.add(f"page-paid:{session.get('id')}", 1, limits.DAY):
-        for name, *_ in _limits(meta["account"], meta.get("visitor", "")):
+        for name, *_ in _limits(meta["account"], meta.get("visitor", ""), meta.get("address") == billing.UNCONFIRMED):
             guard.untally(name)
 
 
@@ -215,11 +228,12 @@ def _mark(request):
     return salted_hmac("apps.growth.purchase.visitor", visitor(request), algorithm="sha256").hexdigest()[:24]
 
 
-def _payment_page(user, choice, mark, paying=""):
+def _payment_page(user, choice, mark, paying, without_code):
     """(the address of a new payment page, "") or ("", why there is none). `mark`: who asks (_mark). `paying`: the
-    account's paying_customer()."""
+    account's paying_customer(). `without_code`: see _limits."""
     from apps.pages import webplans
 
+    per_account, per_visitor = _an_hour(without_code)
     try:
         customer, made_now = billing.customer_for(user, [c for c in (paying, _asking_customer(user)) if c])
         earlier = []
@@ -228,14 +242,16 @@ def _payment_page(user, choice, mark, paying=""):
                 return "", "refused"
             earlier = billing.pages_today(customer)
             tries = [page.created for page in earlier if not billing.was_paid(page)]
-            if (len(tries) >= limits.PAGES_PER_ACCOUNT_A_DAY
-                    or sum(at > time.time() - limits.HOUR for at in tries) >= limits.PAGES_PER_ACCOUNT_AN_HOUR):
+            if len(tries) >= limits.PAGES_PER_ACCOUNT_A_DAY or sum(at > time.time() - limits.HOUR for at in tries) >= per_account:
                 return "", _full(f"account #{user.pk}", "pages")
         opened = billing.pages_this_hour()
-        if opened.count(mark) >= limits.PAGES_PER_VISITOR_AN_HOUR:
+        if sum(page.get("visitor") == mark for page in opened) >= per_visitor:
             return "", _full(f"visitor {mark}", "rate")
-        if len(opened) >= limits.PAGES_ON_THE_SITE_AN_HOUR and not paying:
-            return "", _full(SITE_WIDE, "payment")
+        if not paying:
+            if without_code and sum(page.get("address") == billing.UNCONFIRMED for page in opened) >= limits.NO_CODE_PAGES_ON_THE_SITE_AN_HOUR:
+                return "", _full(NO_CODE, "payment")
+            if len(opened) >= limits.PAGES_ON_THE_SITE_AN_HOUR:
+                return "", _full(SITE_WIDE, "payment")
         buyer = billing.Buyer(user, customer, mark, ask_phone=not _phone_known(user))
         if choice["kind"] == "website":
             _one_page_each(earlier, app=webplans.APP, plan=choice["plan"])
