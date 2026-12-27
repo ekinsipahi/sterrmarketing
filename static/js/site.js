@@ -313,9 +313,10 @@
   $$("[data-print]").forEach(function (btn) {
     btn.addEventListener("click", function () {
       var part = doc.getElementById(btn.dataset.print);
-      root.classList.add("only-this"); part.classList.add("is-this");
+      var only = function (on) { root.classList.toggle("only-this", on); part.classList.toggle("is-this", on); };
+      only(true);
+      window.addEventListener("afterprint", function () { only(false); }, { once: true });      // some phones go on before the sheet is drawn
       window.print();
-      root.classList.remove("only-this"); part.classList.remove("is-this");
     });
   });
   $$("[data-copy]").forEach(function (btn) {

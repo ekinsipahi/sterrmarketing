@@ -144,6 +144,29 @@ class BeautyPage(TestCase):
         self.assertEqual(re.findall(r"#[0-9a-fA-F]{3,8}\b|\b(?:rgb|hsl)a?\([^)]*\)", part), [])
 
 
+class Drawings(SimpleTestCase):
+    def test_the_day_is_whole_and_its_room_is_where_the_words_say(self):
+        part = block(HAIR, "chairs")
+        room = []
+        for who, say, blocks in part["day"]["chairs"]:
+            at = 0
+            for what, quarters, kind in blocks:
+                if kind == "is-empty":       # a slot with room shows the time it begins, and the day begins at nine
+                    self.assertEqual(what, f"{(9 + at // 4 - 1) % 12 + 1}" + (f":{at % 4 * 15}" if at % 4 else ""))
+                    room.append((who, what, quarters))
+                at += quarters
+            self.assertEqual(at, 4 * len(part["day"]["hours"]), who)
+        self.assertEqual([(who, what) for who, what, quarters in room], [("Joined in spring", time) for time in ("10", "12", "4:30")])
+        self.assertEqual(sum(quarters for who, what, quarters in room), 14)                # three and a half hours
+        self.assertEqual([say for who, say, blocks in part["day"]["chairs"]], ["full", "full", "3½ hours of room"])
+        self.assertIn("room at ten, at noon and at half past four", part["paras"][0])
+
+    def test_every_number_on_a_drawn_phone_has_its_note(self):
+        for part in (block(BEAUTY, "screen"), block(HAIR, "barber")):
+            self.assertEqual([line[4] for line in part["phone"]["lines"] if line[4]], [str(n + 1) for n in range(len(part["notes"]))])
+            self.assertIn("invented", part["lead"])
+
+
 class TwoSalonPages(TestCase):
     def test_no_sentence_stands_on_both(self):
         def sentences(page):
