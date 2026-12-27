@@ -105,9 +105,9 @@ class Buyer(NamedTuple):
 
 def open_page(buyer, params):
     """A payment page (Stripe Checkout session) for an account: a package or a website plan, whatever `params` sells.
-    Nobody else gets one: not a visitor, not an account whose address nobody has confirmed."""
+    Nobody else gets one: not a visitor, not an account whose address nobody has confirmed or that the team switched off."""
     user = buyer.user
-    if user is None or not user.is_authenticated or not address_confirmed(user):
+    if user is None or not user.is_authenticated or not user.is_active or not address_confirmed(user):
         raise PermissionDenied("a payment page needs an account with a confirmed address")
     params = {
         **params,

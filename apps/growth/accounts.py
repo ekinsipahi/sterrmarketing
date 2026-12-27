@@ -538,7 +538,8 @@ def reset_confirm(request, uidb64, token):
         user = get_user_model().objects.get(pk=force_str(urlsafe_base64_decode(uidb64)))
     except (ValueError, TypeError, OverflowError, get_user_model().DoesNotExist):
         user = None
-    if user is None or not (default_token_generator.check_token(user, token) or first_password.check_token(user, token)):
+    # An account the team switched off stays shut, also for a link that was sent before.
+    if user is None or not user.is_active or not (default_token_generator.check_token(user, token) or first_password.check_token(user, token)):
         return render(request, "growth/account.html", _ctx(request, code, "reset", form=ResetRequestForm(ui=gu), invalid=True))
     form = NewPasswordForm(request.POST or None, ui=gu)
     if request.method == "POST" and form.is_valid():

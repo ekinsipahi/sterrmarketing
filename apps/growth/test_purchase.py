@@ -318,7 +318,9 @@ class NoOtherWay(Way):
 
     def test_the_last_door_looks_once_more(self):
         """billing.open_page is the only place that asks Stripe for a payment page, and it takes nobody else."""
-        for user in (None, AnonymousUser(), self.halfway):
+        gone = self.account("gone@example.com")
+        gone.is_active = False
+        for user in (None, AnonymousUser(), self.halfway, gone):
             with self.assertRaises(PermissionDenied):
                 billing.open_page(billing.Buyer(user, "cus_1", "mark", True), {"metadata": {}})
         self.assertEqual(self.stripe.calls, [])
@@ -350,6 +352,22 @@ class NoOtherWay(Way):
             self.assertEqual((len(self.stripe.pages), self.stripe.pages[-1].user), (made + 1, self.halfway))
         self.assertEqual(len(mail.outbox), 3)
         self.assertEqual(self.stripe.pages[-1].client_reference_id, str(sub.pk))
+
+    def test_an_account_the_team_switched_off_gets_no_further(self):
+        """Not with its password, not with Google, not with a link it was sent before, whatever it chose."""
+        self.client.force_login(self.victim)
+        self.post("growth:reset", {"lang": "en", "email": self.victim.email, **self.form("reset")})       # after it: a sign-in ends such a link
+        link = re.search(r"https?://[^/]+(/\S+)", mail.outbox[0].body)[1]
+        self.assertNotContains(self.client.get(link), escape(ui("en")["reset_invalid"]))
+        User.objects.filter(pk=self.victim.pk).update(is_active=False)
+        for kind in ("package", "website"):         # the browser that was signed in is signed out
+            self.assertEqual(self.press(kind)["Location"], account_path("signup", "en"))
+        self.assertEqual(self.sign_in(self.victim.email).status_code, 400)
+        self.assertEqual(self.with_google(self.victim.email)["Location"], account_path("signup", "en", google="failed"))
+        self.assertContains(self.client.get(link), escape(ui("en")["reset_invalid"]))
+        self.assertContains(self.client.post(link, {"password": "another-password-2"}), escape(ui("en")["reset_invalid"]))
+        self.assertIn(reverse("growth:login"), self.client.get(account_path("account", "en"))["Location"])
+        self.assertEqual(self.stripe.calls, [])
 
     def test_start_now_needs_the_check_and_the_owner(self):
         self.client.force_login(self.victim)
