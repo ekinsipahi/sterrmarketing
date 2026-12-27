@@ -1,4 +1,4 @@
-/* Sterr Marketing: small, no dependencies. Every page works without it; it only smooths things. */
+/* Sterr Marketing: small, no dependencies. Every page reads the same without it; only Cloudflare's bot check needs it. */
 (function () {
   "use strict";
   var doc = document, body = doc.body;
@@ -87,10 +87,14 @@
   SRC.forEach(function (k) { if (params.get(k)) keep(k, params.get(k)); });
   if (!keep("landing")) keep("landing", location.pathname);
 
-  /* ---------- the bot check (apps/core/guard.py): a real press marks the form it sends ---------- */
+  /* ---------- the bot check (apps/core/guard.py): a real press marks the form it sends ----------
+     The form also takes the newest CSRF token: signing in changes it, and this page may be older (Back from the
+     payment page, another tab). */
   doc.addEventListener("submit", function (e) {
-    var mark = e.target && e.target.querySelector ? e.target.querySelector('input[name="touch"]') : null;
+    var find = function (name) { return e.target && e.target.querySelector ? e.target.querySelector('input[name="' + name + '"]') : null; };
+    var mark = find("touch"), token = find("csrfmiddlewaretoken"), newest = /(?:^|; )csrftoken=([^;]+)/.exec(doc.cookie);
     if (mark && e.isTrusted) mark.value = "1";
+    if (token && newest) token.value = newest[1];
   }, true);
 
   /* ---------- a buy button (data-buy): say where the visitor came from, count the start, go on ----------

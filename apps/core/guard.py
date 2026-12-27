@@ -17,14 +17,20 @@ token Cloudflare accepts for that kind of form; without one the page asks for on
 payment (`strict`: the buy buttons, opening an account, its code) nothing goes through while Cloudflare can't be
 asked: the page says to try again in a minute. Signing in, the password link and the contact form go on without it.
 
+A form sent with an old CSRF token gets the same answer as a press that came too soon: once more (old_form).
+
 The callers then apply the limits: per address (apps.core.net.client_ip, the one Cloudflare saw, which a
 visitor cannot fake), per email where there is one, and a ceiling for the whole site as a circuit breaker.
 """
 import logging
 import time
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from django.core import signing
 from django.core.cache import cache
+from django.middleware.csrf import REASON_NO_CSRF_COOKIE
+from django.shortcuts import redirect
+from django.views.csrf import csrf_failure
 
 from . import turnstile
 
@@ -34,7 +40,7 @@ SALT = "sterr.guard.stamp"
 MAX_AGE = 3 * 24 * 60 * 60      # seconds: older than this, the page asks for one more press
 HOUR = 60 * 60
 
-OK, BOT, AGAIN, LATER = "ok", "bot", "again", "later"
+OK, BOT, AGAIN, LATER, COOKIES = "ok", "bot", "again", "later", "cookies"
 
 # Programs that post without a browser. Every browser names itself, and so does every screen reader's browser.
 TOOLS = ("curl/", "wget/", "python-requests", "python-urllib", "python-httpx", "aiohttp", "go-http-client", "java/",
@@ -51,7 +57,10 @@ def check(request, action, fast=1.0, strict=False):
     """What a post to a guarded form is: OK; BOT, to drop quietly (the trap was filled, no browser, a forged
     stamp); AGAIN, to show the page once more (no stamp, an old one, sent sooner than `fast` seconds after
     the page was made, or, with Turnstile on, without a token Cloudflare accepts); or LATER, only when `strict`:
-    Cloudflare can't be asked right now. `action`: what the form is for (turnstile.BUY, SIGNUP, ...)."""
+    Cloudflare can't be asked right now. `action`: what the form is for (turnstile.BUY, SIGNUP, ...).
+    COOKIES: the browser sent none (old_form)."""
+    if getattr(request, "old_form", ""):
+        return request.old_form
     post, agent = request.POST, request.META.get("HTTP_USER_AGENT", "").lower()
     reason = verdict = None
     if post.get("fax"):
@@ -80,10 +89,44 @@ def check(request, action, fast=1.0, strict=False):
             verdict, reason = AGAIN, f"turnstile: {why}"
         elif outcome == turnstile.UNREACHABLE and strict:
             verdict, reason = LATER, f"turnstile: {why}"
+            _tell_the_team(why)
     if verdict:
         logger.info("Bot check on %s: %s (%s)", request.path, verdict, reason)
         return verdict
     return OK
+
+
+def _tell_the_team(why):
+    """Nobody pays while Cloudflare can't be asked, so the team hears of it, once an hour: at the first press when it is our
+    secret that is wrong, at the third when Cloudflare is slow or down."""
+    from apps.growth.notifications import alert_no_bot_check
+
+    ours = "secret" in why
+    if tally(f"turnstile-down:{ours}") == (1 if ours else 3):
+        alert_no_bot_check(ours)
+
+
+def asks_again(view):
+    """For a view whose first step with a post is check(): old_form() may run it with a post Django has refused, because
+    check() stops it."""
+    view.asks_again = True
+    return view
+
+
+def old_form(request, reason=""):
+    """A post without the right CSRF token (settings.CSRF_FAILURE_VIEW). Signing in changes the token, and a page may be
+    older than that: open in another tab, or kept by the browser and reached with Back from the payment page. The page's
+    script takes the new token at the press (static/js/site.js), so this is for a browser without the script, and for one that
+    blocks cookies. The post does nothing. Its page comes back with a new token, what was typed and the reason."""
+    match, page = request.resolver_match, urlsplit(request.META.get("HTTP_REFERER", ""))
+    if match and getattr(match.func, "asks_again", False):
+        request.old_form = COOKIES if reason == REASON_NO_CSRF_COOKIE else AGAIN
+        return match.func(request, *match.args, **match.kwargs)
+    if match and match.namespace in ("growth", "pages") and page.netloc == request.get_host():
+        response = redirect(f"/{page.path.lstrip('/')}?{urlencode({**dict(parse_qsl(page.query)), 'error': AGAIN})}")
+        response.status_code = 303
+        return response
+    return csrf_failure(request, reason)
 
 
 def pressed(request):

@@ -191,12 +191,17 @@ TURNSTILE_TEST_KEYS = ("1x", "2x", "3x")
 
 
 def _turnstile_key(name):
-    key = "" if TESTING else env(name, default="").strip()
+    key = "" if TESTING else env(name, default="").strip(" \t\r\n\"'")
     return "" if ON_A_COMPUTER and not key.startswith(TURNSTILE_TEST_KEYS) else key
 
 
 TURNSTILE_SITE_KEY = _turnstile_key("TURNSTILE_SITE_KEY")
 TURNSTILE_SECRET_KEY = _turnstile_key("TURNSTILE_SECRET_KEY")
+# The site key stands in every page. Pasted the wrong way round, the secret (always the longer one) would.
+if TURNSTILE_SITE_KEY == TURNSTILE_SECRET_KEY:
+    TURNSTILE_SITE_KEY = ""
+elif len(TURNSTILE_SITE_KEY) > len(TURNSTILE_SECRET_KEY) > 0:
+    TURNSTILE_SITE_KEY, TURNSTILE_SECRET_KEY = TURNSTILE_SECRET_KEY, TURNSTILE_SITE_KEY
 
 # --- Contact ----------------------------------------------------------------
 WHATSAPP_NUMBER = env("WHATSAPP_NUMBER", default="905414487561")
@@ -212,6 +217,7 @@ GOOGLE_SITE_VERIFICATION = env("GOOGLE_SITE_VERIFICATION", default="")
 # own ceiling of 300 entries a few hundred visitors would push those counts out.
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "OPTIONS": {"MAX_ENTRIES": 20000}}}
 SESSION_COOKIE_AGE = 60 * 60 * 24 * 60   # a buyer stays signed in on their device for two months
+CSRF_FAILURE_VIEW = "apps.core.guard.old_form"
 
 if not DEBUG and not TESTING:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

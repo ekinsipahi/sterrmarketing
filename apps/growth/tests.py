@@ -193,6 +193,15 @@ class Paying(Shop):
         sub = self.bought(typed="my brand page")
         self.assertEqual(sub.handle, "")                     # asked in the dashboard, not guessed as "mybrandpage"
 
+    def test_the_page_after_a_payment_asks_stripe_only_so_often(self):
+        """Whoever has a package could load it again and again with made-up numbers, and Stripe counts our questions."""
+        self.bought()
+        page = self.stripe.pages[-1]
+        for n in range(limits.THANKS_PAGES_AN_HOUR + 5):
+            self.client.get(reverse("growth:success"), {"lang": "en", "sub": AgencySubscription.objects.get().pk, "session_id": page.id})
+        self.assertEqual(self.stripe.calls.count("checkout_sessions_retrieve"), limits.THANKS_PAGES_AN_HOUR)
+        self.assertContains(self.returns(page), "@your.brand")          # and it still says that the package runs
+
     def test_nobody_else_sees_the_order(self):
         self.member()
         self.order()

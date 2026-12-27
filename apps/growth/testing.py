@@ -70,7 +70,7 @@ class FakeStripe:
     def __init__(self, web=None):
         self.web, self.v1, self.down = web, _Path(self), False
         self.calls, self.wrong = [], []
-        self.customers, self.keys, self.pages, self.charges, self.payments, self.subscriptions = {}, {}, [], [], [], {}
+        self.customers, self.keys, self.pages, self.charges, self.payments, self.setups, self.subscriptions = {}, {}, [], [], [], [], {}
         self.products, self.prices, self.portals, self.hooks = [], [], [], []
         self._numbers = itertools.count(1)
 
@@ -151,6 +151,9 @@ class FakeStripe:
     def payment_intents_list(self, params):
         return self._of(self.payments, params)
 
+    def setup_intents_list(self, params):
+        return self._of(self.setups, params)
+
     def subscriptions_retrieve(self, subscription):
         return self.subscriptions[subscription]
 
@@ -172,10 +175,15 @@ class FakeStripe:
         return page
 
     def refuse(self, customer, seconds_ago=0, step="charge", method=None):
-        """A card is refused: by its bank (step="charge") or at 3-D Secure. Returns the events Stripe sends, in its order."""
+        """A card is refused: by its bank (step="charge"), at 3-D Secure, or when it is added in the portal (step="portal").
+        Returns the events Stripe sends, in its order."""
         number, created = next(self._numbers), int(time.time()) - seconds_ago
         error = {"code": "card_declined", "payment_method": {"id": method or f"pm_{number}"}}
         events = []
+        if step == "portal":
+            self.setups.append(Thing(id=f"seti_{number}", object="setup_intent", status="requires_payment_method", customer=customer,
+                                     created=created, last_setup_error=Thing(**error)))
+            return [("setup_intent.setup_failed", self.setups[-1].to_dict())]
         if step == "charge":
             self.charges.append(Thing(id=f"ch_{number}", object="charge", status="failed", customer=customer, created=created))
             error["charge"] = f"ch_{number}"
@@ -342,7 +350,7 @@ class Shop(TestCase):
         note = re.search(r'<p class="note note--red".*?</p>', page.content.decode(), re.S)
         self.assertIsNotNone(note, "no red note on the page")
         self.assertIn(escape(ui(lang)[key]), note[0])
-        self.assertIs("https://wa.me/" in note[0], whatsapp)
+        self.assertIs("https://wa.me/" in re.sub(r"<noscript>.*?</noscript>", "", note[0]), whatsapp)
 
     # --- paying ------------------------------------------------------------------------------------
 

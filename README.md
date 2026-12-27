@@ -39,7 +39,11 @@ an account with a confirmed address. On that way:
 - a page belongs to the account's Stripe customer, its email address can't be changed, it is open for 45 minutes, and the
   card's bank confirms the buyer (3-D Secure, `STRIPE_3DS`);
 - after three refused cards in a day the account gets no new payment page for 24 hours; at the fifth the open one is
-  closed and the team gets an email.
+  closed and the team gets an email;
+- Stripe's portal, where a customer adds a card, opens only for an account that has paid, ten times a day at most, and
+  shuts at the fifth refused card.
+
+When Cloudflare doesn't answer, or doesn't take our secret, nobody can pay: the team gets an email about it, once an hour.
 
 Until December 2026 a payment page opened for anybody and the account was made from the email typed at Stripe. Pages
 opened before the change run out after a day; whoever pays on one still gets that account (`apps/growth/views.py: claim`),

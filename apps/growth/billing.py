@@ -230,12 +230,13 @@ def pages_this_hour():
     return [meta.get("visitor", "") for meta in ours if meta.get("site") == SITE_KEY]
 
 
-def refused_cards(customer):
+def refused_cards(customer, portal=False):
     """When the cards of a customer were refused in the last two days, oldest first (unix times).
 
     A card its bank or Stripe Radar refuses leaves a failed charge. One that fails at 3-D Secure leaves no charge,
     only the payment with its error; Stripe keeps the last error of a payment, so of several such tries on one page
-    we see one here (the webhook sees each: purchase.card_refused)."""
+    we see one here (the webhook sees each: purchase.card_refused). `portal`: also the cards that could not be added in
+    Stripe's portal, where only an account that has paid can add one."""
     client, since = _client(), {"customer": customer, "limit": 100,
                                 "created": {"gte": int(time.time()) - 2 * limits.REFUSED_CARDS_WINDOW}}
     refused = [charge.created for charge in client.v1.charges.list(params=since).data if charge.status == "failed"]
@@ -243,6 +244,8 @@ def refused_cards(customer):
         error = getattr(payment, "last_payment_error", None)
         if error and not getattr(error, "charge", None):
             refused.append(payment.created)
+    if portal:
+        refused += [setup.created for setup in client.v1.setup_intents.list(params=since).data if getattr(setup, "last_setup_error", None)]
     return sorted(refused)
 
 

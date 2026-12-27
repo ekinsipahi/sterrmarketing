@@ -99,6 +99,7 @@ def pressed_too_often(request):
     return guard.tally(f"press:{visitor(request)}") > limit
 
 
+@guard.asks_again
 @require_POST
 def order(request):
     """A package button. What was chosen is kept in the session; the next page is the account, or the payment page for
@@ -313,7 +314,9 @@ def success(request):
         if found is not None and (found.pk in mine or (request.user.is_authenticated and found.user_id == request.user.pk)):
             sub = found
     ours = sub is not None and bool(session_id) and session_id == sub.stripe_checkout_session_id
-    if sub is not None and session_id and billing.connected():      # it may have been paid just before payments closed
+    # Payments may be switched off by now. The limit: whoever has a package could make us ask Stripe without end.
+    if (sub is not None and session_id and billing.connected()
+            and guard.tally(f"thanks:{sub.pk}") <= limits.THANKS_PAGES_AN_HOUR):
         try:
             session = billing.retrieve_checkout(session_id)
             session = session.to_dict() if hasattr(session, "to_dict") else dict(session)
@@ -499,6 +502,7 @@ HANDLERS = {
     "charge.dispute.closed": _on_dispute,
     "charge.failed": purchase.card_refused,
     "payment_intent.payment_failed": purchase.card_refused,
+    "setup_intent.setup_failed": purchase.card_refused,
     "checkout.session.completed": _on_checkout,
     "checkout.session.async_payment_succeeded": _on_checkout,
     "invoice.paid": _on_invoice_paid,

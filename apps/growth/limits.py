@@ -28,7 +28,13 @@ UNPAID_PACKAGE_GIVES_WAY = 2 * DAY    # left alone this long, it makes room for 
 # --- refused cards of one account ------------------------------------------------------------------
 REFUSED_CARDS_WINDOW = DAY
 REFUSED_CARDS_STOP = 3                # from here on no new payment page for a day
-REFUSED_CARDS_CLOSE = 5               # and here the page that is open is closed
+REFUSED_CARDS_CLOSE = 5               # and here the page that is open is closed, and Stripe's portal too
+
+# --- Stripe's portal (card, invoices), for an account that has paid: a card can be added there ------
+PORTAL_VISITS_A_DAY = 10
+
+# --- how often the page after a payment asks Stripe about one package ------------------------------
+THANKS_PAGES_AN_HOUR = 30
 
 # --- presses of a buy button, before anybody has an account ----------------------------------------
 PRESSES_AN_HOUR, PRESSES_WITHOUT_SCRIPT = 12, 4

@@ -95,6 +95,8 @@ UI = {
     "err_rate": "Bu bağlantıdan çok fazla deneme yapıldı. Lütfen daha sonra yeniden deneyin ya da WhatsApp'tan yazın.",
     "err_again": "Lütfen bir kez daha basın. Her basışı bota karşı kontrol ediyoruz: bu basış çok hızlı geldi, sayfa uzun süre açık kalmıştı ya da güvenlik kontrolü henüz bitmemişti.",
     "err_later": "Güvenlik kontrolüne şu an ulaşılamıyor. Lütfen bir dakika sonra yeniden deneyin ya da WhatsApp'tan yazın.",
+    "err_no_script": "Bu form JavaScript ister. Lütfen tarayıcınızda açın ya da WhatsApp'tan yazın.",
+    "err_cookies": "Tarayıcınız bu formun ihtiyaç duyduğu çerezi göndermedi. Lütfen bir kez daha basın. Bu yazıyı yine görürseniz bu siteye çerez izni verin ya da WhatsApp'tan yazın.",
     "err_payment": "Ödeme sayfasını açamadık. Lütfen yeniden deneyin ya da WhatsApp'tan yazın.",
     "err_pages": "Ödeme sayfasını birkaç kez açtınız. Lütfen daha sonra yeniden deneyin ya da WhatsApp'tan yazın.",
     "err_refused": "Birkaç kart reddedildi; bu yüzden ödeme sayfası 24 saat kapalı kalır. Kartlar sizinse WhatsApp'tan yazın.",

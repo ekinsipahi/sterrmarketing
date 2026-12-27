@@ -300,7 +300,7 @@ def alert_refused_cards(email, refused, customer, closed):
     open and are closed now."""
     return _alert(f"{refused} kart denemesi reddedildi{', ödeme sayfası kapatıldı' if closed else ''}", (
         f"Hesap: {email or '-'}\nReddedilen kart: son 24 saatte {refused}\n\n"
-        f"{'Açık ödeme sayfası kapatıldı; bu' if closed else 'Bu'} hesaba 24 saat yeni ödeme sayfası açılmaz. Gerçek bir müşteriyse WhatsApp'tan "
+        f"{'Açık ödeme sayfası kapatıldı; bu' if closed else 'Bu'} hesaba 24 saat yeni ödeme sayfası ve Stripe'ın kart sayfası açılmaz. Gerçek bir müşteriyse WhatsApp'tan "
         "yazabilir, ödemeyi Stripe panelinden bağlantıyla alabilirsiniz. Tanımadığınız biriyse yapacak bir şey yok.\n\n"
         f"Stripe: https://dashboard.stripe.com/customers/{customer}\n"))
 
@@ -313,6 +313,17 @@ def alert_busy(pages):
         "Olağan bir saatte bu kadar sayfa açılmaz: kart deneyen botlar olabilir. Stripe'ta son ödemelere bakın: "
         "https://dashboard.stripe.com/payments\n"
         f"Gerçek bir yoğunluksa Render'da Environment altına PAYMENT_PAGES_AN_HOUR ekleyip sayıyı yükseltin (şu an {pages}).\n"))
+
+
+def alert_no_bot_check(ours):
+    """The team, once an hour: Cloudflare can't be asked whether a press is a person's, so nobody gets to a payment. `ours`:
+    because it doesn't take our secret."""
+    why = ("Cloudflare gizli anahtarımızı kabul etmiyor: Render'da Environment altındaki TURNSTILE_SECRET_KEY yanlış. "
+           "Doğrusu Cloudflare'de Turnstile altında, bu sitenin widget'ındadır." if ours else
+           "Cloudflare cevap vermiyor. Çoğu zaman kendiliğinden düzelir; durumu: https://www.cloudflarestatus.com")
+    return _alert("güvenlik kontrolü yapılamıyor, ödeme sayfası açılmıyor", (
+        f"{why}\n\nBu sürede kimse ödeme sayfasına gidemez ve e-postayla hesap açamaz; sayfalar biraz sonra yeniden "
+        "denemeyi ya da WhatsApp'tan yazmayı söyler. Müşteriler hesaplarına girebilir.\n"))
 
 
 def alert_codes_stopped(mails):

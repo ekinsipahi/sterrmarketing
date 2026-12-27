@@ -42,7 +42,8 @@ SOURCE_FIELDS = ("source_page", "utm_source", "utm_medium", "utm_campaign", "gcl
 # Why no payment page opened: the end of an address (?error=...) and the words for it (ui). The second ones also show
 # the way to WhatsApp: the buyer can do nothing about them here and now.
 ERRORS = {"again": "err_again", "unpaid": "err_unpaid"}
-ERRORS_TO_WHATSAPP = {"later": "err_later", "rate": "err_rate", "payment": "err_payment", "pages": "err_pages", "refused": "err_refused"}
+ERRORS_TO_WHATSAPP = {"later": "err_later", "rate": "err_rate", "payment": "err_payment", "pages": "err_pages", "refused": "err_refused",
+                      "cookies": "err_cookies"}
 
 
 def see_other(url):
@@ -64,11 +65,11 @@ def account_path(name, code, **query):
 
 
 def error_note(request, gu):
-    """What a page says after a press that opened no payment page (?error=): the sentence, and whether the way to
-    WhatsApp follows it. None when there is nothing to say."""
+    """What a page says after a press that opened no payment page (?error=): the sentence, whether the way to WhatsApp
+    follows it, and what a browser without JavaScript is told. None when there is nothing to say."""
     error = request.GET.get("error")
     key = ERRORS.get(error) or ERRORS_TO_WHATSAPP.get(error)
-    return {"text": gu[key], "whatsapp": error in ERRORS_TO_WHATSAPP} if key else None
+    return {"text": gu[key], "whatsapp": error in ERRORS_TO_WHATSAPP, "no_script": gu["err_no_script"]} if key else None
 
 
 # --- 1. what was chosen ---------------------------------------------------------------------------------------------
@@ -143,13 +144,19 @@ def go_on(request, code):
     # Counted here before the page is made, so that presses in the same second can't slip through together, and given
     # back when none was made, or once it was paid (page_paid). What a restart forgets is asked from Stripe (_payment_page).
     counted, url, mark, paying = [], "", _mark(request), paying_customer(request.user)
-    for name, limit, window, error in _limits(request.user.pk, mark):
-        counted.append(name)
-        if guard.tally(name, window) > limit and not (paying and name == SITE_WIDE):
-            error = _full(name, error)
-            break
-    else:
-        url, error = _payment_page(request.user, choice, mark, paying)
+    one_at_a_time = f"pages:opening:{request.user.pk}"
+    if not cache.add(one_at_a_time, 1, limits.MINUTE):      # pressed in two tabs in the same second
+        return see_other(_where(choice, error="again"))
+    try:
+        for name, limit, window, error in _limits(request.user.pk, mark):
+            counted.append(name)
+            if guard.tally(name, window) > limit and not (paying and name == SITE_WIDE):
+                error = _full(name, error)
+                break
+        else:
+            url, error = _payment_page(request.user, choice, mark, paying)
+    finally:
+        cache.delete(one_at_a_time)
     if url:
         if choice["kind"] == "website":
             request.session[LEFT] = {"to": _where(choice, canceled=1), "at": timezone.now().isoformat()}
@@ -217,7 +224,7 @@ def _payment_page(user, choice, mark, paying=""):
         customer, made_now = billing.customer_for(user, [c for c in (paying, _asking_customer(user)) if c])
         earlier = []
         if not made_now:            # a customer made a moment ago has no past
-            if refused_too_often(customer):
+            if refused_too_often(customer, limits.REFUSED_CARDS_STOP, portal=bool(paying)):
                 return "", "refused"
             earlier = billing.pages_today(customer)
             tries = [page.created for page in earlier if not billing.was_paid(page)]
@@ -253,9 +260,9 @@ def _one_page_each(earlier, **what):
     done = None
     for page in earlier:
         if what.items() <= billing.metadata(page).items():
-            if page.status == "open":
-                billing.close(page)
-            elif page.status == "complete":
+            if page.status == "open" and not billing.close(page):
+                page = billing.retrieve_checkout(page.id)       # paid, or closed, in this very second
+            if page.status == "complete":
                 done = done or page
     return done
 
@@ -334,33 +341,43 @@ def _package_page(sub, buyer, back):
 
 # --- refused cards --------------------------------------------------------------------------------------------------
 
-def refused_too_often(customer):
-    """True for 24 hours from the third card refused within 24 hours. Stripe is asked, so a restart here forgets nothing;
-    the note in the cache is for the tries Stripe doesn't list (billing.refused_cards)."""
-    if cache.get(f"refused-stop:{customer}"):
+def refused_too_often(customer, cards, portal=False):
+    """True for 24 hours from the last of so many `cards` refused within 24 hours. Stripe is asked, so a restart here
+    forgets nothing; the note in the cache is for the tries Stripe doesn't list (billing.refused_cards)."""
+    if cache.get(f"refused:{customer}", 0) >= cards:
         return True
-    times, day, now = billing.refused_cards(customer), limits.REFUSED_CARDS_WINDOW, time.time()
-    return any(third - first <= day and now - third < day for first, third in zip(times, times[limits.REFUSED_CARDS_STOP - 1:]))
+    times, day, now = billing.refused_cards(customer, portal), limits.REFUSED_CARDS_WINDOW, time.time()
+    return any(last - first <= day and now - last < day for first, last in zip(times, times[cards - 1:]))
+
+
+def no_portal(user, customer):
+    """Why Stripe's portal stays shut for an account that has paid (?error=), or "". A card can be added there, so it is a
+    place to try cards too. It shuts at the fifth refused card and not at the third: a customer whose renewal failed comes
+    here to put another card in."""
+    if guard.tally(f"portal:{user.pk}", limits.DAY) > limits.PORTAL_VISITS_A_DAY:
+        return "pages"
+    return "refused" if refused_too_often(customer, limits.REFUSED_CARDS_CLOSE, portal=True) else ""
 
 
 def card_refused(payment):
-    """Stripe says that a card was refused (webhook: payment_intent.payment_failed or charge.failed, `payment` is that
-    object). At the third one within a day the account gets no new payment page; at the fifth the one that is open is
-    closed and the team hears of it, once. Without these events (an older webhook endpoint) the stop still works, because
-    refused_too_often() asks Stripe itself."""
+    """Stripe says that a card was refused (webhook: payment_intent.payment_failed, charge.failed, or setup_intent.setup_failed
+    from the portal; `payment` is that object). At the third one within a day the account gets no new payment page; at the
+    fifth the one that is open is closed, the portal opens no longer and the team hears of it, once. Without these events (an
+    older webhook endpoint) the stop still works, because refused_too_often() asks Stripe itself."""
     customer = payment.get("customer")
     email = _account_of(customer) if isinstance(customer, str) and customer else ""
     if not email:
         return      # another site's customer: the Stripe account is shared, and their events arrive here too
     # A refusal by the bank sends both events, about one charge; a failed 3-D Secure sends only the first, without one.
-    error = payment.get("last_payment_error") or {}
+    error = payment.get("last_payment_error") or payment.get("last_setup_error") or {}
     attempt = (payment["id"] if payment.get("object") == "charge" else
                error.get("charge") or f"{payment['id']}:{(error.get('payment_method') or {}).get('id', '')}")
     name, day = f"refused:{customer}", limits.REFUSED_CARDS_WINDOW
     told = guard.tally(name, day) if cache.add(f"refused-attempt:{attempt}", 1, day) else guard.count(name)
-    refused = max(told, sum(at > time.time() - day for at in billing.refused_cards(customer)))
+    listed = billing.refused_cards(customer, portal=payment.get("object") == "setup_intent")
+    refused = max(told, sum(at > time.time() - day for at in listed))
     if refused >= limits.REFUSED_CARDS_STOP:
-        cache.set(f"refused-stop:{customer}", 1, day)
+        cache.set(name, refused, day)
     if refused >= limits.REFUSED_CARDS_CLOSE:
         closed = billing.close_pages(customer)
         if cache.add(f"refused-told:{customer}", 1, day):

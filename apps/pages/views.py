@@ -171,6 +171,7 @@ def _schema(ctx, key, lang):
     return json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("<", "\\u003c")
 
 
+@guard.asks_again
 def page(request, key, lang):
     if key == "contact":
         return contact(request, lang)
@@ -216,6 +217,8 @@ def contact(request, lang):
         limit = RATE_LIMIT if guard.pressed(request) else NO_SCRIPT_LIMIT
         if verdict == guard.AGAIN:
             form.add_error(None, p["form"]["again"])
+        elif verdict == guard.COOKIES:
+            form.add_error(None, ui(lang)["err_cookies"])
         elif guard.count(f"lead:{ip}") >= limit or _flooded():
             form.add_error(None, p["form"]["rate"])
         if not form.errors and form.is_valid():
@@ -227,7 +230,7 @@ def contact(request, lang):
             request.session["lead_event"] = {"lead_id": f"msg-{item.pk}", "form_id": "contact", "language": lang, "plan": item.plan}
             return redirect(_done_url(lang))
         status = 400
-    ctx.update(form=form, form_failed=status == 400,
+    ctx.update(form=form, form_failed=status == 400, no_script=ui(lang)["err_no_script"],
                about_plan=p["about_plan"].replace("{name}", PAGES[lang]["websites"]["plans"][about]["name"]) if about else "")
     return render(request, "pages/contact.html", ctx, status=status)
 
@@ -273,6 +276,7 @@ def _back(request, lang):
     return asked if asked in known else site.PATHS["websites"][lang]
 
 
+@guard.asks_again
 @require_POST
 def plan_checkout(request):
     """'Start' on a website plan. What was chosen is kept in the session; the next page is the account, or the payment

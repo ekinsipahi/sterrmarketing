@@ -96,5 +96,5 @@ def verify(request, action):
         return PASSED, "ok"
     if OUR_SIDE.intersection(codes):
         logger.error("Turnstile refused our request (%s): check TURNSTILE_SECRET_KEY", ", ".join(codes))
-        return UNREACHABLE, "cloudflare refused us"
+        return UNREACHABLE, f"cloudflare refused us: {', '.join(codes)}"
     return REFUSED, ", ".join(codes) or "refused"

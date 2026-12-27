@@ -257,6 +257,101 @@ class ThroughTheAccount(Way):
         self.assertIsNone(self.signed_in(stranger))
 
 
+class OldForms(Way):
+    """Signing in changes the CSRF token. A page made before that (another tab, or kept by the browser and reached with Back
+    from the payment page) sends the old one. The page's script puts the new one in; here is what a browser without it gets:
+    never Django's bare 403 page."""
+
+    def setUp(self):
+        super().setUp()
+        self.client = self.client_class(enforce_csrf_checks=True)
+
+    def token(self, page):
+        return re.search(r'name="csrfmiddlewaretoken" value="([^"]+)"', page.content.decode())[1]
+
+    def fresh(self, path):
+        return {"csrfmiddlewaretoken": self.token(self.client.get(path))}
+
+    def comes_in(self):
+        """An account opened by email, as on the way to a payment."""
+        self.sign_up(**self.fresh(account_path("signup", "en")))
+        return self.type_code(**self.fresh(account_path("signup_code", "en")))
+
+    def test_the_button_on_a_page_from_before_the_sign_in(self):
+        for kind, page, back in (("package", start_path("en"), start_path("en", error="again")),
+                                 ("website", site.PATHS["local"]["en"], site.PATHS["local"]["en"] + "?error=again#plans")):
+            old = self.fresh(page)
+            self.comes_in()
+            answer = self.press(kind, back=page, **old)
+            self.assertEqual((answer.status_code, answer["Location"]), (302, back))
+            self.assertSays(self.client.get(back), "err_again", whatsapp=False)
+            self.assertEqual(self.stripe.calls, [])
+            answer = self.press(kind, back=page, **self.fresh(back))                # once more, and it goes on
+            self.assertEqual((answer.status_code, answer["Location"]), (303, self.stripe.pages[-1].url))
+            self.stripe.calls.clear()
+            User.objects.all().delete()
+            cache.clear()
+            self.client = self.client_class(enforce_csrf_checks=True)
+
+    def test_the_forms_of_the_account_keep_what_was_typed_and_do_nothing(self):
+        old = self.fresh(account_path("signup", "en"))
+        self.comes_in()
+        other, sent = self.client_class(enforce_csrf_checks=True), len(mail.outbox)
+        other.get(account_path("signup", "en"))
+        for answer in (self.sign_up("typed@example.com", other, **old), self.sign_in("typed@example.com", client=other, **old),
+                       self.post("growth:reset", {"lang": "en", "email": "typed@example.com", **self.form("reset"), **old}, other)):
+            self.assertSays(answer, "err_again", whatsapp=False, status_code=400)
+            self.assertContains(answer, 'value="typed@example.com"', status_code=400)
+        self.assertEqual(len(mail.outbox), sent)
+        self.assertEqual(self.sign_up("typed@example.com", other, csrfmiddlewaretoken=self.token(answer))["Location"], account_path("signup_code", "en"))
+        waits = other.session["confirming"]
+        for data in ({"code": self.newest_code("typed@example.com")}, {"again": "1"}):
+            answer = self.post("growth:signup_code", {"lang": "en", **data, **self.form("code"), **old}, other)
+            self.assertSays(answer, "err_again", whatsapp=False, status_code=400)
+        self.assertEqual((other.session["confirming"], len(mail.outbox)), (waits, sent + 1))
+        self.assertIsNone(self.signed_in(other))
+
+    def test_the_buttons_of_the_dashboard(self):
+        """These have no bot check of their own: nothing is run, their page comes again."""
+        self.comes_in()
+        sub = AgencySubscription.objects.create(user=User.objects.get(), email=BUYER, plan="rising", amount="149.99", status="active",
+                                                started_at=timezone.now(), stripe_customer_id="cus_1", stripe_subscription_id="sub_1")
+        page = account_path("account", "en", handle=1)
+        old = {"lang": "en", "csrfmiddlewaretoken": "x" * 64}
+        for name, args in (("logout", []), ("billing", []), ("resume", [sub.pk]), ("cancel", [sub.pk]), ("handle", [sub.pk])):
+            answer = self.post(f"growth:{name}", old, args=args, HTTP_REFERER=f"http://testserver{page}")
+            self.assertEqual((answer.status_code, answer["Location"]), (303, page + "&error=again"), name)
+            for elsewhere in ("", "https://elsewhere.example/account/", "http://testserver.elsewhere.example/"):
+                self.assertEqual(self.post(f"growth:{name}", old, args=args, HTTP_REFERER=elsewhere).status_code, 403, name)
+        self.assertEqual(self.post("growth:logout", old, HTTP_REFERER="http://testserver//elsewhere.example/x")["Location"], "/elsewhere.example/x?error=again")
+        self.assertSays(self.client.get(page + "&error=again"), "err_again", whatsapp=False)
+        self.assertEqual(self.signed_in().email, BUYER)
+        self.assertFalse(AgencySubscription.objects.get().cancel_at_period_end)
+        self.assertEqual(self.stripe.calls, [])
+
+    def test_a_browser_without_cookies_is_told_so(self):
+        for lang, page in (("en", start_path("en")), ("tr", start_path("tr"))):
+            answer = self.press(client=self.client_class(enforce_csrf_checks=True), lang=lang)
+            self.assertEqual(answer["Location"], start_path(lang, error="cookies"))
+            self.assertSays(self.client.get(answer["Location"]), "err_cookies", lang)
+        answer = self.sign_up(client=self.client_class(enforce_csrf_checks=True))
+        self.assertSays(answer, "err_cookies", status_code=400)
+        self.assertNothingYet()
+
+    def test_a_form_on_another_site_does_nothing_here(self):
+        """The visitor is signed in here; the page of a stranger posts in their name, with no token or a wrong one."""
+        self.comes_in()
+        forged = {"HTTP_ORIGIN": "https://elsewhere.example", "HTTP_REFERER": "https://elsewhere.example/"}
+        for kind in ("package", "website"):
+            self.press(kind, **forged)
+        for name in ("growth:logout", "growth:billing"):
+            self.assertEqual(self.post(name, {"lang": "en"}, **forged).status_code, 403)
+        self.assertEqual(self.client.post(reverse("admin:login"), {"username": "a", "password": "b"}, **forged).status_code, 403)
+        self.assertEqual(self.signed_in().email, BUYER)
+        self.assertNotIn("choice", self.client.session)
+        self.assertNothingYet()
+
+
 class NoOtherWay(Way):
     """Whatever is posted or opened, in whatever order: no payment page without an account, its confirmed address and an
     accepted press."""
@@ -358,7 +453,7 @@ class NoOtherWay(Way):
         for file in (settings.BASE_DIR / "apps").rglob("*.py"):
             text = file.read_text(encoding="utf-8")
             if not file.name.startswith("test"):
-                for words in ("sessions.create(", "payment_links", "payment_intents.create", "setup_intents", "subscriptions.create"):
+                for words in ("sessions.create(", "payment_links", "payment_intents.create", "setup_intents.create", "subscriptions.create"):
                     for _ in range(text.count(words)):
                         found.setdefault(words, []).append(file.name)
         self.assertEqual(found, {"sessions.create(": ["billing.py", "billing.py"]})       # the payment page and the portal
@@ -425,7 +520,7 @@ class NoOtherWay(Way):
             for answer in (self.type_code(), self.another_code(), self.sign_up("other@example.com", self.client_class())):
                 self.assertSays(answer, "err_later", status_code=400)
         self.web.down = False
-        self.assertEqual((len(mail.outbox), self.stripe.calls), (1, []))
+        self.assertEqual(([m.to for m in mail.outbox if "DİKKAT" not in m.subject], self.stripe.calls), ([[BUYER]], []))
         self.assertEqual(self.type_code()["Location"], self.stripe.pages[-1].url)          # the code was not used up by that
 
     def test_each_form_needs_a_token_of_its_own_kind(self):
@@ -852,6 +947,30 @@ class Limits(Way):
             self.opens(kind="website", plan="momentum")
         self.assertEqual([page.status for page in self.stripe.pages], ["expired", "expired"] + ["open"] * 4)
 
+    def test_two_tabs_in_the_same_second(self):
+        """One press of an account is answered at a time: otherwise each would miss the page the other one opens."""
+        user = self.member()
+        cache.add(f"pages:opening:{user.pk}", 1, 60)            # the other tab's press is on its way to Stripe
+        for kind in ("package", "website"):
+            self.assertEqual(self.opens(kind=kind), "again")
+        self.assertEqual((self.stripe.calls, AgencySubscription.objects.count()), ([], 0))
+        self.assertIs(self.opens(self.somebody("else")), True)
+        cache.delete(f"pages:opening:{user.pk}")
+        self.assertEqual([self.opens() for _ in range(2)], [True] * 2)
+
+    def test_paid_while_the_earlier_page_was_being_closed(self):
+        self.member()
+        self.opens()
+        page, expire = self.stripe.pages[-1], self.stripe.checkout_sessions_expire
+
+        def paid_first(number):
+            self.stripe.pay(page)
+            return expire(number)
+
+        with mock.patch.object(self.stripe, "checkout_sessions_expire", paid_first):
+            self.opens()
+        self.assertEqual((len(self.stripe.pages), self.last), (1, page.success_url.replace("{CHECKOUT_SESSION_ID}", page.id)))
+
     def test_paid_in_another_tab_a_moment_ago(self):
         """Stripe has the money and its event has not arrived: no second payment page, but the page that says thank you."""
         self.member()
@@ -1001,6 +1120,31 @@ class RefusedCards(Way):
             self.event(kind, payment)
         self.assertEqual(len(billing.refused_cards(self.customer)), 1)
         self.assertTrue(self.stopped())
+
+    def test_the_portal_shuts_at_the_fifth(self):
+        """Stripe's portal is for an account that has paid, and a card can be added there. A customer whose renewal failed
+        needs it, so it stays open longer than the payment page."""
+        def visits():
+            return self.client.post(reverse("growth:billing"), {"lang": "en"})["Location"].split("?")[-1]
+
+        self.pays()
+        opened, shut = visits(), "lang=en&error=refused"
+        self.assertNotIn("error=", opened)
+        for n in range(1, 6):
+            for kind, obj in self.stripe.refuse(self.customer, step="portal"):
+                self.event(kind, obj)
+            self.assertEqual(visits(), shut if n == 5 else opened, n)
+            self.assertEqual(self.stopped(), n >= 3)
+        self.assertEqual([m.to for m in mail.outbox if "kart denemesi" in m.subject], [["team@example.com"]])
+        cache.clear()                                       # a restart: Stripe still knows them
+        self.assertEqual(visits(), shut)
+        self.assertTrue(self.stopped())
+        self.assertSays(self.client.get(account_path("account", "en", error="refused")), "err_refused")
+        with in_a_while(limits.DAY + 5):
+            self.assertEqual([visits() for _ in range(limits.PORTAL_VISITS_A_DAY + 1)], [opened] * limits.PORTAL_VISITS_A_DAY + ["lang=en&error=pages"])
+        self.stripe.down = True
+        with in_a_while(3 * limits.DAY), self.assertLogs("apps.growth.accounts", "ERROR"):
+            self.assertEqual(visits(), "lang=en&error=payment")
 
     def test_the_team_hears_of_it_also_when_no_page_was_open(self):
         self.page.status = "expired"

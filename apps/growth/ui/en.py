@@ -96,6 +96,8 @@ UI = {
     "err_rate": "Too many attempts from this connection. Please try again later, or message us on WhatsApp.",
     "err_again": "Please press once more. We check every press for bots: this one came very quickly, from a page left open for a long time, or before the security check had finished.",
     "err_later": "The security check can't be reached right now. Please try again in a minute, or message us on WhatsApp.",
+    "err_no_script": "This form needs JavaScript. Please switch it on, or message us on WhatsApp.",
+    "err_cookies": "Your browser didn't send the cookie this form needs. Please press once more. If you see this again, allow cookies for this site, or message us on WhatsApp.",
     "err_payment": "We couldn't open the payment page. Please try again, or message us on WhatsApp.",
     "err_pages": "You've opened the payment page several times. Please try again later, or message us on WhatsApp.",
     "err_refused": "Several cards were refused, so the payment page stays closed for 24 hours. If the cards are yours, message us on WhatsApp.",

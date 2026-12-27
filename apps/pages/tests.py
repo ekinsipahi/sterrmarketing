@@ -358,6 +358,20 @@ class Contact(TestCase):
         self.assertContains(response, "data-form-errors", status_code=400)
         self.assertEqual(Lead.objects.count(), 0)
 
+    @override_settings(TURNSTILE_SITE_KEY="0x-site-key", TURNSTILE_SECRET_KEY="0x-secret-key")
+    def test_a_page_from_before_a_sign_in_keeps_the_message(self):
+        """Its CSRF token is an old one (apps/core/guard.old_form)."""
+        browser = Browser(enforce_csrf_checks=True)
+        for code in ("en", "tr"):
+            for cookie, words in ((False, ui(code)["err_cookies"]), (True, PAGES[code]["contact"]["form"]["again"])):
+                if cookie:
+                    browser.get(site.PATHS["contact"][code])
+                answer = browser.post(site.PATHS["contact"][code], {"name": "Ada", "contact": "ada@example.com", "message": "Boilers in Leeds", "csrfmiddlewaretoken": "x" * 64, **pressed()})
+                for shown in (words, "Boilers in Leeds", ui(code)["err_no_script"]):
+                    self.assertContains(answer, escape(shown), status_code=400)
+                browser.cookies.clear()
+        self.assertEqual((Lead.objects.count(), len(mail.outbox)), (0, 0))
+
     def test_the_trap_drops_a_robot_quietly(self):
         self.assertEqual(self.send(fax="1").status_code, 302)
         self.assertEqual(Lead.objects.count(), 0)

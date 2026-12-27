@@ -11,6 +11,7 @@ from django.apps import apps
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.sessions.models import Session
+from django.core import mail
 from django.core.cache import cache
 from django.core.management import CommandError, call_command
 from django.db.migrations import Migration
@@ -151,6 +152,25 @@ class Turnstile(SimpleTestCase):
             with self.assertLogs("apps.core.turnstile", "WARNING"), trouble:
                 self.assertEqual((self.verdict(strict=True), self.verdict(strict=False)), (guard.LATER, guard.OK))
 
+    @override_settings(LEAD_NOTIFY_EMAILS=["team@example.com"], GROWTH_NOTIFY_EMAILS=[])
+    def test_the_team_hears_that_nobody_can_pay(self):
+        """At the first press when our secret is wrong; at the third when Cloudflare is slow, which mostly passes by itself."""
+        silent = mock.patch.object(turnstile.requests, "post", side_effect=requests.Timeout)
+        wrong = cloudflare_says(success=False, **{"error-codes": ["invalid-input-secret"]})
+        with self.assertLogs("apps.core.turnstile", "WARNING"):
+            with silent:
+                for told in (0, 0, 1, 1, 1):
+                    self.verdict(strict=False)              # a sign-in goes on, so it counts for nothing
+                    self.verdict()
+                    self.assertEqual(len(mail.outbox), told)
+            with wrong:
+                for _ in range(3):
+                    self.verdict()
+        self.assertEqual([m.to for m in mail.outbox], [["team@example.com"]] * 2)
+        self.assertNotIn("TURNSTILE_SECRET_KEY", mail.outbox[0].body)
+        self.assertIn("TURNSTILE_SECRET_KEY", mail.outbox[1].body)
+        self.assertNotIn(KEYS["TURNSTILE_SECRET_KEY"], mail.outbox[1].body)
+
     @override_settings(**TEST_KEYS)
     def test_cloudflares_test_keys_answer_for_no_site_and_no_form(self):
         with cloudflare_says(success=True, hostname="example.com"):
@@ -232,6 +252,14 @@ class WithoutKeys(TestCase):
         for debug, keys, taken in (("True", KEYS, self.NONE), ("True", TEST_KEYS, TEST_KEYS), ("False", KEYS, KEYS)):
             found = self.settings_with(DEBUG=debug, SECRET_KEY="a-long-random-text", **keys)
             self.assertEqual({name: found[name] for name in KEYS}, taken, debug)
+
+    def test_keys_pasted_with_a_slip(self):
+        """The site key stands in every page, the secret must not."""
+        site_key, secret = "0x4AAAAAAA-site-key-24ch", "0x4AAAAAAA-secret-key-of-35-letters"
+        for pasted, taken in (((site_key, secret), (site_key, secret)), ((secret, site_key), (site_key, secret)), ((f'"{site_key}"', f" '{secret}'\n"), (site_key, secret)),
+                              ((secret, secret), ("", secret)), ((site_key, site_key), ("", site_key)), ((secret, ""), (secret, "")), (("", secret), ("", secret))):
+            found = self.settings_with(DEBUG="False", SECRET_KEY="a-long-random-text", TURNSTILE_SITE_KEY=pasted[0], TURNSTILE_SECRET_KEY=pasted[1])
+            self.assertEqual((found["TURNSTILE_SITE_KEY"], found["TURNSTILE_SECRET_KEY"]), taken, pasted)
 
     def test_debug_on_the_live_site_opens_nothing(self):
         """Somebody switches DEBUG on at Render to look for a fault: the check in front of the payment stays."""

@@ -303,7 +303,7 @@ def _bars(daily, days=30, width=320, height=72):
 # --- opening an account ---------------------------------------------------------------------------------------------
 
 # What stops a sign-up, a code or a sign-in (guard.check, codes.py) → the words for it. "mail" also shows the other ways.
-ERRORS = {guard.BOT: "err_again", guard.AGAIN: "err_again", guard.LATER: "err_later", "rate": "err_rate", "codes": "err_codes",
+ERRORS = {guard.BOT: "err_again", guard.AGAIN: "err_again", guard.LATER: "err_later", guard.COOKIES: "err_cookies", "rate": "err_rate", "codes": "err_codes",
           "mail": "err_mail", "address": "err_address", "code": "err_code", "code_tries": "err_code_tries",
           "code_old": "err_code_old"}
 AT_THE_FIELD = {"address": "email", "code": "code", "code_tries": "code", "code_old": "code"}
@@ -326,6 +326,7 @@ def _entrance(request, code, mode, form, error="", **extra):
         to_whatsapp=error in purchase.ERRORS_TO_WHATSAPP, **extra), status=400 if failed else 200)
 
 
+@guard.asks_again
 @never_cache
 def signup(request):
     """Open an account: Google, or an address and a password. With what was chosen on the page before, or without."""
@@ -348,6 +349,7 @@ def signup(request):
     return see_other(account_path("signup_code", code))
 
 
+@guard.asks_again
 @never_cache
 def signup_code(request):
     """The six digits from the email. The second button sends new ones."""
@@ -392,6 +394,7 @@ def _signed_up(request, code):
 
 # --- signing in -----------------------------------------------------------------------------------------------------
 
+@guard.asks_again
 @never_cache
 def login_view(request):
     code = _lang(request)
@@ -424,6 +427,7 @@ def logout_view(request):
     return redirect(site.PATHS["home"][code])
 
 
+@guard.asks_again
 @require_POST
 def pay(request, sub_id):
     """'Start now' for a package that was saved and not paid (e.g. after leaving Stripe)."""
@@ -508,21 +512,23 @@ def billing_portal(request):
     if not customer or not billing.connected():
         return redirect(back)
     try:
-        response = redirect(billing.portal_url(customer, back, code))
-        response.status_code = 303
-        return response
+        error = purchase.no_portal(request.user, customer)
+        if not error:
+            return see_other(billing.portal_url(customer, back, code))
     except Exception:
         logger.exception("Stripe portal failed for %s", request.user.pk)
-        return redirect(f"{back}&error=payment")
+        error = "payment"
+    return redirect(f"{back}&error={error}")
 
 
+@guard.asks_again
 def reset_request(request):
     code = _lang(request)
     form = ResetRequestForm(request.POST or None, ui=ui_for(code))
     sent, error = False, ""
     if request.method == "POST" and form.is_valid():
         verdict = guard.check(request, turnstile.RESET)
-        if verdict == guard.AGAIN:
+        if verdict in (guard.AGAIN, guard.COOKIES):
             error = verdict
         else:
             email = form.cleaned_data["email"]
