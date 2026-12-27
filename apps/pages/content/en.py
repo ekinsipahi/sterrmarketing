@@ -75,8 +75,8 @@ CHROME = {
     "founder_eyebrow": "Who is behind this",
     "founder_title": ("Run by a person ", "you can write to."),
     "founder_text": "Sterr Marketing was founded in 2026 by Ekin Sipahi, a dentist. Our team built and runs the clinic sites "
-                    "and the patient platform shown on this site, and the Instagram and TikTok growth is run by him personally. If "
-                    "something is unclear, write to him on Instagram before you pay anything.",
+                    "and the patient platform shown on this site, and the Instagram and TikTok growth is run by Ekin personally. If "
+                    "something is unclear, write to Ekin on Instagram before you pay anything.",
     "founder_role": "Founder",
     "verify_title": "Check us before you trust us",
     "verify_items": [
@@ -362,7 +362,7 @@ PAGES = {
                  ("Restaurants and cafés", "The dishes, then the room, with the opening hours in the bio. After two posts a visitor should know what they would order."),
                  ("Salons and barbers", "Finished work on real customers, recent, and a booking link. Whoever likes the cut wants to know where to get it."),
                  ("Estate agents", "The homes, and the person who shows them. A face people know from ten short videos is easier to call than a logo."),
-                 ("Dentists and clinics", "The team, the rooms, and plain answers to the questions patients are shy about. Our founder is a dentist, so ask him about this one."),
+                 ("Dentists and clinics", "The team, the rooms, and plain answers to the questions patients are shy about. Our founder is a dentist, so this is the one to ask us about."),
              ]},
             {"kind": "compare", "title": ("Three ways a business pays for Instagram, ", "side by side."),
              "lead": "They solve different problems. Many businesses use more than one.",
@@ -471,7 +471,7 @@ PAGES = {
                 "It was founded in 2026 by Ekin Sipahi and is run by Sterr Technologies OÜ, a company registered in the European Union.",
         "story_title": ("Where Sterr ", "comes from."),
         "story": [
-            "Ekin Sipahi is a dentist, and Sterr began with the projects closest to him. The team behind it built and runs clinic websites and dentaltourism.tr, a patient platform that takes enquiries in 16 languages.",
+            "Ekin Sipahi is a dentist, and Sterr began with the projects closest to home. The team behind it built and runs clinic websites and dentaltourism.tr, a patient platform that takes enquiries in 16 languages.",
             "Sterr Marketing offers the same work to everyone else: websites that come with the work of bringing customers to them, and the Instagram and TikTok side, which Ekin Sipahi runs personally.",
             "We keep one rule: say what is true, even when the truth is a smaller number. That is why this site publishes who is in our network, sells likes and comments only as part of real growth, and gives ranges where others give promises.",
         ],

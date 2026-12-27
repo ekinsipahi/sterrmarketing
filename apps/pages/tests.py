@@ -182,6 +182,15 @@ class Pages(TestCase):
             for key in PAGES[code]["guides"]["list"]:          # a guide kept out of Google has no card on the hub
                 self.assertEqual(f'href="{site.PATHS[key][code]}"' in hub, site.indexed(key, code), (key, code))
 
+    def test_a_guide_shows_a_list_only_where_one_is_written(self):
+        for code in PAGES:
+            for key, page in PAGES[code].items():
+                if page.get("guide"):
+                    with self.subTest(key=key, code=code):
+                        html = self.client.get(site.path(key, code)).content.decode()
+                        self.assertNotIn("<b>paras</b>", html)
+                        self.assertEqual(html.count('<ul class="guide__list">'), sum(bool(s["items"]) for s in page["sections"]))
+
     def test_purchase_pages_and_the_account_stay_out_of_search(self):
         for path in ("/start/", "/tr/basla/", "/order/done/", "/account/login/", "/thanks/"):
             self.assertContains(self.client.get(path), "noindex")

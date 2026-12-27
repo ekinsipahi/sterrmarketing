@@ -44,6 +44,9 @@ def _load(code):
                 block["rows"] = _table(code, block["rows"].split("_")[0])
             elif block.get("rows") == "regulars_table":
                 block["rows"] = week.table(page["week"])
+        # Without this a template that asks a section for its "items" gets Python's dict.items, not the list.
+        for section in page.get("sections", []) if page.get("guide") else ():
+            section.setdefault("items", [])
     return _fill(source.CHROME, values), pages, _fill(source.LEGAL, values)
 
 
