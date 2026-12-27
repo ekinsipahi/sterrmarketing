@@ -12,34 +12,38 @@ Google's own Turkish words are used for its local ranking factors: alaka düzeyi
 
 PAGES = {
     # ------------------------------------------------------------------------------------------------
+    # The offer: a website with the work that brings customers, billed by the month. Named for people who look for
+    # a firm to build their site ("web sitesi yapan firmalar"). The plan cards and the work stand on the local page too.
     "websites": {
         "offer": "webplans",
-        "title": "Müşteri Getiren Kurumsal Web Sitesi Yaptırmak",
-        "description": "Küçük işletmeler için web sitesi: baştan sona biz kurarız; reklam, CRM, Google ve yapay zekâ görünürlüğüyle müşteriyi getiririz. Aylık {w_spark} + KDV.",
-        "eyebrow": "Web sitesi + müşteri kazanımı",
+        "title": "Web Sitesi Yapan Firmalar: Siteyi Kuran, Müşteriyi Getiren",
+        "description": "Web sitesi yapan firmalar siteyi teslim eder, biz müşteriyi de getiririz: tasarım, metin, reklam, CRM ve aylık rapor tek planda. Aylık {w_spark} + KDV.",
+        "eyebrow": "Web tasarım hizmeti, müşterisiyle birlikte",
         "hero_cta": "Planları görün: aylık {w_spark} + KDV",
-        "h1": ("Web sitesi yaptırmak işin kolay kısmı. ", "Biz müşteriyi de getiriyoruz."),
-        "lede": "Küçük işletmelerin çoğunun web sitesi güzel görünür ve kimseyi getirmez. Web tasarım ajansı olarak sitenizi ilk satırdan yayına kadar biz kurarız, "
-                "her ay doğru insanları siteye yönlendiririz, her talebi bir CRM'de toplarız ve insanların artık sorduğu yerlerde bulunmanızı sağlarız: Google, Haritalar ve ChatGPT gibi yapay zekâ yanıtları.",
-        "points": ["Sizin için, baştan sona kurulur", "Talep getiren reklam ve içerik", "90 günde müşteri gelmezse paranız iade."],
-        "what_title": ("Ne alırsınız, ", "gerçekleştiği sırayla."),
+        "h1": ("Web sitesi yapan firmalar çoktur. ", "Biz müşteriyi de getiriyoruz."),
+        "lede": "Web sitesi yapan firmaların çoğunda iş teslimde biter: site güzel durur, telefon çalmaz. Bizde orada başlar. Siteyi yazar, "
+                "tasarlar ve yayına alırız; sonra her ay reklam ve içerikle ziyaretçi getiririz. Gelen her talep bir CRM'e düşer, siz de "
+                "kaç kişinin aradığını sayabilirsiniz.",
+        "points": ["Metni, tasarımı ve kurulumu bizden", "Talep getiren reklam ve içerik", "90 günde müşteri gelmezse paranız iade."],
+        "what_title": ("Aylık fiyatın içinde ne var, ", "gerçekleştiği sırayla."),
         "what": [
-            ("Yazılmış ve kurulmuş web siteniz", "Tasarım, metinler, sayfalar, WhatsApp ve arama düğmeleri; kendi alan adınızda. Siz incelersiniz; tek satır yazmazsınız."),
-            ("Sizin için kurulmuş bir CRM", "Her arama, mesaj ve talep tek listeye düşer: kim sordu, ne için, ne zaman. Kimse unutulmaz."),
-            ("Her ay ziyaretçi", "Sattığınız şeyi arayan insanlara yönelik reklam ve içerik. Reklam bütçesi doğrudan platformlara ödenir."),
-            ("Google'da, Haritalar'da ve yapay zekâ yanıtlarında görünürlük", "İşletmeniz; Google, Google Haritalar ve ChatGPT gibi asistanlar onu bulabilsin, anlayabilsin ve önerebilsin diye kurulur."),
-            ("Okuyabileceğiniz bir rapor", "Talepler, talep başına maliyet, ne işe yaradı, sırada neyi değiştiriyoruz. Her ay."),
+            ("İnternet sitesi tasarımı ve metinler", "Metinleri yazar, sayfaları tasarlar, arama ve WhatsApp düğmelerini parmağın bulduğu yere koyarız; kendi alan adınızda. Siz okur, neyin yanlış olduğunu söylersiniz."),
+            ("Kimseyi unutmayan bir liste", "Bir CRM kurarız. Her arama ve mesaj; kimin, ne için ve ne zaman sorduğuyla birlikte tek yere düşer."),
+            ("Ziyaretçi", "Sattığınız şeyi arayan insanlara reklam ve içerik. Reklama harcadığınız para bizden geçmez, doğrudan Google'a ya da Meta'ya gider."),
+            ("İnsanların sorduğu yerde bulunmak", "Google, Haritalar ve ChatGPT gibi asistanlar işletmeniz hakkında aynı açık bilgileri görür; biri sorduğunda adınızı verebilsinler diye."),
+            ("Her ay bir rapor", "Kaç talep geldi, her biri neye mal oldu, ne işe yaradı ve sırada ne değişecek. Okunmak için yazılır."),
         ],
         "ai_title": ("İnsanlar kimi arayacağını ", "yapay zekâya sormaya başladı."),
         "ai_text": "“Yakınımda iyi bir aile diş hekimi kim?” sorusu eskiden Google'a yazılırdı. Şimdi ChatGPT'ye, Gemini'ye ve Google'ın en "
                    "üstündeki yanıt kutusuna da soruluyor. Bu yanıtlar, internetin sizin hakkınızda söylediklerinden kurulur: siteniz, "
-                   "Google İşletme Profiliniz, yorumlarınız, sizden söz eden yerler. Hepsini, yanıt siz olabilesiniz diye kurarız.",
-        "human_title": ("Yapay zekâ site kurucusu değil. ", "Sonucun hesabını veren insanlar."),
-        "human_text": "Bir yapay zekâ aracı size beş dakikada bir sayfa verir. Müşterinizin kim olduğunu çözmez, reklamlarınızı yürütmez, "
-                      "telefon görünümünde arama düğmesinin bozulduğunu fark etmez, talepler düştüğünde sizi aramaz. Biz yapay zekâyı araç olarak kullanırız. "
-                      "Sisteminizi insanlar planlar, kurar ve yürütür; hesabını da insanlar verir.",
-        "refund_title": ("Müşteri gelmedi mi? ", "Paranızı geri alırsınız."),
-        "refund_text": "Site ve çevresindeki sistem, işletmenize müşteri getirmek için vardır. İlk 90 günde getirmezse ödediğinizi iade ederiz. Yardım edemediğimiz bir müşteriyi tutmaktansa parayı geri vermeyi tercih ederiz.",
+                   "Google İşletme Profiliniz, yorumlarınız, sizden söz eden yerler. Bunları birbiriyle tutarlı hale getiririz; asistan, "
+                   "işletmeniz hakkında tek ve açık bir hikâye bulur.",
+        "human_title": ("En iyi web tasarım firmaları ", "nasıl ayırt edilir."),
+        "human_text": "Teslimden sonrasını sorun. Siteye kim ziyaretçi getirecek, gelen aramaları kim sayacak, telefonda arama düğmesi "
+                      "bozulursa kim fark edecek? Beş dakikada sayfa açan bir yapay zekâ aracı bunları yanıtlayamaz. O araçları biz de "
+                      "kullanırız; ama siteyi insanlar planlar, kurar ve izler. Hesabını da insanlar verir.",
+        "refund_title": ("90 günde müşteri gelmedi mi? ", "Paranız iade."),
+        "refund_text": "Site ve çevresindeki sistem, işletmenize müşteri getirmek için vardır. İlk 90 günde getirmezse ödediğinizi iade ederiz.",
         "plans": {
             "spark": {"name": "Kıvılcım", "for": "Bir-iki kanaldan düzenli talep akışı",
                       "items": ["Baştan sona kurulan web siteniz", "CRM'inizin kurulması", "Google, Haritalar ve yapay zekâ görünürlüğü kurulumu", "Google ya da Meta reklamları", "Aylık içerik", "Aylık sonuç raporu"]},
@@ -57,15 +61,16 @@ PAGES = {
         "trades_lead": "Bir tesisatçının müşterisi ile bir kuaförün müşterisi farklı arar, sayfadan da farklı şeyler bekler. Neyin değiştiğini aşağıda tek tek anlatıyoruz.",
         "trades": ["local", "plumbers", "electricians", "salons"],
         "faqs": [
-            ("Küçük bir işletme için web sitesi yaptırmak sizde ne kadar tutar?", "Planlar aylık {w_spark} + KDV ile başlar. Buna web sitesi, CRM kurulumu ve müşteri getiren aylık çalışma dahildir. Reklam bütçesi ayrıdır ve platformlara ödenir."),
-            ("Yalnızca siteyi mi kuruyorsunuz, müşteri de getiriyor musunuz?", "İkisi de. Site başlangıçtır. Onu talebe çeviren; reklam, içerik ve takipten oluşan aylık sistemdir."),
-            ("“Yapay zekâ yanıtlarında bulunmak” pratikte ne demek?", "Sitenizi ve işletme kayıtlarınızı, ChatGPT gibi asistanlar ve Google'ın yapay zekâ yanıtları kim olduğunuzu, ne yaptığınızı ve nerede olduğunuzu okuyabilsin diye düzenleriz. O yanıtlarda kimse yer sipariş edemez; biz sizi, önermesi kolay olan yaparız."),
+            ("Firma web sitesi kurma işi sizde ne kadar tutar?", "Planlar aylık {w_spark} + KDV ile başlar. Web sitesi, CRM'in kurulması ve müşteri getiren aylık çalışma bunun içindedir. Reklama harcadığınız para ayrıdır ve platformlara ödenir."),
+            ("Aylık ödemek, siteyi tek seferde yaptırmaktan ucuz mu?", "Yalnızca sayfaları sayarsanız hayır; tek seferlik kurulum birkaç yılda daha ucuza gelebilir. Aylık plan, onun size bıraktığı bakımı ve ziyaretçi getiren çalışmayı da karşılar."),
+            ("Metinleri benim mi yazmam gerekiyor?", "Hayır, biz yazarız. Siz işletmeyi anlatır, taslağı okur ve neyin yanlış olduğunu söylersiniz."),
+            ("“Yapay zekâ yanıtlarında bulunmak” pratikte ne demek?", "Kim olduğunuz, ne yaptığınız ve nerede olduğunuz; sitenizde ve işletme kayıtlarınızda aynı biçimde, asistanların okuyabileceği gibi yazar. O yanıtlarda kimse yer sipariş edemez. Biz sizi önermesi kolay bir işletme yaparız."),
             ("Müşteri gelmezse ne olur?", "Sistem ilk 90 günde işletmenize müşteri getirmezse ödediğinizi iade ederiz."),
-            ("Site ve veriler kimin?", "Sizin. Site kendi alan adınızdadır; reklam hesaplarınız ve CRM verileriniz de sizde kalır."),
-            ("Bu yalnızca klinikler için mi?", "Hayır. Örnekler klinik, çünkü oradan başladık. Aynı sistem, taleple yaşayan her yerel işletme ve hizmet işletmesi için çalışır."),
+            ("Site ve veriler kimin?", "Sizin. Alan adı, reklam hesapları ve CRM verileri sizindir, sizde kalır."),
+            ("Yalnızca kliniklere mi site yapıyorsunuz?", "Hayır. Örnekler klinik, çünkü oradan başladık. Aynı sistem, taleple yaşayan her işletmeye uyar. Sizinkine uyup uymadığından emin değilseniz önce bize sorun."),
             ("Başlamak için brif ya da form doldurmam gerekiyor mu?", "Hayır. Planınızı seçip bize yazmanız yeter. Faturanızı keser, geri kalan her şeyi sizinle e-posta ve WhatsApp üzerinden ayarlarız. Önce konuşmak isterseniz yine bize yazın."),
         ],
-        "related": ["local", "g_cost", "about"],
+        "related": ["local", "g_cost", "marketing"],
     },
     # ------------------------------------------------------------------------------------------------
     "local": {

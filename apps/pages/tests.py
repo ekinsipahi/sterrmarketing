@@ -19,6 +19,7 @@ from apps.core.company import COMPANY
 from apps.core.testing import Browser, pressed, stamp_from
 from apps.growth import billing, limits
 from apps.growth.constants import TERMS_VERSION
+from apps.growth.plan import NAMES
 from apps.growth.testing import Shop, fields
 from apps.growth.ui import ui
 
@@ -70,7 +71,7 @@ def strings(node):
     elif isinstance(node, dict):
         for value in node.values():
             yield from strings(value)
-    elif isinstance(node, list):
+    elif isinstance(node, (list, tuple)):       # titles, table rows and questions are tuples in the copy
         for value in node:
             yield from strings(value)
 
@@ -227,8 +228,18 @@ PHRASES = next((settings.BASE_DIR / "docs" / "keywords").glob("*_keywords.tsv"),
 
 
 class OneSiteOneSubject(TestCase):
-    """This site does not repeat the subjects of the company's other site: the pages in site.NOINDEX stay out of the
-    sitemap, and no page open to Google uses a phrase from the local list (skipped where the list is missing)."""
+    """This site does not repeat the searches of the company's other site. Every page is open to Google, and none
+    carries a phrase from the local list, in what a visitor sees or in its title, descriptions and schema (skipped
+    where the list is missing). Two things may stand, each for its own reason; no page is excused as a whole."""
+
+    # What is sold is called this: the buyer picks a package by its name and meets the same name on Stripe, in the
+    # account and in the emails. A name stands on the cards and in the tables, never in a title or a heading.
+    PACKAGE_NAMES = {folded(name).strip() for name in NAMES.values()}
+
+    # Addresses that were public before the rule. They stay, because a page that moves starts over; their words
+    # stand in the address and nowhere on the page. No other address may carry a listed phrase.
+    OLD_ADDRESSES = {("promotion", "en"), ("promotion", "tr"), ("tiktok", "en"), ("tiktok", "tr"), ("marketing", "tr"),
+                     ("influencer", "en"), ("influencer", "tr"), ("g_cost", "tr")}
 
     @classmethod
     def setUpTestData(cls):
@@ -239,12 +250,20 @@ class OneSiteOneSubject(TestCase):
             for row in csv.DictReader(f, delimiter="\t"):
                 cls.phrases.setdefault(row["lang"], set()).add(folded(row["phrase"]).strip())
 
-    def google_reads(self, html, path):
-        """What a search engine reads of a page: its address, title, description and visible words, and its schema."""
-        head = re.findall(r'<meta (?:name|property)="(?:description|og:title|og:description)" content="([^"]*)"', html)
+    def listed(self, code, texts):
+        """The phrases of the list that stand in these texts. Each text is read by itself: the end of one and the
+        beginning of the next make no phrase."""
+        return {p for text in map(folded, texts) for p in self.phrases[code] if f" {p} " in text}
+
+    def described(self, html):
+        return re.findall(r'<meta (?:name|property)="(?:description|og:title|og:description)" content="([^"]*)"', html)
+
+    def google_reads(self, html):
+        """What a search engine reads of a page, its address aside: the title and the visible words, the descriptions
+        and the schema."""
         ld = [text for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
-              for text in strings(json.loads(block))]
-        return folded(" ".join([path, visible(html), *head, *ld]))
+              for text in strings(json.loads(block)) if not text.startswith(settings.SITE_URL)]
+        return [visible(html), *self.described(html), *ld]
 
     @unittest.skipUnless(PHRASES.exists(), "the phrase list is not in the repository")
     def test_the_list_is_there_in_both_languages(self):
@@ -258,11 +277,21 @@ class OneSiteOneSubject(TestCase):
     def test_no_page_open_to_google_repeats_the_other_site(self):
         for key, code, path in google_pages():
             with self.subTest(path=path):
-                text = self.google_reads(self.client.get(path).content.decode(), path)
-                self.assertEqual(sorted(p for p in self.phrases[code] if f" {p} " in text), [])
+                html = self.client.get(path).content.decode()
+                self.assertEqual(sorted(self.listed(code, self.google_reads(html)) - self.PACKAGE_NAMES), [])
+                # what a page is about: its title, its descriptions and its headings hold no package name either
+                subject = re.findall(r"<(?:title|h1|h2)\b.*?</(?:title|h1|h2)>", html, re.S)
+                self.assertEqual(sorted(self.listed(code, [*map(visible, subject), *self.described(html)])), [])
 
-    def test_the_pages_kept_out_of_google_stay_reachable(self):
-        self.assertEqual(len(google_pages()), 20)
+    @unittest.skipUnless(PHRASES.exists(), "the phrase list is not in the repository")
+    def test_no_new_address_carries_a_phrase_of_the_other_site(self):
+        self.assertEqual({(key, code) for key, code, path in every_page() if self.listed(code, [path])}, self.OLD_ADDRESSES)
+
+    def test_every_page_is_open_to_google(self):
+        """No page says noindex, and each stands in the sitemap."""
+        self.assertEqual([(key, code) for key, code, path in every_page() if not site.indexed(key, code)], [])
+        listed = re.findall(r"<loc>(.*?)</loc>", self.client.get("/sitemap.xml").content.decode())
+        self.assertEqual(sorted(listed), sorted(settings.SITE_URL + path for key, code, path in every_page()))
         for key, code, path in every_page():
             with self.subTest(path=path):
                 response = self.client.get(path)
@@ -276,10 +305,11 @@ class OneSiteOneSubject(TestCase):
 
 class NoTemplatedPages(TestCase):
     """Every page open to Google is written on its own: no two in one language share more than a fifth of their own
-    copy, counted in runs of five words. The shared parts (menu, plans, founder, closing) are not counted."""
+    copy, counted in runs of five words over all of it, headings, tables and questions included. The shared parts
+    (menu, plans, founder, closing) are not counted."""
 
     LIMIT = 0.20
-    COUNT = 20      # pages open to Google; a new one is a decision, not a side effect
+    COUNT = 35      # pages open to Google; a new one is a decision, not a side effect
 
     def test_no_two_pages_open_to_google_are_variants_of_one_another(self):
         runs = {}

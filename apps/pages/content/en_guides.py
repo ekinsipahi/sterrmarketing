@@ -6,12 +6,12 @@ A section holds paragraphs ("paras"), and optionally a list ("items": [(bold, te
 
 PAGES = {
     "guides": {
-        "title": "Guides: Google Maps, Local Marketing and Instagram",
-        "description": "Plain guides from Sterr Marketing: getting your business on Google Maps, growing on Instagram and becoming an influencer, by the founder.",
+        "title": "Guides: Google Maps, Website Costs and Instagram",
+        "description": "Plain guides by the founder of Sterr Marketing: getting on Google Maps, what a website costs, growing on Instagram and becoming an influencer.",
         "eyebrow": "Guides",
         "h1": ("Guides. ", "What we would tell a friend."),
         "lede": "Long answers to the questions we are asked most, without the sales pitch. Each one says what to do, in what order, and what isn't worth your time.",
-        "list": ["g_maps", "g_followers", "g_influencer"],
+        "list": ["g_maps", "g_cost", "g_followers", "g_influencer"],
         "ask_title": "A question we haven't answered?",
         "ask_text": "Write to us. If it is a good one, the answer becomes the next guide.",
     },
@@ -24,12 +24,12 @@ PAGES = {
         "h1": ("How to get more followers on Instagram, ", "in the order that works."),
         "lede": "Follower growth is two numbers multiplied: how many new people see your account, and how many of them decide to follow. "
                 "Most advice only talks about the first. This guide starts with the second, because it is quicker to fix and it makes everything else pay off.",
-        "published": "2026-12-21", "updated": "2026-12-21",
+        "published": "2026-12-21", "updated": "2026-12-27",
         "takeaways": [
             "Fix the profile first: every new visitor decides there, in a few seconds.",
             "Make one account about one thing, for one kind of person.",
             "Post for people who don't follow you yet: short video and posts worth sending to a friend.",
-            "Never buy followers. They lower the reach of everything you post afterwards.",
+            "Stay away from followers sold in bulk. They lower the reach of everything you post afterwards.",
         ],
         "sections": [
             {"h": "1. Start with the profile, because that is where people decide",
@@ -95,10 +95,10 @@ PAGES = {
         "faqs": [
             ("How long does it take to get 1,000 followers?", "It depends on how often you post and how far your posts travel. Accounts that fix the profile and post short video several times a week usually see steady growth within a few months; there is no honest fixed number."),
             ("Do hashtags still work?", "A few precise ones help Instagram understand a post. They are a small part of being found; the caption, the subject of the account and how people react matter more."),
-            ("Is it worth buying followers to look bigger?", "No. Bought followers don't react, so your engagement rate falls and your real reach falls with it. Brands and customers can also see it."),
+            ("Is it worth buying followers in bulk to look bigger?", "No. Followers made by software don't react, so your engagement rate falls and your real reach falls with it. Brands and customers can also see it."),
             ("Should I switch to a professional account?", "If you want Insights, yes. A creator or business account shows who you reach and which posts bring followers, and switching costs nothing."),
         ],
-        "related": ["promotion", "g_influencer", "influencer"],
+        "related": ["marketing", "g_influencer", "influencer"],
     },
     # ------------------------------------------------------------------------------------------------
     "g_influencer": {
@@ -164,7 +164,7 @@ PAGES = {
             ("How much should I charge?", "There is no standard rate. Start from the brand's budget, the work involved and how they want to use your content. Raise your price as your reach and your results grow."),
             ("Do I need an agency or a manager?", "Not at the start. Managers take a share of deals, which makes sense when there are many deals to manage. Until then a clear profile, an email address and a one-page summary are enough."),
         ],
-        "related": ["influencer", "g_followers", "promotion"],
+        "related": ["influencer", "g_followers", "tiktok"],
     },
     # ------------------------------------------------------------------------------------------------
     "g_maps": {
@@ -236,12 +236,12 @@ PAGES = {
     "g_cost": {
         "guide": True, "parent": "guides", "offer": "webplans",
         "title": "How Much Does a Website Cost for a Small Business?",
-        "description": "How much does a website cost? The three ways to get one, what each really costs, the running costs people forget, and the questions to ask before paying.",
+        "description": "How much does a website cost? What you pay for each of the three ways to get one, what it costs per month afterwards, and what to ask before you pay.",
         "eyebrow": "Guide · Websites",
         "h1": ("How much does a website cost? ", "It depends on who does the work."),
         "lede": "There isn't one price, because “a website” can mean a single page you made on a Sunday or a system that brings a business "
-                "its customers. What you pay follows from one decision: who does the work, you, a freelancer or a team.",
-        "published": "2026-12-21", "updated": "2026-12-21",
+                "its customers. The cost to build a website follows from one decision: who does the work, you, a freelancer or a team.",
+        "published": "2026-12-21", "updated": "2026-12-27",
         "takeaways": [
             "Doing it yourself costs little money and a lot of time.",
             "A freelancer is a one-off fee; an agency is a larger one, or a monthly plan.",
@@ -249,23 +249,23 @@ PAGES = {
             "The number that matters is what each customer costs, not what the site cost.",
         ],
         "sections": [
-            {"h": "1. Build it yourself",
+            {"h": "1. How much does it cost to build a website yourself?",
              "paras": [
                  "Website builders charge a monthly subscription, usually in the tens of dollars, with the domain and hosting included or added for a little more. You choose a template, write the text and add the pictures.",
                  "The real price is your time: learning the tool, writing every page, finding photos, and fixing it when something looks wrong on a phone. For a business that is just starting and needs an address on the internet, it is a sensible first step.",
              ]},
-            {"h": "2. Hire a freelancer",
+            {"h": "2. What a freelancer charges",
              "paras": [
                  "A freelance designer or developer charges a one-off fee. For a small business site it commonly runs from several hundred to a few thousand dollars, depending on how many pages there are and who writes them.",
                  "You get a site that looks like yours and not like a template. Ask what happens afterwards: who updates it, who fixes it, and what that costs. Many freelance sites are finished well and then left alone for years.",
              ]},
-            {"h": "3. Hire an agency",
+            {"h": "3. What an agency charges",
              "paras": [
                  "An agency brings a team: design, writing, development, and often advertising. One-off builds usually start in the low thousands and go up with size and complexity.",
                  "Some agencies, ours included, work on a monthly plan in place of a large first invoice. Our plans start at {w_spark} a month and cover the website, the CRM set-up, and the monthly work that brings customers to it: ads, content, and visibility on Google, on Maps and in AI answers.",
              ]},
-            {"h": "4. The running costs people forget",
-             "paras": ["These exist whoever builds the site."],
+            {"h": "4. How much does a website cost per month once it is live?",
+             "paras": ["These are the running costs people forget. They exist whoever built the site, and together they are what a website costs to run."],
              "items": [
                  ("Domain", "A yearly fee, usually small for a common ending."),
                  ("Hosting", "Monthly or yearly, unless it is part of a builder or a plan."),
@@ -274,7 +274,7 @@ PAGES = {
                  ("Content", "New photos, new pages, changed prices. A site that never changes slowly stops being found."),
                  ("Advertising", "If you want visitors now and not in six months, there is a budget for ads on top."),
              ]},
-            {"h": "5. What makes a site cost more",
+            {"h": "5. What raises the cost to build a website",
              "paras": ["Mostly five things: the number of pages, more than one language, anything people can do on the site (booking, paying, logging in), who writes the words, and whether the design is made for you or adapted from a template. When two quotes are far apart, the difference is usually hiding in one of these."]},
             {"h": "6. The number that matters",
              "paras": [
@@ -296,6 +296,7 @@ PAGES = {
                 "to": "websites", "label": "See the website plans"},
         "faqs": [
             ("What is the cheapest way to get a website?", "A website builder you fill in yourself. It costs a small monthly subscription and your own time."),
+            ("What is the average cost to build a website?", "An average tells you little here, because a one-page builder site and a custom build in three languages are both in it. Write down your pages, your languages and what visitors should be able to do, and ask two or three people for a price on that list."),
             ("Why do quotes for the same site differ so much?", "Because they rarely describe the same site. One includes the writing, the photos and the work after launch; another includes only the pages."),
             ("Is a monthly plan more expensive than paying once?", "Over several years it can be, if you only count the site. A monthly plan also pays for the upkeep and the work that brings visitors, which a one-off build leaves to you."),
             ("How much does a website cost with Sterr Marketing?", "Plans start at {w_spark} a month, covering the website, the CRM set-up and the monthly work that brings customers. Ad spend is separate and paid to the platforms."),
