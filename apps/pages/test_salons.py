@@ -13,11 +13,13 @@ from unittest import mock
 from urllib.parse import urlsplit
 
 from django.conf import settings
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 
+from apps.growth.views import agree_label
+
 from . import site, validate, views, week
-from .content import PAGES
+from .content import CHROME, PAGES
 from .tests import fields, folded, strings, visible
 
 BEAUTY, HAIR = PAGES["en"]["beauty"], PAGES["en"]["salons"]
@@ -138,6 +140,15 @@ class BeautyPage(TestCase):
         for name, label in BEAUTY["jump"]:
             self.assertIn(f'id="{name}"', self.html)
         self.assertIn(f'id="{BEAUTY["hero_link"][0][1:]}"', self.html)
+
+    @override_settings(GROWTH_PAYMENTS=True, STRIPE_SECRET_KEY="sk_test_x", STRIPE_WEBHOOK_SECRET="whsec_x")
+    def test_the_plan_buttons_say_what_a_press_means(self):
+        """Elsewhere the terms stand in the hero, beside the first plan buttons. Here the appointment book has that place."""
+        html = self.client.get(site.PATHS["beauty"]["en"]).content.decode()
+        plans = html.split('id="plans"')[1].split("</section>")[0]
+        self.assertEqual(plans.count("data-buy"), 3)
+        for words in (CHROME["en"]["web_start_note"], agree_label("en")):
+            self.assertIn(words, plans)
 
     def test_both_themes_come_from_the_variables(self):
         part = static_file("css", "site.css").split("/* ---------- beauty salons:")[1].split("/* ----------")[0]
