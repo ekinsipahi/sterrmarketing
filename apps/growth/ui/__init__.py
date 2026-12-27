@@ -1,4 +1,4 @@
-"""The words of the order form, the account area and the package cards, per language.
+"""The words of the package cards, the purchase and the account area, per language.
 
 Strings that name the platform say {platform} ("Instagram", "TikTok") or {platform_gen} (its possessive:
 "TikTok's", "TikTok'un"). ui(code, platform) fills them in for one platform; without a platform (a page that

@@ -1,0 +1,44 @@
+"""Every limit on the way to a payment and into an account, in one place.
+
+Card testers want many payment pages and many tries on each. A buyer needs one page and a try or two. The numbers
+below are far above what a buyer does and far below what a tester needs.
+
+Where each one is counted: this worker's memory (apps/core/guard.tally) counts every press at once, also when many
+arrive in the same second, and forgets at a restart. So the ones that must hold are counted a second time where
+nothing is forgotten: payment pages and refused cards at Stripe (billing.pages_opened, pages_this_hour, refused_cards),
+unpaid packages in the database (purchase._unpaid_package). A page opens only when both counts have room."""
+
+MINUTE = 60
+HOUR = 60 * MINUTE
+DAY = 24 * HOUR
+
+# --- payment pages (Stripe Checkout sessions), of either kind ---------------------------------------
+PAGES_PER_ACCOUNT_AN_HOUR = 4
+PAGES_PER_ACCOUNT_A_DAY = 8
+PAGES_PER_VISITOR_AN_HOUR = 6         # one address (core/net.visitor), whatever accounts it uses
+PAGES_ON_THE_SITE_AN_HOUR = 40        # a circuit breaker, far above any real hour
+PAGE_IS_OPEN_FOR = 45 * MINUTE        # Stripe allows 30 minutes to a day
+UNPAID_PACKAGES_PER_ACCOUNT = 3
+UNPAID_PACKAGE_GIVES_WAY = 2 * DAY    # left alone this long, it makes room for another one
+
+# --- refused cards of one account ------------------------------------------------------------------
+REFUSED_CARDS_WINDOW = DAY
+REFUSED_CARDS_STOP = 3                # from here on no new payment page for a day
+REFUSED_CARDS_CLOSE = 5               # and here the page that is open is closed
+
+# --- presses of a buy button, before anybody has an account ----------------------------------------
+PRESSES_AN_HOUR, PRESSES_WITHOUT_SCRIPT = 12, 4
+CHOICE_IS_KEPT_FOR = 2 * HOUR         # what was chosen waits this long for the account
+
+# --- opening an account: the code sent to the address ----------------------------------------------
+CODE_WORKS_FOR = 15 * MINUTE
+CODE_TRIES = 5
+CODES_PER_ADDRESS_AN_HOUR = 3
+CODES_PER_VISITOR_AN_HOUR = 10
+CODES_ON_THE_SITE_AN_HOUR = 60        # what we mail to addresses nobody has confirmed yet
+
+# --- signing in and the password link --------------------------------------------------------------
+SIGN_INS_PER_VISITOR_AN_HOUR = 10
+SIGN_INS_PER_EMAIL_AN_HOUR = 10       # one email address, from wherever the tries come
+PASSWORD_LINKS_PER_VISITOR_AN_HOUR = 10
+PASSWORD_LINKS_PER_EMAIL_AN_HOUR = 3

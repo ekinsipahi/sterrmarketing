@@ -13,7 +13,9 @@ names no browser, and comes back again and again. So every guarded form carries 
          or one of the few people browsing without JavaScript, who still get through under a lower limit.
 
 With Cloudflare Turnstile keys set (apps/core/turnstile.py), a post that passes these also needs a Turnstile
-token Cloudflare accepts; without one the page asks for one more press.
+token Cloudflare accepts for that kind of form; without one the page asks for one more press. On the way to a
+payment (`strict`: the buy buttons, opening an account, its code) nothing goes through while Cloudflare can't be
+asked: the page says to try again in a minute. Signing in, the password link and the contact form go on without it.
 
 The callers then apply the limits: per address (apps.core.net.client_ip, the one Cloudflare saw, which a
 visitor cannot fake), per email where there is one, and a ceiling for the whole site as a circuit breaker.
@@ -32,7 +34,7 @@ SALT = "sterr.guard.stamp"
 MAX_AGE = 3 * 24 * 60 * 60      # seconds: older than this, the page asks for one more press
 HOUR = 60 * 60
 
-OK, BOT, AGAIN = "ok", "bot", "again"
+OK, BOT, AGAIN, LATER = "ok", "bot", "again", "later"
 
 # Programs that post without a browser. Every browser names itself, and so does every screen reader's browser.
 TOOLS = ("curl/", "wget/", "python-requests", "python-urllib", "python-httpx", "aiohttp", "go-http-client", "java/",
@@ -45,10 +47,11 @@ def stamp():
     return signing.dumps(int(time.time() * 1000), salt=SALT)
 
 
-def check(request, fast=1.0):
+def check(request, action, fast=1.0, strict=False):
     """What a post to a guarded form is: OK; BOT, to drop quietly (the trap was filled, no browser, a forged
-    stamp); or AGAIN, to show the page once more (no stamp, an old one, sent sooner than `fast` seconds after
-    the page was made, or, with Turnstile on, without a token Cloudflare accepts)."""
+    stamp); AGAIN, to show the page once more (no stamp, an old one, sent sooner than `fast` seconds after
+    the page was made, or, with Turnstile on, without a token Cloudflare accepts); or LATER, only when `strict`:
+    Cloudflare can't be asked right now. `action`: what the form is for (turnstile.BUY, SIGNUP, ...)."""
     post, agent = request.POST, request.META.get("HTTP_USER_AGENT", "").lower()
     reason = verdict = None
     if post.get("fax"):
@@ -68,10 +71,15 @@ def check(request, fast=1.0):
             verdict, reason = AGAIN, "old page"
         except (signing.BadSignature, TypeError, ValueError):
             verdict, reason = BOT, "forged stamp"
-    if verdict is None and turnstile.enabled():
-        passed, why = turnstile.verify(request)
-        if not passed:
+    if verdict is None and strict and not turnstile.guards_payments():
+        turnstile.log_what_is_missing()
+        verdict, reason = LATER, "the live site has no turnstile keys"
+    elif verdict is None and turnstile.enabled():
+        outcome, why = turnstile.verify(request, action)
+        if outcome == turnstile.REFUSED:
             verdict, reason = AGAIN, f"turnstile: {why}"
+        elif outcome == turnstile.UNREACHABLE and strict:
+            verdict, reason = LATER, f"turnstile: {why}"
     if verdict:
         logger.info("Bot check on %s: %s (%s)", request.path, verdict, reason)
         return verdict
@@ -98,3 +106,11 @@ def tally(key, window=HOUR):
     except ValueError:      # it ran out between the two calls
         cache.set(key, 1, window)
         return 1
+
+
+def untally(key):
+    """Take one count of `key` back: what it stood for did not happen."""
+    try:
+        cache.decr("guard:" + key)
+    except ValueError:      # its window is over
+        pass

@@ -1,20 +1,32 @@
 """Stripe for the monthly packages: Checkout in subscription mode and the customer portal (card, invoices,
 cancel). Payments run only with GROWTH_PAYMENTS on and both STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET set:
-without the second one a payment would reach Stripe and nobody here would hear of it. Otherwise the buy
-buttons become "write to us" links.
+without the second one a payment would reach Stripe and nobody here would hear of it. The live site also needs both
+Turnstile keys (core/turnstile.py). Otherwise the buy buttons become "write to us" links.
+
+open_page() is the only place that opens a payment page, for a package and for a website plan: it takes an account
+whose address is confirmed and nothing less. Which limits come before it: purchase.py.
 
 The Stripe account is shared with our other sites: every lookup is by an id this site stored, and its
-prices and portal configuration carry their own names (lookup_key, PORTAL_TAG)."""
+prices, customers and portal configuration carry their own names (lookup_key, metadata.site, PORTAL_TAG)."""
+import hashlib
 import json
 import logging
+import time
 from datetime import datetime, timezone as dt_timezone
 from decimal import Decimal
+from itertools import islice
+from typing import NamedTuple
 
 import stripe
 from django.conf import settings
 from django.core.cache import cache
+from django.core.exceptions import PermissionDenied
 
-from . import plan
+from apps.core import turnstile
+
+from . import limits, plan
+from .backends import address_confirmed
+from .constants import SITE_KEY
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +43,11 @@ def metadata(obj):
 
 
 def enabled():
-    return bool(settings.GROWTH_PAYMENTS and settings.STRIPE_SECRET_KEY and settings.STRIPE_WEBHOOK_SECRET)
+    """New payments may be taken."""
+    if not (settings.GROWTH_PAYMENTS and settings.STRIPE_SECRET_KEY and settings.STRIPE_WEBHOOK_SECRET):
+        return False
+    turnstile.log_what_is_missing()
+    return turnstile.guards_payments()
 
 
 def connected():
@@ -78,10 +94,41 @@ HANDLE_FIELD = "instagram"   # key of the username field on Stripe's payment pag
 HANDLE_FIELDS = {"instagram": HANDLE_FIELD, "tiktok": "tiktok"}   # the field's key per platform
 
 
-def create_checkout(sub, success_url, cancel_url, customer="", note="", handle_label="Username"):
+class Buyer(NamedTuple):
+    """Who a payment page is for."""
+
+    user: object        # the signed-in account
+    customer: str       # its Stripe customer (customer_for): Stripe shows that email address and nobody can change it there
+    visitor: str        # a mark of where the visitor comes from, for the limit per visitor (purchase._mark)
+    ask_phone: bool     # False when an earlier payment told us the phone number
+
+
+def open_page(buyer, params):
+    """A payment page (Stripe Checkout session) for an account: a package or a website plan, whatever `params` sells.
+    Nobody else gets one: not a visitor, not an account whose address nobody has confirmed."""
+    user = buyer.user
+    if user is None or not user.is_authenticated or not address_confirmed(user):
+        raise PermissionDenied("a payment page needs an account with a confirmed address")
+    params = {
+        **params,
+        "mode": "subscription",
+        "customer": buyer.customer,
+        "metadata": {**params["metadata"], "site": SITE_KEY, "visitor": buyer.visitor},     # read by pages_this_hour()
+        "expires_at": int(time.time()) + limits.PAGE_IS_OPEN_FOR,
+        "branding_settings": BRANDING,
+        # 3-D Secure: a fraud chargeback on a payment the bank confirmed is the bank's loss, and a stolen number
+        # without its owner's phone gets no further.
+        "payment_method_options": {"card": {"request_three_d_secure": settings.STRIPE_3DS}},
+    }
+    if buyer.ask_phone:
+        params["phone_number_collection"] = {"enabled": True}
+    return _client().v1.checkout.sessions.create(params=params)
+
+
+def create_checkout(sub, buyer, success_url, cancel_url, note="", handle_label="Username"):
     """The payment page of a package. It is also the order form: Stripe asks for the Instagram or TikTok username (a
-    required field of its own, filled in when we already know the account), the email and the phone number,
-    so the site asks for nothing. views.claim() reads them back from the paid session.
+    required field of its own, filled in when we already know the account) and, the first time, for the phone number,
+    so the site asks for neither. views.claim() reads them back from the paid session.
 
     `note`: the renewal and cancel terms, the public-account rule and the link to the terms, in the page's
     language, shown above the pay button (Markdown links work there)."""
@@ -99,7 +146,6 @@ def create_checkout(sub, success_url, cancel_url, customer="", note="", handle_l
     if sub.handle:
         field["text"]["default_value"] = sub.handle
     params = {
-        "mode": "subscription",
         "line_items": [line],
         "client_reference_id": str(sub.pk),
         "success_url": success_url,
@@ -108,22 +154,94 @@ def create_checkout(sub, success_url, cancel_url, customer="", note="", handle_l
         "metadata": metadata,
         "subscription_data": {"metadata": metadata, "description": name},
         "custom_fields": [field],
-        "branding_settings": BRANDING,
-        # 3D Secure whenever the card supports it: a fraud chargeback on an authenticated
-        # payment is the card issuer's liability.
-        "payment_method_options": {"card": {"request_three_d_secure": "any"}},
     }
     if note:
         params["custom_text"] = {"submit": {"message": note[:1200]}}
-    if customer:
-        params["customer"] = customer  # one Stripe customer per account: one portal for all packages
-    else:
-        # A first purchase: Stripe asks for the email (unless we already know it) and the phone number.
-        if sub.email:
-            params["customer_email"] = sub.email
-        if not sub.phone:
-            params["phone_number_collection"] = {"enabled": True}
-    return _client().v1.checkout.sessions.create(params=params)
+    return open_page(buyer, params)
+
+
+def customer_for(user, known=()):
+    """(id, made just now): the Stripe customer of an account. The one it has paid with (`known` ids) while it still
+    stands, else the one this site made for it before, else a new one. It carries this site's name and the account's
+    number, and always the account's own email address."""
+    client, ours = _client(), {"site": SITE_KEY, "user_id": str(user.pk)}
+    found, gone = None, ""
+    for customer_id in known:
+        try:
+            customer = client.v1.customers.retrieve(customer_id)
+        except stripe.InvalidRequestError:      # not in this Stripe account (a test key, or an account we left)
+            continue
+        if getattr(customer, "deleted", False):
+            gone = customer_id
+            continue
+        found = customer
+        break
+    if found is None:
+        same_email = client.v1.customers.list(params={"email": user.email, "limit": 100}).data
+        found = next((c for c in same_email if ours.items() <= metadata(c).items()), None)
+    if found is None:
+        # The key makes two presses in the same second get the same customer, not one each.
+        name = hashlib.sha256(f"{user.email} {gone}".encode()).hexdigest()[:16]
+        made = client.v1.customers.create(params={"email": user.email, "metadata": ours},
+                                          options={"idempotency_key": f"{PORTAL_TAG}-customer-{user.pk}-{name}"})
+        return made.id, True
+    if not ours.items() <= metadata(found).items() or (getattr(found, "email", None) or "").lower() != user.email.lower():
+        client.v1.customers.update(found.id, params={"email": user.email, "metadata": ours})
+    return found.id, False
+
+
+def customer_email(customer):
+    """The email address of a Stripe customer this site made, or "" for anybody else's (the account is shared)."""
+    try:
+        found = _client().v1.customers.retrieve(customer)
+    except stripe.InvalidRequestError:
+        return ""
+    return (getattr(found, "email", None) or "") if metadata(found).get("site") == SITE_KEY else ""
+
+
+def pages_opened(customer):
+    """(in the last hour, in the last day): how many payment pages a customer has been given."""
+    now = time.time()
+    made = [page.created for page in _client().v1.checkout.sessions.list(
+        params={"customer": customer, "created": {"gte": int(now) - limits.DAY}, "limit": 100}).data]
+    return sum(at > now - limits.HOUR for at in made), len(made)
+
+
+def pages_this_hour():
+    """The payment pages this site opened in the last hour, of both kinds, as the marks of who opened them (Buyer.visitor).
+    Stripe is asked: this worker's memory ends with a restart, and a site nobody visits for a while is put to sleep."""
+    pages = _client().v1.checkout.sessions.list(params={"created": {"gte": int(time.time()) - limits.HOUR}, "limit": 100})
+    ours = [metadata(page) for page in islice(pages.auto_paging_iter(), 500)]      # the account is shared: most are not ours
+    return [meta.get("visitor", "") for meta in ours if meta.get("site") == SITE_KEY]
+
+
+def refused_cards(customer):
+    """When the cards of a customer were refused in the last two days, oldest first (unix times).
+
+    A card its bank or Stripe Radar refuses leaves a failed charge. One that fails at 3-D Secure leaves no charge,
+    only the payment with its error; Stripe keeps the last error of a payment, so of several such tries on one page
+    we see one here (the webhook sees each: purchase.card_refused)."""
+    client, since = _client(), {"customer": customer, "limit": 100,
+                                "created": {"gte": int(time.time()) - 2 * limits.REFUSED_CARDS_WINDOW}}
+    refused = [charge.created for charge in client.v1.charges.list(params=since).data if charge.status == "failed"]
+    for payment in client.v1.payment_intents.list(params=since).data:
+        error = getattr(payment, "last_payment_error", None)
+        if error and not getattr(error, "charge", None):
+            refused.append(payment.created)
+    return sorted(refused)
+
+
+def close_pages(customer):
+    """Close the payment pages a customer has open; returns how many this call closed. A page that was paid, closed
+    or ran out in the meantime is left alone."""
+    client, closed = _client(), 0
+    for page in client.v1.checkout.sessions.list(params={"customer": customer, "status": "open", "limit": 100}).data:
+        try:
+            client.v1.checkout.sessions.expire(page.id)
+            closed += 1
+        except stripe.InvalidRequestError:
+            logger.info("Payment page %s was closed already", page.id)
+    return closed
 
 
 def typed_handle(session):

@@ -1,17 +1,19 @@
-"""The purchase: a button, then Stripe, then the account.
+"""The purchase: a button, an account, Stripe.
 
-There is no order form. A package button posts to order(); we save an unpaid package and open Stripe Checkout,
-which asks for the Instagram or TikTok username, the email, the phone and the card, once. The button's form says
-which platform (a hidden field: fixed on the Instagram and TikTok pages, set by the switch elsewhere). When the payment is confirmed
-(the webhook, or the buyer's return to the success page, whichever comes first) claim() reads the username,
-makes the account from that email and gives the package to it. Nobody fills in a form, creates an account,
-confirms an email or chooses a password before paying: each of those is a reason people give up on a purchase.
+There is no order form. A package button posts to order(); what was chosen waits in the visitor's session while they
+open an account or sign in, then Stripe Checkout asks for the Instagram or TikTok username, the phone and the card,
+once (purchase.py is that whole way). The button's form says which platform (a hidden field: fixed on the Instagram and
+TikTok pages, set by the switch elsewhere). When the payment is confirmed (the webhook, or the buyer's return to the
+success page, whichever comes first) claim() reads the username and the package starts.
+
+Until December 2026 a payment page opened for anybody and the account was made from the email typed at Stripe. That
+invites card testers, so now the account comes first. claim() and _may_sign_in() still know the old way, for payment
+pages that were opened before the change.
 
 Pressing the button is also how the terms are accepted: the sentence under every button says so, and the
 moment, the terms version, the IP and the browser are kept with the package."""
 import logging
-from datetime import datetime, timedelta, timezone as dt_timezone
-from urllib.parse import urlencode, urlsplit
+from datetime import datetime, timezone as dt_timezone
 
 from django.conf import settings
 from django.contrib.auth import get_user_model, login
@@ -27,37 +29,27 @@ from django.utils.http import urlsafe_base64_encode
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
-from apps.core import guard
+from apps.core import guard, turnstile
 from apps.core.ga4 import hashed_user_data
-from apps.core.net import client_ip
+from apps.core.net import visitor
 from apps.pages import site
 
-from . import billing, evidence, linksterr, plan
+from . import billing, evidence, limits, linksterr, plan, purchase
 from .backends import forget_unconfirmed_password
-from .constants import DEFAULT_PLATFORM, LAST_DAY, SITE_KEY, TERMS_VERSION, platform_or_default
-from .forms import ANYWHERE, HandleForm, usable_handle
+from .constants import LAST_DAY, SITE_KEY, platform_or_default
+from .forms import HandleForm, usable_handle
 from .models import AgencySubscription, Customer, Dispute, StripeEvent
 from .notifications import confirm_cancel, confirm_payment, notify_team, payment_notice, remind_renewal
+from .purchase import start_path
 from .ui import UI, ui
 
 logger = logging.getLogger(__name__)
 
-# Package presses an hour from one address (each opens a Stripe page): with the page's script, and without it
-# (a bot, or one of the few people without JavaScript). Then the whole site: past FLOOD new unpaid packages
-# an hour, far above any real day, the buttons pause for an hour rather than fill the database.
-RATE_LIMIT, NO_SCRIPT_LIMIT, FLOOD = 12, 4, 100
-SOURCE_FIELDS = ("source_page", "utm_source", "utm_medium", "utm_campaign", "gclid")
-ORDERS_KEY = "orders"   # session: the packages this browser started (who may be signed in after paying)
+ORDERS_KEY = "orders"   # session: the packages this browser started before accounts came first (see success)
 
 
 def google_enabled():
     return bool(settings.GOOGLE_OAUTH_CLIENT_ID and settings.GOOGLE_OAUTH_CLIENT_SECRET)
-
-
-def see_other(url):
-    response = redirect(url)
-    response.status_code = 303
-    return response
 
 
 def agree_label(code):
@@ -66,13 +58,6 @@ def agree_label(code):
     link = '<a href="{}" target="_blank" rel="noopener">{}</a>'
     return format_html(gu["agree"], terms=format_html(link, site.PATHS["terms"][code], gu["terms_word"]),
                        privacy=format_html(link, site.PATHS["privacy"][code], gu["privacy_word"]))
-
-
-def start_path(code, platform=DEFAULT_PLATFORM, **query):
-    """'Choose your package' for a platform (TikTok: ?for=tiktok), with more of the query if given."""
-    if platform == "tiktok":
-        query = {"for": "tiktok", **query}
-    return site.START[code] + (f"?{urlencode(query)}" if query else "")
 
 
 def order_context(request, code, platform=None, chosen=None):
@@ -103,105 +88,47 @@ def start(request, lang):
     gu = ui(lang)
     ctx = site.shell(lang, "start")
     ctx.update(order_context(request, lang, chosen=request.GET.get("for")))
-    error = request.GET.get("error")
     ctx.update(robots="noindex, follow", canonical_url=settings.SITE_URL + site.START[lang], focused=True,
-               canceled=request.GET.get("canceled") == "1",
-               order_error={"rate": gu["err_rate"], "payment": gu["err_payment"], "again": gu["err_again"]}.get(error, ""))
+               canceled=request.GET.get("canceled") == "1", buy_error=purchase.error_note(request, gu))
     return render(request, "growth/start.html", ctx)
 
 
-def _came_from(request):
-    """The page the button was on, for the package's source (the script sends the landing page when it can)."""
-    referer = urlsplit(request.META.get("HTTP_REFERER", ""))
-    return referer.path if referer.netloc == request.get_host() else ""
+def pressed_too_often(request):
+    """True when this visitor has pressed the buy buttons more often than a person does."""
+    limit = limits.PRESSES_AN_HOUR if guard.pressed(request) else limits.PRESSES_WITHOUT_SCRIPT
+    return guard.tally(f"press:{visitor(request)}") > limit
 
 
 @require_POST
 def order(request):
-    """A package button: save the unpaid package, then straight to Stripe Checkout."""
+    """A package button. What was chosen is kept in the session; the next page is the account, or the payment page for
+    whoever is signed in (purchase.go_on)."""
     code = request.POST.get("lang")
     if code not in UI:
         raise Http404
+    if not billing.enabled():
+        return redirect(site.PATHS["contact"][code])
     platform = platform_or_default(request.POST.get("platform"))
     back = start_path(code, platform)
-    verdict = guard.check(request)
+    verdict = guard.check(request, turnstile.BUY, strict=True)
     if verdict == guard.BOT:
-        return redirect(back)                    # quietly: nothing saved, no payment page
-    if verdict == guard.AGAIN:
-        return redirect(start_path(code, platform, error="again"))
+        return redirect(back)                    # quietly: nothing is kept, no next page
+    if verdict != guard.OK:
+        return redirect(start_path(code, platform, error=verdict))
     package = plan.PLAN_BY_KEY.get(request.POST.get("plan"))
     if package is None:
         return redirect(back)
-    if not billing.enabled():
-        return redirect(site.PATHS["contact"][code])
-    ip = client_ip(request)
-    limit = RATE_LIMIT if guard.pressed(request) else NO_SCRIPT_LIMIT
-    if guard.tally(f"order:{ip}") > limit or _flooded():
+    if pressed_too_often(request):
         return redirect(start_path(code, platform, error="rate"))
-
-    user = request.user if request.user.is_authenticated else None
-    fields = {
-        "email": user.email if user else "", "location": ANYWHERE,
-        "plan": package["key"], "amount": package["price"], "lang": code, "ip": ip,
-        # Pressing the button accepts the terms (the sentence under it): when, which version, from which browser.
-        "terms_accepted_at": timezone.now(), "terms_version": TERMS_VERSION,
-        "user_agent": request.META.get("HTTP_USER_AGENT", "")[:300],
-        **{f: request.POST.get(f, "")[:300 if f == "source_page" else 150] for f in SOURCE_FIELDS},
-    }
-    fields["source_page"] = fields["source_page"] or _came_from(request)[:300]
-    # Pressing the same button again (after leaving Stripe without paying) reuses the unpaid package. A
-    # different size makes a new one: every Checkout session stays tied to the package it was opened for.
-    mine = request.session.get(ORDERS_KEY, [])
-    unpaid = AgencySubscription.objects.filter(platform=platform, plan=package["key"], status="pending", started_at=None)
-    sub = (unpaid.filter(user=user) if user else unpaid.filter(user=None, pk__in=mine)).first()
-    if sub is None:
-        # A customer adding a package: Stripe's username field starts with the account they already promote there.
-        known = (AgencySubscription.objects.filter(user=user, platform=platform).exclude(handle="")
-                 .values_list("handle", flat=True).first() if user else "") or ""
-        sub = AgencySubscription.objects.create(user=user, platform=platform, handle=known, **fields)
-    else:
-        for name, value in fields.items():
-            setattr(sub, name, value)
-        sub.save()
-    request.session[ORDERS_KEY] = ([pk for pk in mine if pk != sub.pk] + [sub.pk])[-10:]
-    try:
-        return see_other(start_checkout(sub, start_path(code, platform, canceled=1)))
-    except Exception:
-        logger.exception("Stripe checkout failed for subscription #%s", sub.pk)
-        return redirect(start_path(code, platform, error="payment"))
-
-
-def _flooded():
-    """True when the whole site has made FLOOD unpaid packages in the last hour: bots, not buyers."""
-    made = AgencySubscription.objects.filter(started_at=None, created_at__gte=timezone.now() - timedelta(hours=1)).count()
-    if made >= FLOOD:
-        logger.warning("Bot check: %s unpaid packages in the last hour; package buttons paused", made)
-        return True
-    return False
-
-
-def start_checkout(sub, cancel_path):
-    """Create the Stripe Checkout session for an unpaid package and return its URL."""
-    gu = ui(sub.lang, sub.platform)
-    success_url = (f"{settings.SITE_URL}{reverse('growth:success')}?lang={sub.lang}&sub={sub.pk}"
-                   "&session_id={CHECKOUT_SESSION_ID}")
-    customer = (AgencySubscription.objects.filter(user_id=sub.user_id).exclude(stripe_customer_id="")
-                .values_list("stripe_customer_id", flat=True).first()) if sub.user_id else ""
-    note = (gu["stripe_note"].replace("{policy}", gu["policy"])
-            .replace("{terms_url}", settings.SITE_URL + site.PATHS["terms"][sub.lang])
-            .replace("{privacy_url}", settings.SITE_URL + site.PATHS["privacy"][sub.lang]))
-    session = billing.create_checkout(sub, success_url, settings.SITE_URL + cancel_path, customer=customer or "",
-                                      note=note, handle_label=gu["stripe_handle"])
-    sub.stripe_checkout_session_id = session.id
-    sub.save(update_fields=["stripe_checkout_session_id", "updated_at"])
-    return session.url
+    purchase.keep(request, "package", package["key"], code, platform=platform)
+    return purchase.go_on(request, code)
 
 
 def claim(sub_id, session):
     """Give a paid package its owner and its Instagram or TikTok account. `session`: the paid Checkout session as a dict.
 
-    A package bought without signing in has no owner: the account is the one with the email typed at
-    Stripe, made now if there is none. The username typed at Stripe becomes the package's account; when it
+    A package from a payment page opened before accounts came first has no owner: the account is the one with the
+    email typed at Stripe, made now if there is none. The username typed at Stripe becomes the package's account; when it
     cannot be one (spaces, a sentence, an emoji) the package stays without it, what was typed is kept in the
     note, and the dashboard asks for it. The phone number typed at Stripe is kept for the team. Runs from the
     webhook and from the success page; whichever comes second finds the work done."""
@@ -356,8 +283,9 @@ def send_reminder(sub):
 
 
 def _may_sign_in(sub):
-    """An account that exists only because of this payment: nobody has ever signed in to it, it has no password
-    and nothing else was bought with its address. Only such an account is opened for the buyer on the success page.
+    """An account that exists only because of this payment (a payment page opened before accounts came first): nobody
+    has ever signed in to it, it has no password and nothing else was bought with its address. Only such an account is
+    opened for the buyer on the success page.
     Anybody can type somebody else's address at Stripe: an account that already had an owner, that holds another
     package or a website plan, or that comes from our other site, opens with its password or the emailed link."""
     from apps.pages.models import Lead
@@ -374,7 +302,7 @@ def success(request):
     code = code if code in UI else "en"
     ctx = site.shell(code, "start")
     ctx.update(robots="noindex, nofollow", focused=True)
-    sub, purchase = None, None
+    sub, bought = None, None
     sub_id = request.GET.get("sub", "")
     session_id = request.GET.get("session_id", "")
     mine = request.session.get(ORDERS_KEY, [])
@@ -384,7 +312,7 @@ def success(request):
         if found is not None and (found.pk in mine or (request.user.is_authenticated and found.user_id == request.user.pk)):
             sub = found
     ours = sub is not None and bool(session_id) and session_id == sub.stripe_checkout_session_id
-    if sub is not None and session_id and billing.enabled():
+    if sub is not None and session_id and billing.connected():      # it may have been paid just before payments closed
         try:
             session = billing.retrieve_checkout(session_id)
             session = session.to_dict() if hasattr(session, "to_dict") else dict(session)
@@ -398,14 +326,15 @@ def success(request):
     is_paid = sub is not None and sub.status == "active"
     gu = ctx["gu"] = ui(code, sub.platform if sub is not None else None)
     if ours and is_paid:
-        # The buyer is taken into the account this payment made, on the device they paid from.
+        # From a payment page of before: the buyer is taken into the account this payment made, on the device they
+        # paid from. Everybody else is signed in already.
         if not request.user.is_authenticated and sub.pk in mine and _may_sign_in(sub):
             login(request, sub.user)
             request.session["growth_signup"] = {"method": "checkout", "language": code}
             request.session[ORDERS_KEY] = mine
         seen = request.session.get("growth_purchases", [])
         if session_id not in seen:
-            purchase = {
+            bought = {
                 "transaction_id": session_id, "value": float(sub.amount), "currency": "USD", "language": code,
                 "items": [{"item_id": f"{sub.platform}_{sub.plan}", "item_name": f"{sub.platform_name} {sub.get_plan_display()}",
                            "price": float(sub.amount), "quantity": 1}],
@@ -418,7 +347,7 @@ def success(request):
         text = gu[words].replace("{handle}", sub.handle).replace("{package}", gu[f"plan_{sub.plan}"])
     owner = sub is not None and request.user.is_authenticated and sub.user_id == request.user.pk
     needs_handle = is_paid and not sub.handle
-    ctx.update(sub=sub, paid=is_paid, success_text=text, purchase_event=purchase, owner=owner, needs_handle=needs_handle,
+    ctx.update(sub=sub, paid=is_paid, success_text=text, purchase_event=bought, owner=owner, needs_handle=needs_handle,
                handle_form=HandleForm(ui=gu) if needs_handle and owner else None,
                needs_password=owner and not request.user.has_usable_password(),
                sent_to=gu["success_email"].replace("{email}", sub.email) if is_paid and sub.email else "",
@@ -567,6 +496,8 @@ def _on_dispute(obj):
 HANDLERS = {
     "charge.dispute.created": _on_dispute,
     "charge.dispute.closed": _on_dispute,
+    "charge.failed": purchase.card_refused,
+    "payment_intent.payment_failed": purchase.card_refused,
     "checkout.session.completed": _on_checkout,
     "checkout.session.async_payment_succeeded": _on_checkout,
     "invoice.paid": _on_invoice_paid,

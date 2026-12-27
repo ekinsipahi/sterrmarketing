@@ -7,8 +7,8 @@ prices), {r_starter} {r_rising} {r_pro} (typical follower ranges), {w_spark} {w_
 
 House rules, checked by apps/pages/validate.py: numbers are typical ranges; likes, comments and views are
 only sold inside packages; nobody chooses which posts get attention or which country followers come from; we
-never ask for a password; the delivery network is "our own network"; no reply-time promise; no customer
-counts or invented reviews.
+never ask for the password of an Instagram or TikTok account (an account here has its own, so say which one is
+meant); the delivery network is "our own network"; no reply-time promise; no customer counts or invented reviews.
 
 A block may carry "id" (an anchor other pages link to) and "to" + "to_label" (a button to another page)."""
 from . import en_guides, en_web
@@ -54,21 +54,18 @@ CHROME = {
     "audience_section": ("Before you pay: ", "who will actually see you."),
     "audience_section_lead": "Most services hide this. We publish it, because a follower from the wrong audience is worth less to you than no follower at all.",
     "audience_points": ["Taken from the last 30 days of our network.", "Nobody picks a country: this is who arrives.", "If your audience speaks a language that is small here, write to us first."],
-    "closing_title": ("Ready when you are. ", "Two taps to start."),
-    "closing_text": "Pick a package and pay on Stripe, where you also type your Instagram or TikTok username. Nothing to fill in here. Cancel in your account, any day.",
+    "closing_title": ("Ready when you are. ", "Three steps to start."),
+    "closing_text": "Pick a package, open your account with Google or your email, and pay on Stripe, where you also type your Instagram or TikTok username. Cancel in your account, any day.",
     "closing_web_title": ("See the plans, ", "or ask us first."),
-    "closing_web_text": "Start a plan on Stripe today, or write to us on WhatsApp and tell us about the business. Either way a person reads it.",
+    "closing_web_text": "Open your account and start a plan today, or write to us on WhatsApp and tell us about the business. Either way a person reads it.",
     "closing_web_cta": "See the plans, from {w_spark} a month",
     "web_plans_title": ("Three plans. ", "Each starts with your website."),
     "web_plans_lead": "Monthly. Ad spend is separate and goes straight to Google or Meta.",
     "web_start": "Start {name}",
     "web_ask": "Ask about {name}",
-    "web_start_note": "Opens secure payment on Stripe. Billed monthly, cancel any time.",
+    "web_start_note": "First your account, then secure payment on Stripe. Billed monthly, cancel any time.",
     "web_ask_note": "Prices are monthly, plus KDV. Write to us and we'll start with an invoice.",
     "web_canceled": "You left before paying, and nothing was charged.",
-    "web_pay_error": "We couldn't open the payment page. Please try again, or write to us.",
-    "web_rate": "Too many attempts from this connection. Please try again in a little while, or write to us.",
-    "web_again": "Please press once more. We check every press for bots: this one came very quickly, from a page left open for a long time, or before the security check had finished.",
     "web_hero_points_title": "What every plan includes",
     "work_title": ("Work you can open ", "before you decide."),
     "work_lead": "These are sites we built and run. Click through them, then read what our clients wrote about us on Google.",
@@ -83,7 +80,7 @@ CHROME = {
         ("Company", "Sterr Technologies OÜ, Tallinn, Estonia (EU). Registry code 17591465."),
         ("Founded", "2026"),
         ("Payments", "Taken by Stripe. We never see your card."),
-        ("Your account", "We only need the username. Nobody here will ever ask for your password."),
+        ("Your account", "We only need the username. Nobody here will ever ask for your Instagram or TikTok password."),
     ],
     # The way from one platform's package page to the other's (at the end of its buy box).
     "other_platform": {"instagram": "Your account is on TikTok? See the TikTok packages",
@@ -151,8 +148,8 @@ PAGES = {
             ("What does Sterr Marketing do for a local business?", "We build your website and run what brings customers to it: your Google Business Profile, your reviews, ads on Google or Meta, and the way AI assistants describe you. Every call and message lands in one list, and you get a report every month."),
             ("How much does it cost?", "Plans start at {w_spark} a month and cover the website, the profile work, the CRM set-up and the monthly work. Ad spend is separate and goes straight to Google or Meta."),
             ("What if it brings no customers?", "If the system doesn't bring your business customers in the first 90 days, we refund what you paid."),
-            ("How do I start?", "Pick a plan on the local business page and pay on Stripe, or write to us first on WhatsApp. There is no brief to fill in before you start; we arrange the rest with you afterwards."),
-            ("Do you also work on Instagram and TikTok?", "Yes. For a fixed monthly price we show your account to the real people who visit our own network and ask them to follow you. Each one decides. We never ask for your password."),
+            ("How do I start?", "Pick a plan on the local business page, open your account with Google or your email, and pay on Stripe. Or write to us first on WhatsApp. There is no brief to fill in before you start; we arrange the rest with you afterwards."),
+            ("Do you also work on Instagram and TikTok?", "Yes. For a fixed monthly price we show your account to the real people who visit our own network and ask them to follow you. Each one decides. We never ask for your Instagram or TikTok password."),
         ],
     },
     # ------------------------------------------------------------------------------------------------
@@ -283,7 +280,7 @@ PAGES = {
             ("What if I get fewer followers than the range?", "A paid month that ends below its range leaves a balance. We record it and deliver it in the following months on top of their normal growth, at no extra charge, even if you cancel."),
             ("Do I need a business account or an ad account?", "No. Any public account works, personal, creator or business. We don't use Ads Manager at all, and nothing is marked as sponsored."),
             ("Is it safe for my account?", "We never sign in to your account, and nothing automated touches it. Real people visiting a public profile and following it is what Instagram is for."),
-            ("Can I pay with Apple Pay or Google Pay?", "Yes. Stripe takes the payment: card, Apple Pay or Google Pay. You type your Instagram username on the same payment page, and your account here is made from the email you pay with."),
+            ("Can I pay with Apple Pay or Google Pay?", "Yes. Stripe takes the payment: card, Apple Pay or Google Pay. You open your account here first, with Google or your email, and type your Instagram username on the payment page."),
         ],
         "related": ["tiktok", "marketing", "g_followers"],
     },
@@ -405,7 +402,7 @@ PAGES = {
             ("Can I buy followers to go LIVE on TikTok?", "You can grow towards it with real followers. TikTok sets who may go LIVE, with a follower count and an age that it has changed over time and by country, so check the current rule in the app. The table above shows roughly how long the road to 1,000 followers is."),
             ("What if I get fewer followers than the range?", "A paid month that ends below its range leaves a balance. We record it and deliver it in the following months on top of their normal growth, at no extra charge, even if you cancel."),
             ("Is it safe for my TikTok account?", "We never sign in to your account and never ask for your password, and nothing automated touches it. Real people visiting a public profile and following it is what TikTok is for."),
-            ("Can I pay with Apple Pay or Google Pay?", "Yes. Stripe takes the payment: card, Apple Pay or Google Pay. You type your TikTok username on the same payment page, and your account here is made from the email you pay with."),
+            ("Can I pay with Apple Pay or Google Pay?", "Yes. Stripe takes the payment: card, Apple Pay or Google Pay. You open your account here first, with Google or your email, and type your TikTok username on the payment page."),
         ],
         "related": ["promotion", "influencer", "g_influencer"],
     },
@@ -450,7 +447,7 @@ PAGES = {
             {"kind": "plans"},
             {"kind": "list", "title": ("How a month runs, ", "from your side."),
              "items": [
-                 ("Day one", "You pick a package and pay on Stripe, where you type the username. Your profile enters the network when the payment is confirmed."),
+                 ("Day one", "You pick a package, open your account and pay on Stripe, where you type the username. Your profile enters the network when the payment is confirmed."),
                  ("Every day", "People arrive a few at a time. You post as usual; they react to what they see first."),
                  ("Any time", "Open the dashboard: new followers and profile visits per day, the countries, and an estimate for the next 30 days."),
              ]},
@@ -555,7 +552,7 @@ PAGES = {
         "related": ["local", "g_maps", "guides"],
     },
     # ------------------------------------------------------------------------------------------------
-    # The only form on the site.
+    # The form for a message. (Those of the account area are in apps/growth.)
     "contact": {
         "title": "Contact Sterr Marketing: WhatsApp, Email or a Short Note",
         "description": "Write to Sterr Marketing on WhatsApp or by email, or leave three lines here. A person reads every message.",
@@ -574,7 +571,7 @@ PAGES = {
         "done_title": "Thanks. We have it.",
         "done_text": "We'll read what you sent and answer where you asked us to.",
         "paid_title": "Payment received. Welcome.",
-        "paid_text": "Your plan is active and the receipt is in your email. We'll write to the email and phone you gave at payment to arrange the first call.",
+        "paid_text": "Your plan is active and the receipt is in your email. We'll use the email of your account and the phone number from the payment to arrange the first call.",
     },
 }
 PAGES.update(en_web.PAGES)
@@ -589,7 +586,7 @@ LEGAL = {
             ("Who we are", ["These terms govern the use of sterrmarketing.com (the “Site”), run by Sterr Technologies OÜ, a private limited company registered in Estonia (registry code 17591465), Tornimäe tn 5, 10145 Tallinn, Estonia (“Sterr Marketing”, “we”). By using the Site, and by starting a payment from it, you accept them."]),
             ("1. Monthly packages for Instagram and TikTok", [
                 "Growth is sold only as monthly packages, in three sizes: {p_starter}, {p_rising} or {p_pro} a month. A package is a subscription that renews every month until it is canceled. Payment is taken by Stripe.",
-                "To start a package we need the username of your Instagram or TikTok account, which you type on Stripe's payment page together with your email, phone and payment details; your account on the Site is created from that email. If the username cannot be read, we ask for it in your dashboard, and the promotion starts once it is given. We never ask for your password.",
+                "To start a package you first open an account on the Site, with Google or with an email address that you confirm with a code we send to it. We also need the username of your Instagram or TikTok account, which you type on Stripe's payment page together with your phone and payment details. If the username cannot be read, we ask for it in your dashboard, and the promotion starts once it is given. We never ask for the password of your Instagram or TikTok account.",
                 "In every package, we show the profile to real people who visit our own network and ask them to follow, like, watch and comment; each person decides whether to do so. For that reason the monthly follower, like and comment figures on the Site are typical ranges, not fixed counts we commit to. Delivery is spread over each 30-day period, and the account must stay public while the package runs. Likes, views and comments are not sold on their own. Neither the posts that receive attention nor the countries followers come from can be selected: the audience reflects who is in our network at the time, as published on the Site.",
                 "Three days before each renewal we email a reminder with the renewal date, the amount and how to cancel. You can cancel at any time with the “Cancel subscription” button in your dashboard or on the billing page, with no call or approval; the cancellation is confirmed by email at once. Canceling stops the next payment; the paid period runs to its end, and the cancellation can be taken back before then. Because the service starts with the payment, fees for paid periods are not refunded.",
             ]),
@@ -599,7 +596,7 @@ LEGAL = {
                 "Your profile must stay public and reachable for completion. The balance is a service obligation measured in followers. This policy does not limit mandatory consumer rights, applicable refund rights or the right to dispute a payment.",
             ]),
             ("2. Website + customer acquisition plans", [
-                "The plans (Spark {w_spark}, Momentum {w_momentum}, Dominance {w_dominance} a month) are monthly subscriptions covering the building of a website, the set-up of a CRM, visibility work for search, maps and AI answers, and monthly advertising and content work as described on the Site. Advertising budgets paid to platforms are not included. The detailed scope is agreed with you in writing after you start.",
+                "The plans (Spark {w_spark}, Momentum {w_momentum}, Dominance {w_dominance} a month) are monthly subscriptions covering the building of a website, the set-up of a CRM, visibility work for search, maps and AI answers, and monthly advertising and content work as described on the Site. Advertising budgets paid to platforms are not included. A plan that is paid online also starts with an account on the Site. The detailed scope is agreed with you in writing after you start.",
                 "If the system we build does not bring your business customers within the first 90 days, we refund the plan fees you paid for that period on request. Marketing results otherwise depend on many factors, including your market, your offer and how enquiries are handled, and past work shown on the Site does not mean the same result for every business.",
             ]),
             ("3. Guides", ["The guides on the Site are general information, written to the best of our knowledge on the date shown. Platforms such as Instagram and Google change their products and rules; check their own help pages before acting on a detail."]),
@@ -617,19 +614,20 @@ LEGAL = {
         "sections": [
             ("Who is responsible", ["Sterr Technologies OÜ (registry code 17591465), Tornimäe tn 5, 10145 Tallinn, Estonia, is the controller of the personal data handled on sterrmarketing.com."]),
             ("1. What we collect", [
-                "Packages and accounts: the package you chose, and the Instagram or TikTok username, email address and phone number you give to Stripe at checkout. If you choose a password we keep only an irreversible hash of it; with Google sign-in, the email and name Google has verified. We keep your subscription's status and periods and the delivery numbers shown in your dashboard. We never ask for the password of your Instagram or TikTok account.",
-                "Payments: Stripe processes them. Your card details never reach us; we keep only payment and subscription identifiers.",
-                "Website plans: the name, email, phone and business name you give to Stripe at checkout.",
+                "Accounts: the email address you open your account with and that it is confirmed. If you choose a password we keep only an irreversible hash of it, and the code we send to your address is kept only as a hash too; with Google sign-in, the email and name Google has verified. What you chose before opening the account, and a sign-up you have not finished, wait in your session on our server and are not turned into an account or an order. We never ask for the password of your Instagram or TikTok account.",
+                "Packages: the package you chose, and the Instagram or TikTok username and phone number you give to Stripe at checkout. We keep your subscription's status and periods and the delivery numbers shown in your dashboard.",
+                "Payments: Stripe processes them. When you go to the payment page we give Stripe your email address, the number of your account and a mark made from your IP address, from which the address cannot be read. Your card details never reach us; we keep only payment and subscription identifiers. To stop people who try out stolen cards, we ask Stripe how many payment pages your account has opened and how many cards were refused, and when.",
+                "Website plans: the email of your account, and the name, phone and business name you give to Stripe at checkout.",
                 "Messages: the name, the phone number or email address and the message you send through the contact form.",
                 "Technical data: IP address, browser information, the page a purchase was started from and campaign parameters (UTM, Google Ads click id) if present.",
-                "Bot check: the buttons and forms that start a payment or send a message are checked for bots, by us and by Cloudflare Turnstile. Turnstile looks at technical signals from your browser and connection, sometimes asks you to tick a box, and sets no advertising cookies; Cloudflare processes that data for the check.",
+                "Bot check: the buttons and forms that start a payment, open an account, sign in or send a message are checked for bots, by us and by Cloudflare Turnstile. Turnstile looks at technical signals from your browser and connection, sometimes asks you to tick a box, and sets no advertising cookies; Cloudflare processes that data for the check.",
                 "Analytics: only if you agree in the banner, Google Analytics collects usage data with cookies. Without your agreement no analytics cookie is set.",
             ]),
-            ("2. Why we use it", ["To deliver the package or plan you ordered and show its progress in your dashboard; to contact you about it; to answer your messages; to prevent abuse and handle payment disputes; to measure how the Site performs; and to meet legal obligations."]),
+            ("2. Why we use it", ["To open your account and check that the email address is yours; to deliver the package or plan you ordered and show its progress in your dashboard; to contact you about it; to answer your messages; to prevent abuse and handle payment disputes; to measure how the Site performs; and to meet legal obligations."]),
             ("3. Legal bases", ["Performance of a contract with you, our legitimate interests (security, service quality, defending disputes), legal obligations, and your consent where required (GDPR Article 6)."]),
             ("4. Who receives it", ["We do not sell personal data. It is shared only with providers that help us run the Site and the service, and only as far as needed: hosting and database, payments (Stripe), email delivery, website security and the bot check (Cloudflare), our own delivery network (your public username and package), and analytics if you agreed. It may be disclosed to authorities where the law requires."]),
             ("5. Transfers", ["Some providers are in the European Union and some in the United States. Transfers outside the EU rely on the safeguards the GDPR provides, such as standard contractual clauses."]),
-            ("6. How long we keep it", ["Account and package data for as long as your account exists, and afterwards for the periods the law requires for accounting and disputes. Messages that do not become a contract for up to 24 months. Then the data is deleted or anonymised."]),
+            ("6. How long we keep it", ["Account and package data for as long as your account exists, and afterwards for the periods the law requires for accounting and disputes. Messages that do not become a contract for up to 24 months. A sign-up you do not finish ends with your session, at the latest 60 days after your last visit. Then the data is deleted or anonymised."]),
             ("7. Security", ["Encrypted connections (HTTPS), restricted access and authorisation."]),
             ("8. Your rights", ["You may ask for access to your data, its correction or deletion, restriction of or objection to processing, and data portability, and you may withdraw consent at any time. You may complain to the Estonian Data Protection Inspectorate (Andmekaitse Inspektsioon) or to the authority where you live."]),
             ("9. Contact", ["{contact}"]),

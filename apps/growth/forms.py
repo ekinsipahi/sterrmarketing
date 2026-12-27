@@ -60,8 +60,8 @@ def usable_handle(value):
 
 
 class HandleForm(_UIForm):
-    """The only field of the purchase we ever show ourselves: the Instagram or TikTok username, asked in the
-    dashboard when what was typed on Stripe's payment page could not be read. `ui`: the package's platform words."""
+    """The Instagram or TikTok username, asked in the dashboard only when what was typed on Stripe's payment page could
+    not be read. `ui`: the package's platform words."""
 
     handle = forms.CharField(max_length=120)
     labels = {"handle": "f_handle"}
@@ -84,6 +84,32 @@ class LoginForm(_UIForm):
     password = forms.CharField(widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}), strip=False)
     labels = {"email": "f_email", "password": "f_password"}
     placeholders = {"email": "f_email_ph"}
+
+
+class SignupForm(_UIForm):
+    """An address and one password. A longer form would lose the buyer; everything else is asked once, at Stripe."""
+
+    email = forms.EmailField(max_length=150)
+    password = forms.CharField(widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}), strip=False)
+    labels = {"email": "f_email", "password": "f_password"}
+    placeholders = {"email": "f_email_ph"}
+
+    def clean_password(self):
+        return self._password()
+
+
+class CodeForm(_UIForm):
+    """The six digits from the email. '123 456' and '123-456' are read as well."""
+
+    code = forms.CharField(max_length=20, widget=forms.TextInput(attrs={
+        "autocomplete": "one-time-code", "inputmode": "numeric", "enterkeyhint": "go", "autocapitalize": "none", "spellcheck": "false"}))
+    labels = {"code": "f_code"}
+
+    def clean_code(self):
+        digits = re.sub(r"[^0-9]", "", self.cleaned_data["code"])
+        if len(digits) != 6:
+            raise forms.ValidationError(self.ui.get("err_code_digits", "The code has six digits."))
+        return digits
 
 
 class ResetRequestForm(_UIForm):

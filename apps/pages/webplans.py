@@ -1,10 +1,10 @@
 """The website + customer acquisition plans: a site built start to finish, the work that brings customers to it,
 and visibility in Google and in AI answers. Monthly.
 
-English: "Start" opens Stripe Checkout (US dollars), from a page or from the customer's dashboard. Turkish:
-prices are in lira + KDV and need an invoice, so the button leads to the contact page. A paid session arrives
-through the growth webhook (apps.growth.views._on_checkout), which hands every session whose metadata.app is
-APP to on_paid()."""
+English: "Start" leads to Stripe Checkout (US dollars), from a page or from the customer's dashboard, through an
+account (apps/growth/purchase.py). Turkish: prices are in lira + KDV and need an invoice, so the button leads to
+the contact page. A paid session arrives through the growth webhook (apps.growth.views._on_checkout), which hands
+every session whose metadata.app is APP to on_paid()."""
 from datetime import datetime, timezone as dt_timezone
 
 from django.conf import settings
@@ -53,34 +53,25 @@ def lookup_key(key):
     return f"sterrmarketing_website_{key}_monthly_usd"
 
 
-def create_session(key, source="", back="", email="", customer=""):
-    """A Stripe Checkout session for a monthly plan in US dollars; returns its URL. `back`: where a buyer who
-    leaves without paying returns (a path of ours). `customer` / `email`: the signed-in buyer's Stripe customer,
-    or their email, so a plan bought from the dashboard lands on the same account."""
-    meta = {"app": APP, "plan": key, "currency": "usd", "lang": "en", "source_page": source[:300]}
+def create_session(buyer, key, back="", source="", terms=""):
+    """A Stripe Checkout session for a monthly plan in US dollars; returns its URL. `buyer`: the account (billing.Buyer).
+    `back`: where one who leaves without paying returns (a path of ours). `terms`: which version of the terms was
+    accepted and when; Stripe keeps it with the payment."""
+    meta = {"app": APP, "plan": key, "currency": "usd", "lang": "en", "source_page": source[:300], "terms": terms}
     back = settings.SITE_URL + (back or site.PATHS["websites"]["en"])
     price = billing.price_by_key(lookup_key(key), PRICES[key]["usd"] * 100)
-    params = {
-        "mode": "subscription",
+    return billing.open_page(buyer, {
         # The price setup_stripe made (its product puts this site's name on the card statement), else an inline one.
         "line_items": [{"quantity": 1, "price": price} if price else {"quantity": 1, "price_data": {
             "currency": "usd", "unit_amount": PRICES[key]["usd"] * 100, "recurring": {"interval": "month"},
             "product_data": {"name": product_name(key)}}}],
-        "branding_settings": billing.BRANDING,
         "billing_address_collection": "auto",
         "custom_fields": [{"key": "business", "type": "text", "label": {"type": "custom", "custom": "Business name"}}],
         "success_url": f"{settings.SITE_URL}{reverse('pages:done')}?paid=1",
         "cancel_url": f"{back}{'&' if '?' in back else '?'}canceled=1#plans",
         "metadata": meta,
         "subscription_data": {"metadata": meta},
-    }
-    if customer:
-        params["customer"] = customer
-    else:
-        params["phone_number_collection"] = {"enabled": True}
-        if email:
-            params["customer_email"] = email
-    return billing._client().v1.checkout.sessions.create(params=params).url
+    }).url
 
 
 def notify(lead):

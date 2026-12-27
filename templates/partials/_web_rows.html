@@ -1,6 +1,6 @@
-{# The three website plans as rows. English: one tap opens the payment page. Turkish (lira and an invoice): each row leads to the contact page about that plan. `back`: where a buyer who leaves the payment page returns. #}
+{# The three website plans as rows. English: one tap leads to the payment page, through the account. Turkish (lira and an invoice): each row leads to the contact page about that plan. `back`: where a buyer who leaves the payment page returns. #}
 {% if web_pays_online %}<form class="pick" method="post" action="{{ web_checkout }}" data-buy>
-  {% csrf_token %}<input type="hidden" name="lang" value="{{ lang }}"><input type="hidden" name="back" value="{{ back }}">{% include "partials/_source_fields.html" %}{% include "partials/_guard.html" %}
+  {% csrf_token %}<input type="hidden" name="lang" value="{{ lang }}"><input type="hidden" name="back" value="{{ back }}">{% include "partials/_source_fields.html" %}{% include "partials/_guard.html" with action="buy" %}
   {% for pl in web_plans %}<button class="opt opt--go{% if pl.popular %} opt--top{% endif %}" type="submit" name="plan" value="{{ pl.key }}" data-name="{{ pl.name }}" data-price="{{ pl.value }}" data-kind="website">
     <span class="opt__name">{{ pl.name }}{% if pl.popular %}<span class="opt__tag">{{ gu.popular }}</span>{% endif %}</span><span class="opt__sub">{{ pl.for }}</span>
     <span class="opt__price num">{{ pl.amount }}<small>{{ gu.per_month }}</small></span><span class="opt__arrow" aria-hidden="true">{% include "partials/i/arrow.svg" %}</span>

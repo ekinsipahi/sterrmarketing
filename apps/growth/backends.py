@@ -4,6 +4,7 @@ The accounts are shared with another site of ours, and there an account can be m
 owner has confirmed it. Such an account opens here only once the address is confirmed (the password link or Google):
 otherwise somebody who typed a stranger's address into the sign-up form there could read here what that stranger bought,
 because packages and website plans are matched to an account by its email address."""
+from django.conf import settings
 from django.contrib.auth.backends import ModelBackend
 
 from .constants import SITE_KEY
@@ -11,11 +12,18 @@ from .models import Customer
 
 
 def confirmed(user):
-    """Staff, an account made here (it comes from a payment or from Google), or an address its owner has confirmed."""
+    """Staff, an account made here (a code sent to the address, Google, or in the past a payment), or an address its owner
+    has confirmed. This is about signing in; paying needs more (address_confirmed)."""
     if user.is_staff:
         return True
     customer = Customer.objects.filter(user=user).only("site", "email_verified").first()
     return customer is not None and (customer.site == SITE_KEY or customer.email_verified)
+
+
+def address_confirmed(user):
+    """The owner of the address has shown that it is theirs: the six-digit code, an emailed link, or Google. Without that no
+    payment page opens for an account, whoever is signed in to it."""
+    return not settings.VERIFY_EMAIL or Customer.objects.filter(user=user, email_verified=True).exists()
 
 
 def forget_unconfirmed_password(user):

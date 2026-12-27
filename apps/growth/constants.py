@@ -24,7 +24,7 @@ def words(platform):
 
 
 # Version of the terms a customer accepts by pressing a package button; bump it when the package terms change.
-TERMS_VERSION = "2026-12-26"
+TERMS_VERSION = "2026-12-27"
 
 # The two emails before a renewal (last_day.py): the reminder the terms promise goes out this long ahead,
 # "renews tomorrow" in the last stretch.

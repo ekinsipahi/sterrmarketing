@@ -93,8 +93,9 @@
     if (mark && e.isTrusted) mark.value = "1";
   }, true);
 
-  /* ---------- a buy button: say where the visitor came from, count the start, go to the payment page ---------- */
-  $$("[data-buy]").forEach(function (form) {
+  /* ---------- a buy button (data-buy): say where the visitor came from, count the start, go on ----------
+     A form of the account pages (data-once) shares the first part: one press sends one code, not two. */
+  $$("[data-buy], [data-once]").forEach(function (form) {
     form.addEventListener("submit", function (e) {
       // one press is enough: a second would open a second payment page
       if (form.hasAttribute("data-sent")) { e.preventDefault(); return; }
@@ -112,10 +113,10 @@
       }
     });
   });
-  // back from the payment page: the buttons work again
+  // back from the next page: the buttons work again
   window.addEventListener("pageshow", function () {
-    $$("[data-buy][data-sent]").forEach(function (form) { form.removeAttribute("data-sent"); });
-    $$('[data-buy] [aria-busy="true"]').forEach(function (btn) { btn.removeAttribute("aria-busy"); });
+    $$("[data-sent]").forEach(function (form) { form.removeAttribute("data-sent"); });
+    $$('[data-buy] [aria-busy="true"], [data-once] [aria-busy="true"]').forEach(function (btn) { btn.removeAttribute("aria-busy"); });
   });
 
   /* ---------- Instagram or TikTok: the switch sets every package button on the page ----------
@@ -139,7 +140,8 @@
   });
 
   /* ---------- Cloudflare Turnstile: the second bot check, when the site has keys (apps/core/turnstile.py) ----------
-     One widget for the page, in the box at its foot. It loads at the visitor's first move on a page with a
+     One widget for the page, in the box at its foot; it tells Cloudflare what the page's forms are for (data-action),
+     and the server takes the token for nothing else. It loads at the visitor's first move on a page with a
      guarded form and nearly always finishes unseen. A press puts the token into its form; a press before the
      token is ready waits for it (the box says so), and when Cloudflare wants a tick the box shows the widget.
      A token works once: back on the page after a press, the widget makes a new one. */
@@ -176,7 +178,7 @@
     window.sterrTurnstile = function () {
       try {
         ts.id = window.turnstile.render($("[data-ts-widget]", tsBox), {
-          sitekey: tsKey, appearance: "interaction-only", "response-field": false, "refresh-expired": "auto",
+          sitekey: tsKey, action: $(TS_FIELD).dataset.action, appearance: "interaction-only", "response-field": false, "refresh-expired": "auto",
           theme: root.getAttribute("data-theme") === "light" ? "light" : "dark", language: body.dataset.lang || "auto",
           callback: function (token) { ts.token = token; ts.broken = false; ts.ticking = false; if (ts.waiting) resume(); else hideTs(); },
           "expired-callback": function () { ts.token = ""; },

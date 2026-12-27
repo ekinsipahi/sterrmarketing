@@ -1,6 +1,6 @@
-{# The three packages as three buttons: one tap opens the payment page. Nothing is filled in here. #}
+{# The three packages as three buttons: one tap, then the account (or, signed in, the payment page). Nothing is filled in here. #}
 {% if payments %}<form class="pick" method="post" action="{{ order_url }}" data-buy>
-  {% csrf_token %}<input type="hidden" name="lang" value="{{ lang }}"><input type="hidden" name="platform" value="{{ platform|default:'instagram' }}">{% include "partials/_source_fields.html" %}{% include "partials/_guard.html" %}
+  {% csrf_token %}<input type="hidden" name="lang" value="{{ lang }}"><input type="hidden" name="platform" value="{{ platform|default:'instagram' }}">{% include "partials/_source_fields.html" %}{% include "partials/_guard.html" with action="buy" %}
   {% for pl in plans %}<button class="opt opt--go{% if pl.popular %} opt--top{% endif %}" type="submit" name="plan" value="{{ pl.key }}" data-name="{{ pl.name }}" data-price="{{ pl.value }}">
     <span class="opt__name">{{ pl.name }}{% if pl.popular %}<span class="opt__tag">{{ gu.popular }}</span>{% endif %}</span>
     <span class="opt__sub">{{ pl.headline }}</span>

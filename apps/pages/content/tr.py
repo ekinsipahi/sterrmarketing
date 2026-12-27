@@ -8,8 +8,9 @@ prices, in lira; shown "+ KDV"). The website plans are not paid online in Turkis
 is invoiced.
 
 House rules are those of en.py: numbers are typical ranges; likes, comments and views are only sold inside
-packages; nobody chooses which posts get attention or which country followers come from; we never ask for a
-password; the delivery network is "kendi ağımız"; no reply-time promise; no customer counts or invented reviews.
+packages; nobody chooses which posts get attention or which country followers come from; we never ask for the
+password of an Instagram or TikTok account (an account here has its own, so say which one is meant); the delivery
+network is "kendi ağımız"; no reply-time promise; no customer counts or invented reviews.
 
 A block may carry "id" (an anchor other pages link to) and "to" + "to_label" (a button to another page)."""
 from . import tr_guides, tr_web
@@ -55,8 +56,8 @@ CHROME = {
     "audience_section": ("Ödemeden önce bilin: ", "sizi gerçekte kim görecek."),
     "audience_section_lead": "Çoğu hizmet bunu gizler. Biz yayımlıyoruz; çünkü yanlış kitleden gelen bir takipçi, hiç gelmemiş bir takipçiden daha az işinize yarar.",
     "audience_points": ["Ağımızın son 30 gününden alınır.", "Ülkeyi kimse seçmez: gelen kitle budur.", "Kitlenizin dili burada küçük görünüyorsa önce bize yazın."],
-    "closing_title": ("Hazır olduğunuzda başlayın. ", "İki dokunuş yeter."),
-    "closing_text": "Paketi seçin, ödemeyi Stripe'ta yapın; Instagram ya da TikTok kullanıcı adınızı da orada yazarsınız. Burada doldurulacak bir şey yok. Dilediğiniz gün hesabınızdan iptal edersiniz.",
+    "closing_title": ("Hazır olduğunuzda başlayın. ", "Üç adım yeter."),
+    "closing_text": "Paketi seçin, Google ile ya da e-postanızla hesabınızı açın, ödemeyi Stripe'ta yapın; Instagram ya da TikTok kullanıcı adınızı da orada yazarsınız. Dilediğiniz gün hesabınızdan iptal edersiniz.",
     "closing_web_title": ("Planlara bakın ", "ya da önce bize sorun."),
     "closing_web_text": "Bir plan seçip bize yazın, faturayla başlayalım; ya da önce WhatsApp'tan işletmenizi anlatın. İkisinde de yazdığınızı bir insan okur.",
     "closing_web_cta": "Planları görün: aylık {w_spark} + KDV",
@@ -64,12 +65,9 @@ CHROME = {
     "web_plans_lead": "Aylıktır. Reklam bütçesi ayrıdır; doğrudan Google'a ya da Meta'ya ödenir.",
     "web_start": "{name} ile başla",
     "web_ask": "{name} planını sorun",
-    "web_start_note": "Stripe'ta güvenli ödeme sayfası açılır. Aylık faturalanır, dilediğiniz an iptal edersiniz.",
+    "web_start_note": "Önce hesabınız, sonra Stripe'ta güvenli ödeme. Aylık faturalanır, dilediğiniz an iptal edersiniz.",
     "web_ask_note": "Fiyatlar aylıktır ve + KDV'dir. Bize yazın, faturayla başlayalım.",
     "web_canceled": "Ödemeden ayrıldınız, hiçbir ücret alınmadı.",
-    "web_pay_error": "Ödeme sayfasını açamadık. Lütfen yeniden deneyin ya da bize yazın.",
-    "web_rate": "Bu bağlantıdan çok fazla deneme yapıldı. Lütfen biraz sonra yeniden deneyin ya da bize yazın.",
-    "web_again": "Lütfen bir kez daha basın. Her basışı bota karşı kontrol ediyoruz: bu basış çok hızlı geldi, sayfa uzun süre açık kalmıştı ya da güvenlik kontrolü henüz bitmemişti.",
     "web_hero_points_title": "Her planda olanlar",
     "work_title": ("Karar vermeden önce ", "açıp bakabileceğiniz işler."),
     "work_lead": "Bunlar bizim kurduğumuz ve işlettiğimiz siteler. Açıp gezin, sonra müşterilerimizin Google'da hakkımızda yazdıklarını okuyun.",
@@ -84,7 +82,7 @@ CHROME = {
         ("Şirket", "Sterr Technologies OÜ, Tallinn, Estonya (AB). Sicil numarası 17591465."),
         ("Kuruluş", "2026"),
         ("Ödemeler", "Stripe alır. Kartınızı biz hiç görmeyiz."),
-        ("Hesabınız", "Yalnızca kullanıcı adınız yeter. Burada kimse sizden şifre istemez."),
+        ("Hesabınız", "Yalnızca kullanıcı adınız yeter. Burada kimse sizden Instagram ya da TikTok şifrenizi istemez."),
     ],
     # Bir platformun paket sayfasından ötekine giden yol (satın alma kutusunun sonunda).
     "other_platform": {"instagram": "Hesabınız TikTok'ta mı? TikTok paketlerine bakın",
@@ -153,7 +151,7 @@ PAGES = {
             ("Fiyatı ne kadar?", "Planlar aylık {w_spark} + KDV ile başlar; web sitesini, profil çalışmasını, CRM'in kurulmasını ve aylık çalışmayı kapsar. Reklam bütçesi ayrıdır ve doğrudan Google'a ya da Meta'ya gider."),
             ("Müşteri gelmezse ne olur?", "Sistem ilk 90 günde işletmenize müşteri getirmezse ödediğinizi iade ederiz."),
             ("Nasıl başlarım?", "Yerel işletme sayfasından bir plan seçip bize yazın, faturayla başlayalım; ya da önce WhatsApp'tan işletmenizi anlatın. Başlamadan önce doldurulacak bir brif yoktur; gerisini sonra sizinle birlikte ayarlarız."),
-            ("Instagram ve TikTok'ta da çalışıyor musunuz?", "Evet. Hesabınızı sabit bir aylık fiyatla kendi ağımızı ziyaret eden gerçek insanlara gösterir, sizi takip etmelerini rica ederiz. Kararı kendileri verir. Şifrenizi asla istemeyiz."),
+            ("Instagram ve TikTok'ta da çalışıyor musunuz?", "Evet. Hesabınızı sabit bir aylık fiyatla kendi ağımızı ziyaret eden gerçek insanlara gösterir, sizi takip etmelerini rica ederiz. Kararı kendileri verir. Instagram ya da TikTok şifrenizi asla istemeyiz."),
         ],
     },
     # ------------------------------------------------------------------------------------------------
@@ -284,7 +282,7 @@ PAGES = {
             ("Aralığın altında takipçi gelirse ne olur?", "Aralığının altında biten ödenmiş bir ay, bir bakiye bırakır. Bunu kaydeder ve sonraki aylarda, o ayların normal büyümesine ek olarak, ek ücret almadan teslim ederiz; iptal etseniz bile."),
             ("Instagram işletme hesabı ya da reklam hesabı gerekir mi?", "Hayır. Herkese açık her hesap olur: kişisel, içerik üreticisi ya da işletme. Reklam Yöneticisi'ni hiç kullanmayız; hiçbir şey “Sponsorlu” olarak işaretlenmez."),
             ("Hesabım için güvenli mi?", "Hesabınıza hiç giriş yapmayız, hesabınıza otomatik hiçbir şey dokunmaz. Gerçek insanların herkese açık bir profili ziyaret edip takip etmesi, Instagram'ın zaten var olma nedenidir."),
-            ("Apple Pay ya da Google Pay ile ödeyebilir miyim?", "Evet. Ödemeyi Stripe alır: kart, Apple Pay ya da Google Pay. Instagram kullanıcı adınızı aynı ödeme sayfasında yazarsınız; buradaki hesabınız da ödediğiniz e-postayla açılır."),
+            ("Apple Pay ya da Google Pay ile ödeyebilir miyim?", "Evet. Ödemeyi Stripe alır: kart, Apple Pay ya da Google Pay. Önce burada Google ile ya da e-postanızla hesabınızı açarsınız; Instagram kullanıcı adınızı ödeme sayfasında yazarsınız."),
         ],
         "related": ["tiktok", "marketing", "g_followers"],
     },
@@ -406,7 +404,7 @@ PAGES = {
             ("Canlı yayın açmak için takipçi satın alabilir miyim?", "Gerçek takipçilerle oraya doğru büyüyebilirsiniz. Kimin canlı yayın açabileceğini TikTok belirler; takipçi sayısını ve yaş sınırını zamanla ve ülkeye göre değiştirmiştir, bu yüzden güncel kuralı uygulamada kontrol edin. Yukarıdaki tablo, 1.000 takipçiye giden yolun aşağı yukarı ne kadar sürdüğünü gösterir."),
             ("Aralığın altında takipçi gelirse ne olur?", "Aralığının altında biten ödenmiş bir ay, bir bakiye bırakır. Bunu kaydeder ve sonraki aylarda, o ayların normal büyümesine ek olarak, ek ücret almadan teslim ederiz; iptal etseniz bile."),
             ("TikTok hesabım için güvenli mi?", "Hesabınıza hiç giriş yapmayız, şifrenizi hiç istemeyiz; hesabınıza otomatik hiçbir şey dokunmaz. Gerçek insanların herkese açık bir profili ziyaret edip takip etmesi, TikTok'un zaten var olma nedenidir."),
-            ("Apple Pay ya da Google Pay ile ödeyebilir miyim?", "Evet. Ödemeyi Stripe alır: kart, Apple Pay ya da Google Pay. TikTok kullanıcı adınızı aynı ödeme sayfasında yazarsınız; buradaki hesabınız da ödediğiniz e-postayla açılır."),
+            ("Apple Pay ya da Google Pay ile ödeyebilir miyim?", "Evet. Ödemeyi Stripe alır: kart, Apple Pay ya da Google Pay. Önce burada Google ile ya da e-postanızla hesabınızı açarsınız; TikTok kullanıcı adınızı ödeme sayfasında yazarsınız."),
         ],
         "related": ["promotion", "influencer", "g_influencer"],
     },
@@ -451,7 +449,7 @@ PAGES = {
             {"kind": "plans"},
             {"kind": "list", "title": ("Bir ay nasıl geçer, ", "sizin tarafınızdan."),
              "items": [
-                 ("İlk gün", "Paketi seçer, Stripe'ta ödersiniz; kullanıcı adını da orada yazarsınız. Ödeme onaylandığında profiliniz ağa girer."),
+                 ("İlk gün", "Paketi seçer, hesabınızı açar, Stripe'ta ödersiniz; kullanıcı adını da orada yazarsınız. Ödeme onaylandığında profiliniz ağa girer."),
                  ("Her gün", "İnsanlar azar azar gelir. Siz her zamanki gibi paylaşırsınız; onlar ilk gördüklerine tepki verir."),
                  ("Dilediğiniz an", "Paneli açarsınız: günlük yeni takipçi ve profil ziyareti, ülkeler ve önümüzdeki 30 gün için bir tahmin."),
              ]},
@@ -556,7 +554,7 @@ PAGES = {
         "related": ["local", "g_maps", "guides"],
     },
     # ------------------------------------------------------------------------------------------------
-    # The only form on the site.
+    # The form for a message. (Those of the account area are in apps/growth.)
     "contact": {
         "title": "Sterr Marketing İletişim: WhatsApp, E-posta ya da Kısa Not",
         "description": "Sterr Marketing ile iletişim: WhatsApp'tan ya da e-postayla yazın, isterseniz buraya üç satır bırakın. Her mesajı bir insan okur.",
@@ -575,7 +573,7 @@ PAGES = {
         "done_title": "Teşekkürler. Mesajınız bize ulaştı.",
         "done_text": "Gönderdiklerinizi okuyup belirttiğiniz yerden yanıt vereceğiz.",
         "paid_title": "Ödeme alındı. Hoş geldiniz.",
-        "paid_text": "Planınız aktif, makbuz e-postanızda. İlk görüşmeyi ayarlamak için ödemede verdiğiniz e-postaya ve telefona yazacağız.",
+        "paid_text": "Planınız aktif, makbuz e-postanızda. İlk görüşmeyi ayarlamak için hesabınızın e-postasını ve ödemede verdiğiniz telefonu kullanacağız.",
     },
 }
 PAGES.update(tr_web.PAGES)
@@ -590,7 +588,7 @@ LEGAL = {
             ("Biz kimiz", ["Bu koşullar, Estonya'da kayıtlı bir limited şirket olan Sterr Technologies OÜ (sicil numarası 17591465), Tornimäe tn 5, 10145 Tallinn, Estonya (“Sterr Marketing”, “biz”) tarafından işletilen sterrmarketing.com'un (“Site”) kullanımını düzenler. Site'yi kullanarak ve Site üzerinden bir ödeme başlatarak bu koşulları kabul etmiş olursunuz."]),
             ("1. Instagram ve TikTok için aylık paketler", [
                 "Büyüme yalnızca aylık paketler olarak, üç boyda satılır: ayda {p_starter}, {p_rising} ya da {p_pro}. Paket, iptal edilene kadar her ay yenilenen bir aboneliktir. Ödemeyi Stripe alır.",
-                "Bir paketi başlatmak için Instagram ya da TikTok hesabınızın kullanıcı adına ihtiyaç duyarız; bunu e-posta, telefon ve ödeme bilgilerinizle birlikte Stripe'ın ödeme sayfasında yazarsınız. Site'deki hesabınız o e-postayla oluşturulur. Kullanıcı adı okunamazsa panelinizde sorarız; tanıtım, kullanıcı adı verildiğinde başlar. Şifrenizi asla istemeyiz.",
+                "Bir paketi başlatmak için önce Site'de bir hesap açarsınız: Google ile ya da size gönderdiğimiz bir kodla doğruladığınız bir e-posta adresiyle. Ayrıca Instagram ya da TikTok hesabınızın kullanıcı adına ihtiyaç duyarız; bunu telefon ve ödeme bilgilerinizle birlikte Stripe'ın ödeme sayfasında yazarsınız. Kullanıcı adı okunamazsa panelinizde sorarız; tanıtım, kullanıcı adı verildiğinde başlar. Instagram ya da TikTok hesabınızın şifresini asla istemeyiz.",
                 "Her pakette profili kendi ağımızı ziyaret eden gerçek insanlara gösterir; takip etmelerini, beğenmelerini, izlemelerini ve yorum yazmalarını rica ederiz. Her kişi buna kendisi karar verir. Bu nedenle Site'deki aylık takipçi, beğeni ve yorum rakamları tipik aralıklardır; taahhüt ettiğimiz sabit sayılar değildir. Teslimat her 30 günlük döneme yayılır ve paket sürerken hesabın herkese açık kalması gerekir. Beğeni, izlenme ve yorum tek başına satılmaz. Ne ilgi gören gönderiler ne de takipçilerin geldiği ülkeler seçilebilir: kitle, Site'de yayımlandığı üzere, o sırada ağımızda kimlerin bulunduğunu yansıtır.",
                 "Her yenilemeden üç gün önce yenileme tarihini, tutarı ve nasıl iptal edeceğinizi içeren bir hatırlatma e-postası göndeririz. Panelinizdeki ya da ödeme sayfasındaki “Aboneliği iptal et” düğmesiyle, arama ya da onay gerekmeden dilediğiniz an iptal edebilirsiniz; iptal derhal e-postayla onaylanır. İptal, bir sonraki ödemeyi durdurur; ödenmiş dönem sonuna kadar sürer ve iptal o tarihten önce geri alınabilir. Hizmet ödemeyle birlikte başladığı için ödenmiş dönemlerin ücretleri iade edilmez.",
             ]),
@@ -600,7 +598,7 @@ LEGAL = {
                 "Tamamlama için profilinizin herkese açık ve erişilebilir kalması gerekir. Bakiye, takipçi cinsinden ölçülen bir hizmet yükümlülüğüdür. Bu politika; emredici tüketici haklarını, geçerli iade haklarını ya da bir ödemeye itiraz etme hakkını sınırlamaz.",
             ]),
             ("2. Web sitesi ve müşteri getirme planları", [
-                "Planlar (Kıvılcım {w_spark}, İvme {w_momentum}, Hakimiyet {w_dominance}; aylık, + KDV), Site'de anlatıldığı üzere bir web sitesinin kurulmasını, bir CRM'in kurulumunu, arama sonuçlarında, haritalarda ve yapay zekâ yanıtlarında görünürlük çalışmasını ve aylık reklam ve içerik çalışmasını kapsayan aylık aboneliklerdir. Platformlara ödenen reklam bütçeleri dahil değildir. Ayrıntılı kapsam, başlamanızın ardından sizinle yazılı olarak kararlaştırılır.",
+                "Planlar (Kıvılcım {w_spark}, İvme {w_momentum}, Hakimiyet {w_dominance}; aylık, + KDV), Site'de anlatıldığı üzere bir web sitesinin kurulmasını, bir CRM'in kurulumunu, arama sonuçlarında, haritalarda ve yapay zekâ yanıtlarında görünürlük çalışmasını ve aylık reklam ve içerik çalışmasını kapsayan aylık aboneliklerdir. Platformlara ödenen reklam bütçeleri dahil değildir. İnternetten ödenen bir plan da Site'de açılan bir hesapla başlar. Ayrıntılı kapsam, başlamanızın ardından sizinle yazılı olarak kararlaştırılır.",
                 "Kurduğumuz sistem ilk 90 gün içinde işletmenize müşteri getirmezse, talebiniz üzerine o dönem için ödediğiniz plan ücretlerini iade ederiz. Bunun dışında pazarlama sonuçları; pazarınız, teklifiniz ve taleplerin nasıl karşılandığı gibi birçok etkene bağlıdır ve Site'de gösterilen geçmiş işler her işletme için aynı sonuç anlamına gelmez.",
             ]),
             ("3. Rehberler", ["Site'deki rehberler genel bilgi niteliğindedir ve üzerlerinde gösterilen tarihte, bildiğimiz kadarıyla yazılmıştır. Instagram ve Google gibi platformlar ürünlerini ve kurallarını değiştirir; bir ayrıntıya göre hareket etmeden önce onların kendi yardım sayfalarına bakın."]),
@@ -618,19 +616,20 @@ LEGAL = {
         "sections": [
             ("Sorumlu kim", ["sterrmarketing.com'da işlenen kişisel verilerin veri sorumlusu, Sterr Technologies OÜ'dür (sicil numarası 17591465), Tornimäe tn 5, 10145 Tallinn, Estonya."]),
             ("1. Hangi verileri topluyoruz", [
-                "Paketler ve hesaplar: seçtiğiniz paket ve ödeme sırasında Stripe'a verdiğiniz Instagram ya da TikTok kullanıcı adı, e-posta adresi ve telefon numarası. Bir şifre belirlerseniz yalnızca geri döndürülemez bir özetini (hash) saklarız; Google ile girişte, Google'ın doğruladığı e-postayı ve adı. Aboneliğinizin durumunu ve dönemlerini, ayrıca panelinizde gösterilen teslimat rakamlarını saklarız. Instagram ya da TikTok hesabınızın şifresini asla istemeyiz.",
-                "Ödemeler: Stripe işler. Kart bilgileriniz bize hiç ulaşmaz; yalnızca ödeme ve abonelik tanımlayıcılarını saklarız.",
-                "Web sitesi planları: ödeme sırasında Stripe'a verdiğiniz ad, e-posta, telefon ve işletme adı.",
+                "Hesaplar: hesabınızı açtığınız e-posta adresi ve bu adresin doğrulandığı bilgisi. Bir şifre belirlerseniz yalnızca geri döndürülemez bir özetini (hash) saklarız; adresinize gönderdiğimiz kodu da yalnızca özet olarak saklarız. Google ile girişte, Google'ın doğruladığı e-postayı ve adı saklarız. Hesap açmadan önce seçtiğiniz paket ya da plan ve tamamlamadığınız bir kayıt, sunucumuzdaki oturumunuzda bekler; bunlardan hesap ya da sipariş oluşmaz. Instagram ya da TikTok hesabınızın şifresini asla istemeyiz.",
+                "Paketler: seçtiğiniz paket ve ödeme sırasında Stripe'a verdiğiniz Instagram ya da TikTok kullanıcı adı ve telefon numarası. Aboneliğinizin durumunu ve dönemlerini, ayrıca panelinizde gösterilen teslimat rakamlarını saklarız.",
+                "Ödemeler: Stripe işler. Ödeme sayfasına geçtiğinizde Stripe'a e-posta adresinizi, hesabınızın numarasını ve IP adresinizden üretilen, adresin geri okunamadığı bir işareti veririz. Kart bilgileriniz bize hiç ulaşmaz; yalnızca ödeme ve abonelik tanımlayıcılarını saklarız. Çalıntı kart deneyenleri durdurmak için Stripe'a, hesabınızla kaç ödeme sayfası açıldığını ve kaç kartın ne zaman reddedildiğini sorarız.",
+                "Web sitesi planları: hesabınızın e-postası ve ödeme sırasında Stripe'a verdiğiniz ad, telefon ve işletme adı.",
                 "Mesajlar: iletişim formuyla gönderdiğiniz ad, telefon numarası ya da e-posta adresi ve mesaj.",
                 "Teknik veriler: IP adresi, tarayıcı bilgisi, satın almanın başlatıldığı sayfa ve varsa kampanya parametreleri (UTM, Google Ads tıklama kimliği).",
-                "Bot kontrolü: ödeme başlatan ve mesaj gönderen düğmeler ile formlar, bizim tarafımızdan ve Cloudflare Turnstile ile bota karşı kontrol edilir. Turnstile tarayıcınızdan ve bağlantınızdan gelen teknik sinyallere bakar, bazen bir kutuyu işaretlemenizi ister ve reklam çerezi yerleştirmez; Cloudflare bu verileri kontrol için işler.",
+                "Bot kontrolü: ödeme başlatan, hesap açan, giriş yaptıran ve mesaj gönderen düğmeler ile formlar, bizim tarafımızdan ve Cloudflare Turnstile ile bota karşı kontrol edilir. Turnstile tarayıcınızdan ve bağlantınızdan gelen teknik sinyallere bakar, bazen bir kutuyu işaretlemenizi ister ve reklam çerezi yerleştirmez; Cloudflare bu verileri kontrol için işler.",
                 "Analitik: yalnızca bildirim çubuğunda kabul ederseniz Google Analytics çerezlerle kullanım verisi toplar. Onayınız olmadan hiçbir analitik çerezi yerleştirilmez.",
             ]),
-            ("2. Neden kullanıyoruz", ["Sipariş ettiğiniz paketi ya da planı teslim etmek ve ilerlemesini panelinizde göstermek; bu konuda sizinle iletişim kurmak; mesajlarınızı yanıtlamak; kötüye kullanımı önlemek ve ödeme itirazlarını yönetmek; Site'nin performansını ölçmek; yasal yükümlülükleri yerine getirmek için."]),
+            ("2. Neden kullanıyoruz", ["Hesabınızı açmak ve e-posta adresinin size ait olduğunu kontrol etmek; sipariş ettiğiniz paketi ya da planı teslim etmek ve ilerlemesini panelinizde göstermek; bu konuda sizinle iletişim kurmak; mesajlarınızı yanıtlamak; kötüye kullanımı önlemek ve ödeme itirazlarını yönetmek; Site'nin performansını ölçmek; yasal yükümlülükleri yerine getirmek için."]),
             ("3. Hukuki dayanaklar", ["Sizinle yapılan sözleşmenin ifası, meşru menfaatlerimiz (güvenlik, hizmet kalitesi, uyuşmazlıklarda savunma), yasal yükümlülükler ve gerektiğinde açık rızanız (GDPR md. 6 ve KVKK md. 5)."]),
             ("4. Kimlerle paylaşılır", ["Kişisel verileri satmayız. Veriler yalnızca Site'yi ve hizmeti yürütmemize yardım eden sağlayıcılarla ve yalnızca gerektiği kadar paylaşılır: barındırma ve veritabanı, ödemeler (Stripe), e-posta gönderimi, web sitesi güvenliği ve bot kontrolü (Cloudflare), kendi teslimat ağımız (herkese açık kullanıcı adınız ve paketiniz) ve kabul ettiyseniz analitik. Yasanın gerektirdiği durumlarda yetkili makamlara açıklanabilir."]),
             ("5. Aktarımlar", ["Sağlayıcıların bir kısmı Avrupa Birliği'nde, bir kısmı Amerika Birleşik Devletleri'ndedir. AB dışına aktarımlar, standart sözleşme maddeleri gibi GDPR'ın öngördüğü güvencelere dayanır."]),
-            ("6. Ne kadar süre saklıyoruz", ["Hesap ve paket verilerini hesabınız var olduğu sürece, sonrasında da muhasebe ve uyuşmazlıklar için yasanın gerektirdiği süreler boyunca saklarız. Sözleşmeye dönüşmeyen mesajları en fazla 24 ay saklarız. Ardından veriler silinir ya da anonim hale getirilir."]),
+            ("6. Ne kadar süre saklıyoruz", ["Hesap ve paket verilerini hesabınız var olduğu sürece, sonrasında da muhasebe ve uyuşmazlıklar için yasanın gerektirdiği süreler boyunca saklarız. Sözleşmeye dönüşmeyen mesajları en fazla 24 ay saklarız. Tamamlamadığınız bir kayıt oturumunuzla birlikte, en geç son ziyaretinizden 60 gün sonra sona erer. Ardından veriler silinir ya da anonim hale getirilir."]),
             ("7. Güvenlik", ["Şifreli bağlantılar (HTTPS), kısıtlı erişim ve yetkilendirme."]),
             ("8. Haklarınız", ["Verilerinize erişim, verilerin düzeltilmesi ya da silinmesi, işlemenin kısıtlanması ya da işlemeye itiraz ve veri taşınabilirliği talebinde bulunabilir, onayınızı dilediğiniz an geri çekebilirsiniz. Estonya Veri Koruma Kurumu'na (Andmekaitse Inspektsioon) ya da yaşadığınız yerdeki makama şikâyette bulunabilirsiniz; Türkiye'deyseniz Kişisel Verileri Koruma Kurulu'na da başvurabilirsiniz."]),
             ("9. İletişim", ["{contact}"]),

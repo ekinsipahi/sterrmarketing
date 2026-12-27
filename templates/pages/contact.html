@@ -22,7 +22,7 @@
     <div class="field"><label for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>{{ form.name }}<div id="contact-name-error">{{ form.name.errors }}</div></div>
     <div class="field"><label for="{{ form.contact.id_for_label }}">{{ form.contact.label }}</label>{{ form.contact }}<div id="contact-contact-error">{{ form.contact.errors }}</div><p class="field__help" id="contact-contact-help">{{ p.form.contact_help }}</p></div>
     <div class="field"><label for="{{ form.message.id_for_label }}">{{ form.message.label }} <span class="field__opt">({{ p.form.optional }})</span></label>{{ form.message }}<div id="contact-message-error">{{ form.message.errors }}</div></div>
-    <div class="hp" aria-hidden="true">{{ form.fax }}</div>{% include "partials/_guard.html" with no_trap=True %}
+    <div class="hp" aria-hidden="true">{{ form.fax }}</div>{% include "partials/_guard.html" with no_trap=True action="contact" %}
     <button class="btn btn--buy btn--wide" type="submit">{{ p.form.submit }} {% include "partials/i/arrow.svg" %}</button>
   </form>
 </div></section>

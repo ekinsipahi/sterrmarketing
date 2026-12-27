@@ -5,9 +5,9 @@
 <section class="hero" style="padding-top:clamp(20px,3vw,40px)">
   <div class="wrap checkout">
     <div class="desk">
-      <div><h1 class="h2">{{ gu.start_title }}</h1><p class="muted" style="margin-top:8px">{{ gu.start_lead }}</p></div>
+      <div><h1 class="h2">{{ gu.start_title }}</h1>{% if payments %}<p class="muted" style="margin-top:8px">{{ gu.start_lead }}</p>{% endif %}</div>
       {% if canceled %}<p class="note note--plain" role="status">{% include "partials/i/alert.svg" %}<span>{{ gu.canceled }}</span></p>{% endif %}
-      {% if order_error %}<p class="note note--red" role="alert">{% include "partials/i/alert.svg" %}<span>{{ order_error }}</span></p>{% endif %}
+      {% include "partials/_buy_error.html" %}
       {% if signed_in %}<p class="note note--ok">{% include "partials/i/check.svg" %}<span>{{ signed_in }}</span></p>{% endif %}
       {% if payments %}{% include "partials/_platform_pick.html" %}{% endif %}
       {% include "partials/_buy_rows.html" %}

@@ -14,3 +14,7 @@ from django.core.wsgi import get_wsgi_application
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
 
 application = get_wsgi_application()
+
+from apps.core import turnstile  # noqa: E402  (the settings are ready only now)
+
+turnstile.log_what_is_missing()

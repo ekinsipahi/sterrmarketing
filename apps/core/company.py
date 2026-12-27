@@ -13,5 +13,5 @@ COMPANY = {
     "founder": "Ekin Sipahi",
     "founder_instagram": "dt.ekinsipahi",
     "google_profile": "https://g.page/r/CRwOENemjOhTEBM",
-    "legal_updated": "2026-12-26",
+    "legal_updated": "2026-12-27",
 }

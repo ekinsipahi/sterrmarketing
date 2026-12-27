@@ -1,12 +1,14 @@
 """English words of the package cards, the purchase, the account area and the audience chart.
 
-There is no order form: a package button opens Stripe Checkout, where the buyer types the Instagram or TikTok
-username next to the email and the card. The only field we ever show is that username, in the dashboard, when
-what was typed at Stripe could not be read. {platform} and {platform_gen} name the platform (see __init__.py).
+There is no order form: a package button leads to the account (an email address and a password, or Google) and from
+there to Stripe Checkout, where the buyer types the Instagram or TikTok username next to the card. We ask for that
+username ourselves only in the dashboard, when what was typed at Stripe could not be read. {platform} and
+{platform_gen} name the platform (see __init__.py).
 
 Rules for every string here: numbers are typical ranges, never promises; likes, comments and views are never
-sold on their own; we never ask for a password; nobody chooses which posts get the attention or which country
-followers come from; no reply-time promise. apps/pages/validate.py checks the forbidden words."""
+sold on their own; we never ask for the Instagram or TikTok password (say whose password is meant: an account here has
+one of its own); nobody chooses which posts get the attention or which country followers come from; no reply-time
+promise. apps/pages/validate.py checks the forbidden words."""
 
 UI = {
     # --- packages ---------------------------------------------------------------------------------
@@ -35,20 +37,20 @@ UI = {
     "estimate_note": "These are typical months, not fixed counts. Every follower is a person who decides to follow, so "
                      "no two months are the same. If a paid month ends below its range, we record the difference and "
                      "make it up in the following months at no extra charge.",
-    # --- the purchase: a button, then Stripe -------------------------------------------------------
+    # --- the purchase: a button, an account, Stripe ------------------------------------------------
     "buy_title": "Start your month",
-    "buy_lead": "Pick a size. The next screen is the payment page.",
-    "buy_note": "Nothing to fill in here. You type your {platform} username on the payment page, and your account is made from the email you pay with.",
+    "buy_lead": "Pick a size. You open an account with your email or Google, then pay on Stripe.",
+    "buy_note": "You type your {platform} username on the payment page.",
     "agree": "By continuing you agree to the {terms} and the {privacy}.",
     "terms_word": "terms",
     "privacy_word": "privacy policy",
     "talk_first": "Write to us to start",
     "talk_note": "Online payment is closed for the moment. Write to us and we'll start your package by hand.",
     "start_title": "Choose your package.",
-    "start_lead": "The same three packages for Instagram and for TikTok. Choose where your account is, then one tap takes you to the payment page.",
+    "start_lead": "The same three packages for Instagram and for TikTok. Choose where your account is, then tap a size: you open an account here and pay on Stripe.",
     "pick_label": "Where is the account you want to grow?",
     "signed_in_as": "Signed in as {email}. The package is added to this account.",
-    "secure_note": "Stripe takes the payment: card, Apple Pay or Google Pay. It asks for your {platform} username, your email and your phone, once.",
+    "secure_note": "Stripe takes the payment: card, Apple Pay or Google Pay. It asks for your {platform} username and your phone, once.",
     "policy": "Billed monthly. Cancel any time in your account: canceling stops the next payment, and the month "
               "you've paid for runs to its end and isn't refunded.",
     "public_warning": "Your {platform} account must be public while your package runs. We can't show a private account to anyone.",
@@ -59,15 +61,15 @@ UI = {
                    "[terms]({terms_url}) and [privacy policy]({privacy_url}).",
     "next_title": "What happens next",
     "next_steps": [
-        ("You pay on Stripe", "Username, email, phone and card, once. Nothing else to fill in."),
-        ("Your account opens itself", "You land in your dashboard, already signed in. A receipt arrives by email."),
-        ("People start arriving", "Day by day across the month. You watch the numbers in your dashboard."),
+        ("You open an account", "With Google, or with your email, a password and the code we send you."),
+        ("You pay on Stripe", "Your username, phone and card, once. A receipt arrives by email."),
+        ("Your campaign starts", "People arrive day by day across the month. You watch the numbers in your dashboard."),
     ],
-    "assure": ["Cancel any time, in two taps", "No password, only your username", "Real people, never bots"],
+    "assure": ["Cancel any time, in two taps", "Only your username, never your {platform} password", "Real people, never bots"],
     # --- the username, asked again only when Stripe's answer could not be read -----------------------
     "f_handle": "{platform} username",
     "f_handle_ph": "yourbrand",
-    "f_handle_help": "Only the username. We never ask for your password.",
+    "f_handle_help": "Only the username. We never ask for your {platform} password.",
     "f_email": "Email",
     "f_email_ph": "you@example.com",
     "f_password": "Password",
@@ -93,7 +95,11 @@ UI = {
     "err_password": "Use at least 8 characters.",
     "err_rate": "Too many attempts from this connection. Please try again in a little while.",
     "err_again": "Please press once more. We check every press for bots: this one came very quickly, from a page left open for a long time, or before the security check had finished.",
+    "err_later": "The security check can't be reached right now. Please try again in a minute.",
     "err_payment": "We couldn't open the payment page. Please try again, or message us on WhatsApp.",
+    "err_pages": "You've opened the payment page several times. Please try again later, or message us on WhatsApp.",
+    "err_refused": "Several cards were refused, so the payment page stays closed for 24 hours. If the cards are yours, message us on WhatsApp.",
+    "err_unpaid": "You already have three packages waiting for payment. Start one of them below first.",
     "canceled": "You left before paying, and nothing was charged. Your package is still one tap away.",
     # --- after the order --------------------------------------------------------------------------
     "success_title": "Payment received. Your month has started.",
@@ -108,7 +114,7 @@ UI = {
     "reload": "Reload the page",
     "pending_text": "Stripe hasn't confirmed {package} yet. This usually takes a moment: reload the page, or look for the receipt in your email. Nothing more to fill in.",
     "unknown_title": "We couldn't find that order.",
-    "unknown_text": "If you paid, your package is safe: the receipt and your account link are in your email.",
+    "unknown_text": "If you paid, your package is safe: sign in to see it. The receipt is in your email.",
     "to_account": "Open my dashboard",
     # --- account ----------------------------------------------------------------------------------
     "acc_title": "Your dashboard",
@@ -118,7 +124,7 @@ UI = {
     "acc_pay": "Start now",
     "acc_no_handle": "username needed",
     "acc_add_title": "Add a service",
-    "acc_add_lead": "Each button opens the payment page. Nothing to fill in here.",
+    "acc_add_lead": "Each button leads to the payment page. Nothing to fill in here.",
     "acc_add_social": "Instagram or TikTok promotion",
     "acc_add_web": "Website + customer acquisition",
     "acc_add_web_note": "We build the site and bring the customers.",
@@ -157,7 +163,6 @@ UI = {
     "st_active": "Active",
     "st_past_due": "Payment failed",
     "st_canceled": "Canceled",
-    "acc_payment_error": "We couldn't open the payment page. Please try again, or message us on WhatsApp.",
     "acc_cancel": "Cancel subscription",
     "acc_resume": "Keep my subscription",
     "acc_resumed": "Your subscription continues and renews automatically.",
@@ -178,11 +183,11 @@ UI = {
     "login_lead": "See your packages, your numbers and your billing.",
     "login_submit": "Sign in",
     "login_error": "Wrong email or password.",
-    "no_account": "No account yet? You don't need to make one: it is created when you start a package.",
-    "see_packages": "See the packages",
+    "no_account": "No account yet?",
+    "open_account": "Open one",
     "forgot": "Forgot your password, or never chose one?",
     "reset_title": "Get a sign-in link",
-    "reset_lead": "Enter the email you paid with. We'll send a link to choose a new password.",
+    "reset_lead": "Enter the email of your account. We'll send a link to choose a new password.",
     "reset_submit": "Send the link",
     "reset_sent": "If there's an account with that email, a link is on its way.",
     "reset_invalid": "This link has expired or is invalid. Ask for a new one below.",
@@ -191,7 +196,32 @@ UI = {
     "reset_save": "Save password",
     "reset_done": "Your password is saved.",
     "set_password_title": "Choose a password",
-    "set_password_lead": "Your account was created when you paid. A password lets you sign in from any device.",
+    "set_password_lead": "A password lets you sign in from any device.",
+    # --- opening an account (an address, a password, the code that confirms the address) --------------
+    "signup_title": "Open your account",
+    "signup_lead": "Your packages, your numbers and your billing in one place.",
+    "signup_lead_choice": "First your account, then the payment page.",
+    "signup_submit": "Continue",
+    "signup_password_help": "At least 8 characters. A new one for this site, not your Instagram or TikTok password.",
+    "have_account": "I already have an account",
+    "choice_label": "You chose",
+    "choice_change": "Change",
+    "code_title": "Check your email",
+    "code_lead": "We've sent an email to {email}. Type the 6-digit code from it. Already have an account? Then the email has a sign-in link instead.",
+    "code_lead_own": "Before your first payment we check that this address is yours. We've sent a 6-digit code to {email}.",
+    "code_help": "Nothing there? Look in the spam folder too.",
+    "f_code": "6-digit code",
+    "code_submit": "Confirm",
+    "code_again": "Send a new code",
+    "code_sent": "We've sent a new email. Only the newest code works.",
+    "code_other": "Use another address",
+    "err_code": "That isn't the code we sent. Look in the newest email from us.",
+    "err_code_digits": "The code has six digits.",
+    "err_code_old": "This code no longer works. Send a new one.",
+    "err_code_tries": "Too many wrong codes. This one no longer works; send a new one.",
+    "err_codes": "We've already sent several emails to this address. Use the newest one, or try again in an hour.",
+    "err_mail": "We couldn't send the email. The fault is ours, not yours. Please continue another way:",
+    "err_address": "We can't send an email to this address. Please check it.",
     "show": "Show",
     "hide": "Hide",
     "readonly": "Yönetici görünümü · salt okunur",

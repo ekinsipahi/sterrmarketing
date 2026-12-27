@@ -1,12 +1,13 @@
 """Paket kartlarının, satın almanın, hesap alanının ve kitle grafiğinin Türkçe sözleri.
 
-Sipariş formu yok: paket düğmesi Stripe Checkout'u açar; alıcı Instagram ya da TikTok kullanıcı adını orada,
-e-postasının ve kartının yanına yazar. Gösterdiğimiz tek alan o kullanıcı adıdır: panelde, Stripe'ta yazılan
-okunamadığında. {platform} ve {platform_gen} platformun adıdır (bkz. __init__.py).
+Sipariş formu yok: paket düğmesi hesaba götürür (e-posta ve şifre, ya da Google), oradan Stripe Checkout'a geçilir;
+alıcı Instagram ya da TikTok kullanıcı adını orada, kartının yanına yazar. Bu kullanıcı adını biz yalnızca panelde,
+Stripe'ta yazılan okunamadığında sorarız. {platform} ve {platform_gen} platformun adıdır (bkz. __init__.py).
 
 Kurallar apps/growth/ui/en.py ile aynı: rakamlar tipik aralıktır, söz değildir; beğeni, yorum ve izlenme tek
-başına satılmaz; şifre asla istenmez; hangi gönderinin ilgi göreceğini ya da takipçilerin hangi ülkeden
-geleceğini kimse seçmez; yanıt süresi sözü yok."""
+başına satılmaz; Instagram ya da TikTok şifresi asla istenmez (hangi şifreden söz edildiğini yazın: buradaki hesabın
+kendi şifresi vardır); hangi gönderinin ilgi göreceğini ya da takipçilerin hangi ülkeden geleceğini kimse seçmez;
+yanıt süresi sözü yok."""
 
 UI = {
     # --- paketler ---------------------------------------------------------------------------------
@@ -35,20 +36,20 @@ UI = {
     "estimate_note": "Bunlar tipik aylardır, sabit sayılar değildir. Her takipçi, takip etmeye kendi karar veren bir "
                      "insandır; bu yüzden hiçbir ay bir diğerinin aynısı olmaz. Ödenmiş bir ay aralığının altında "
                      "biterse farkı kaydeder, sonraki aylarda ek ücret almadan tamamlarız.",
-    # --- satın alma: bir düğme, sonra Stripe --------------------------------------------------------
+    # --- satın alma: bir düğme, bir hesap, Stripe ---------------------------------------------------
     "buy_title": "Ayınızı başlatın",
-    "buy_lead": "Bir paket seçin. Sonraki ekran ödeme sayfasıdır.",
-    "buy_note": "Burada doldurulacak bir şey yok. {platform} kullanıcı adınızı ödeme sayfasında yazarsınız; hesabınız da ödemede kullandığınız e-postayla açılır.",
+    "buy_lead": "Bir paket seçin. E-postanızla ya da Google ile bir hesap açar, sonra Stripe'ta ödersiniz.",
+    "buy_note": "{platform} kullanıcı adınızı ödeme sayfasında yazarsınız.",
     "agree": "Devam ederek {terms} ve {privacy} kabul etmiş olursunuz.",
     "terms_word": "koşulları",
     "privacy_word": "gizlilik politikasını",
     "talk_first": "Başlamak için bize yazın",
     "talk_note": "Çevrimiçi ödeme şu an için kapalı. Bize yazın, paketinizi elle başlatalım.",
     "start_title": "Paketinizi seçin.",
-    "start_lead": "Instagram ve TikTok için aynı üç paket. Hesabınızın nerede olduğunu seçin; tek dokunuşla ödeme sayfasına geçersiniz.",
+    "start_lead": "Instagram ve TikTok için aynı üç paket. Hesabınızın nerede olduğunu seçin, sonra pakete dokunun: burada bir hesap açar, Stripe'ta ödersiniz.",
     "pick_label": "Büyütmek istediğiniz hesap nerede?",
     "signed_in_as": "{email} olarak giriş yaptınız. Paket bu hesaba eklenir.",
-    "secure_note": "Ödemeyi Stripe alır: kart, Apple Pay ya da Google Pay. {platform} kullanıcı adınızı, e-postanızı ve telefonunuzu bir kez sorar.",
+    "secure_note": "Ödemeyi Stripe alır: kart, Apple Pay ya da Google Pay. {platform} kullanıcı adınızı ve telefonunuzu bir kez sorar.",
     "policy": "Aylık faturalanır. Hesabınızdan dilediğiniz an iptal edersiniz: iptal bir sonraki ödemeyi durdurur, "
               "ödediğiniz ay sonuna kadar sürer ve iade edilmez.",
     "public_warning": "Paketiniz sürerken {platform} hesabınız herkese açık olmalıdır. Gizli bir hesabı kimseye gösteremeyiz.",
@@ -59,15 +60,15 @@ UI = {
                    "[koşullar]({terms_url}) ve [gizlilik politikası]({privacy_url}) metinlerini kabul etmiş olursunuz.",
     "next_title": "Bundan sonra ne olur",
     "next_steps": [
-        ("Stripe'ta ödersiniz", "Kullanıcı adı, e-posta, telefon ve kart, bir kez. Doldurulacak başka bir şey yok."),
-        ("Hesabınız kendiliğinden açılır", "Giriş yapılmış halde panelinize gelirsiniz. Makbuz e-postanıza düşer."),
-        ("İnsanlar gelmeye başlar", "Ay boyunca, gün gün. Rakamları panelinizden izlersiniz."),
+        ("Hesabınızı açarsınız", "Google ile ya da e-postanız, bir şifre ve size gönderdiğimiz kodla."),
+        ("Stripe'ta ödersiniz", "Kullanıcı adınız, telefonunuz ve kartınız, bir kez. Makbuz e-postanıza düşer."),
+        ("Tanıtımınız başlar", "İnsanlar ay boyunca, gün gün gelir. Rakamları panelinizden izlersiniz."),
     ],
-    "assure": ["Dilediğiniz an, iki dokunuşla iptal", "Şifre yok, yalnızca kullanıcı adı", "Gerçek insanlar, asla bot değil"],
+    "assure": ["Dilediğiniz an, iki dokunuşla iptal", "Yalnızca kullanıcı adınız, asla {platform} şifreniz değil", "Gerçek insanlar, asla bot değil"],
     # --- kullanıcı adı: yalnızca Stripe'ta yazılan okunamadığında yeniden sorulur --------------------
     "f_handle": "{platform} kullanıcı adı",
     "f_handle_ph": "markaniz",
-    "f_handle_help": "Yalnızca kullanıcı adı. Şifrenizi asla istemeyiz.",
+    "f_handle_help": "Yalnızca kullanıcı adı. {platform} şifrenizi asla istemeyiz.",
     "f_email": "E-posta",
     "f_email_ph": "siz@ornek.com",
     "f_password": "Şifre",
@@ -93,7 +94,11 @@ UI = {
     "err_password": "En az 8 karakter kullanın.",
     "err_rate": "Bu bağlantıdan çok fazla deneme yapıldı. Lütfen biraz sonra yeniden deneyin.",
     "err_again": "Lütfen bir kez daha basın. Her basışı bota karşı kontrol ediyoruz: bu basış çok hızlı geldi, sayfa uzun süre açık kalmıştı ya da güvenlik kontrolü henüz bitmemişti.",
+    "err_later": "Güvenlik kontrolüne şu an ulaşılamıyor. Lütfen bir dakika sonra yeniden deneyin.",
     "err_payment": "Ödeme sayfasını açamadık. Lütfen yeniden deneyin ya da WhatsApp'tan yazın.",
+    "err_pages": "Ödeme sayfasını birkaç kez açtınız. Lütfen daha sonra yeniden deneyin ya da WhatsApp'tan yazın.",
+    "err_refused": "Birkaç kart reddedildi; bu yüzden ödeme sayfası 24 saat kapalı kalır. Kartlar sizinse WhatsApp'tan yazın.",
+    "err_unpaid": "Ödeme bekleyen üç paketiniz var. Önce aşağıdan birini başlatın.",
     "canceled": "Ödemeden ayrıldınız, hiçbir ücret alınmadı. Paketiniz hâlâ tek dokunuş uzağınızda.",
     # --- siparişten sonra -------------------------------------------------------------------------
     "success_title": "Ödeme alındı. Ayınız başladı.",
@@ -108,7 +113,7 @@ UI = {
     "reload": "Sayfayı yenileyin",
     "pending_text": "Stripe, {package} ödemesini henüz onaylamadı. Bu çoğunlukla kısa sürer: sayfayı yenileyin ya da e-postanızda makbuzu arayın. Doldurmanız gereken başka bir şey yok.",
     "unknown_title": "Bu siparişi bulamadık.",
-    "unknown_text": "Ödeme yaptıysanız paketiniz güvende: makbuz ve hesap bağlantınız e-postanızda.",
+    "unknown_text": "Ödeme yaptıysanız paketiniz güvende: görmek için giriş yapın. Makbuz e-postanızda.",
     "to_account": "Panelimi aç",
     # --- hesap ------------------------------------------------------------------------------------
     "acc_title": "Paneliniz",
@@ -118,7 +123,7 @@ UI = {
     "acc_pay": "Şimdi başlat",
     "acc_no_handle": "kullanıcı adı gerekli",
     "acc_add_title": "Hizmet ekle",
-    "acc_add_lead": "Her düğme ödeme sayfasını açar. Burada doldurulacak bir şey yok.",
+    "acc_add_lead": "Her düğme ödeme sayfasına götürür. Burada doldurulacak bir şey yok.",
     "acc_add_social": "Instagram ya da TikTok tanıtımı",
     "acc_add_web": "Web sitesi + müşteri kazanımı",
     "acc_add_web_note": "Siteyi kurar, müşteriyi getiririz.",
@@ -157,7 +162,6 @@ UI = {
     "st_active": "Aktif",
     "st_past_due": "Ödeme alınamadı",
     "st_canceled": "İptal edildi",
-    "acc_payment_error": "Ödeme sayfasını açamadık. Lütfen yeniden deneyin ya da WhatsApp'tan yazın.",
     "acc_cancel": "Aboneliği iptal et",
     "acc_resume": "Aboneliğim devam etsin",
     "acc_resumed": "Aboneliğiniz devam ediyor ve otomatik yenilenir.",
@@ -178,11 +182,11 @@ UI = {
     "login_lead": "Paketlerinizi, rakamlarınızı ve ödemelerinizi görün.",
     "login_submit": "Giriş yap",
     "login_error": "E-posta ya da şifre yanlış.",
-    "no_account": "Hesabınız yok mu? Açmanız gerekmez: bir paket başlattığınızda kendiliğinden oluşur.",
-    "see_packages": "Paketleri gör",
+    "no_account": "Hesabınız yok mu?",
+    "open_account": "Hesap açın",
     "forgot": "Şifrenizi mi unuttunuz, ya da hiç belirlemediniz mi?",
     "reset_title": "Giriş bağlantısı alın",
-    "reset_lead": "Ödeme yaptığınız e-postayı yazın. Yeni şifre belirlemeniz için bir bağlantı göndeririz.",
+    "reset_lead": "Hesabınızın e-postasını yazın. Yeni şifre belirlemeniz için bir bağlantı göndeririz.",
     "reset_submit": "Bağlantıyı gönder",
     "reset_sent": "Bu e-postayla bir hesap varsa bağlantı yola çıktı.",
     "reset_invalid": "Bu bağlantının süresi dolmuş ya da geçersiz. Aşağıdan yenisini isteyin.",
@@ -191,7 +195,32 @@ UI = {
     "reset_save": "Şifreyi kaydet",
     "reset_done": "Şifreniz kaydedildi.",
     "set_password_title": "Şifre belirleyin",
-    "set_password_lead": "Hesabınız ödeme yaptığınızda oluşturuldu. Şifre, her cihazdan giriş yapmanızı sağlar.",
+    "set_password_lead": "Şifre, her cihazdan giriş yapmanızı sağlar.",
+    # --- hesap açma (e-posta, şifre ve adresi doğrulayan kod) ---------------------------------------
+    "signup_title": "Hesabınızı açın",
+    "signup_lead": "Paketleriniz, rakamlarınız ve ödemeleriniz tek yerde.",
+    "signup_lead_choice": "Önce hesabınız, sonra ödeme sayfası.",
+    "signup_submit": "Devam et",
+    "signup_password_help": "En az 8 karakter. Bu site için yeni bir şifre; Instagram ya da TikTok şifreniz değil.",
+    "have_account": "Zaten hesabım var",
+    "choice_label": "Seçiminiz",
+    "choice_change": "Değiştir",
+    "code_title": "E-postanıza bakın",
+    "code_lead": "{email} adresine bir e-posta gönderdik. İçindeki 6 haneli kodu yazın. Zaten hesabınız varsa e-postada kod yerine giriş bağlantısı vardır.",
+    "code_lead_own": "İlk ödemenizden önce bu adresin sizin olduğunu kontrol ediyoruz. {email} adresine 6 haneli bir kod gönderdik.",
+    "code_help": "Gelmediyse spam klasörüne de bakın.",
+    "f_code": "6 haneli kod",
+    "code_submit": "Onayla",
+    "code_again": "Yeni kod gönder",
+    "code_sent": "Yeni bir e-posta gönderdik. Yalnızca en yeni kod çalışır.",
+    "code_other": "Başka adres kullan",
+    "err_code": "Gönderdiğimiz kod bu değil. Bizden gelen en yeni e-postaya bakın.",
+    "err_code_digits": "Kod altı hanelidir.",
+    "err_code_old": "Bu kod artık çalışmıyor. Yeni bir kod isteyin.",
+    "err_code_tries": "Çok fazla yanlış kod yazıldı. Bu kod artık çalışmaz; yeni bir kod isteyin.",
+    "err_codes": "Bu adrese kısa sürede birkaç e-posta gönderdik. En yenisini kullanın ya da bir saat sonra yeniden deneyin.",
+    "err_mail": "E-postayı gönderemedik. Sorun sizde değil, bizde. Lütfen başka bir yoldan devam edin:",
+    "err_address": "Bu adrese e-posta gönderemiyoruz. Lütfen adresi kontrol edin.",
     "show": "Göster",
     "hide": "Gizle",
     "readonly": "Yönetici görünümü · salt okunur",

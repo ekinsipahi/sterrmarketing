@@ -58,7 +58,7 @@ PAGES = {
             ("What if I don't get customers?", "If the system doesn't bring your business customers in the first 90 days, we refund what you paid."),
             ("Who owns the site and the data?", "You do. The site is on your domain, and your ad accounts and CRM data stay yours."),
             ("Is this only for clinics?", "No. The examples are clinics because that is where we started. The same system works for any local or service business that lives on enquiries."),
-            ("Do I have to fill in a brief before I can start?", "No. “Start” opens the payment page, and we arrange everything else with you afterwards by email and WhatsApp. If you'd rather talk first, write to us."),
+            ("Do I have to fill in a brief before I can start?", "No. After “Start” you open an account and pay on Stripe, and we arrange everything else with you afterwards by email and WhatsApp. If you'd rather talk first, write to us."),
         ],
         "related": ["local", "g_cost", "about"],
     },

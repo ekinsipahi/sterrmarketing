@@ -112,7 +112,7 @@ def build(sub):
         f"in their account dashboard at {settings.SITE_URL}{reverse('growth:account')}."
     )
     disclosure = (
-        f"The button that opens the payment says, right under it, that continuing accepts our terms and privacy policy "
+        f"The package button says, right under it, that continuing accepts our terms and privacy policy "
         f"(terms version {sub.terms_version or '-'}, button pressed {_utc(sub.terms_accepted_at)} from IP {sub.ip or '-'}). "
         f"The customer then typed the {sub.platform_name} username on Stripe's own payment page. The package page, Stripe Checkout "
         f"and the welcome email all say: billed monthly until canceled; cancel any time in the account; canceling stops "

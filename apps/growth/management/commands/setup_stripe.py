@@ -34,6 +34,10 @@ WEBHOOK_EVENTS = [
     "customer.subscription.deleted",
     "charge.dispute.created",
     "charge.dispute.closed",
+    # Refused cards: the fifth one of an account closes its payment page (purchase.card_refused). An endpoint made before
+    # these were here gets them when this command runs again; until then new payment pages still stop at the third.
+    "payment_intent.payment_failed",
+    "charge.failed",
 ]
 
 

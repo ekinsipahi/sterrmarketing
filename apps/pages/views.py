@@ -1,9 +1,9 @@
 """The public pages. Each is a key in content.PAGES; site.PATHS says where it lives in each language.
 
-Three kinds of page share one template (pages/service.html): a package page (its buttons open the payment for
-an Instagram or a TikTok package; see site.PLATFORM_OF), a website page (its buttons open the payment for a plan)
-and a plain one. A guide has its own
-template. The only form on the site is the contact page's."""
+Three kinds of page share one template (pages/service.html): a package page (its buttons lead to the payment for
+an Instagram or a TikTok package; see site.PLATFORM_OF), a website page (its buttons lead to the payment for a plan)
+and a plain one. A guide has its own template. The contact page has the only form here; the account area has its own
+(apps/growth/accounts.py)."""
 import json
 import logging
 import re
@@ -18,11 +18,13 @@ from django.urls import reverse
 from django.utils import formats, timezone, translation
 from django.views.decorators.http import require_POST
 
-from apps.core import guard
+from apps.core import guard, turnstile
 from apps.core.company import COMPANY
 from apps.core.net import client_ip
-from apps.growth import plan
-from apps.growth.views import agree_label, order_context, see_other, start_path
+from apps.growth import plan, purchase
+from apps.growth.purchase import start_path
+from apps.growth.ui import ui
+from apps.growth.views import agree_label, order_context, pressed_too_often
 
 from . import site, webplans
 from .content import LEGAL, PAGES
@@ -32,14 +34,12 @@ from .models import Lead
 logger = logging.getLogger(__name__)
 TEMPLATES = {"home": "pages/home.html", "websites": "pages/websites.html", "about": "pages/about.html",
              "contact": "pages/contact.html", "guides": "pages/guides.html"}
-# The bot check's limits (apps/core/guard.py). Messages an hour from one address, with the page's script and
-# without it; then the whole site, past which the form pauses for an hour. Website plan presses (each opens a
-# Stripe page) the same way. A message with more links than this is advertising, not a customer.
+# The contact form's limits (apps/core/guard.py; those of the buy buttons are in apps/growth/limits.py). Messages an
+# hour from one address, with the page's script and without it; then the whole site, past which the form pauses for an
+# hour. A message with more links than this is advertising, not a customer.
 RATE_LIMIT, NO_SCRIPT_LIMIT, FLOOD = 6, 2, 40
-WEB_LIMIT, WEB_NO_SCRIPT_LIMIT, WEB_FLOOD = 8, 3, 60
 MAX_LINKS = 3
 CONTACT_FAST = 2.0      # seconds: even with the browser filling the fields, a person takes longer
-WEB_ERRORS = {"payment": "web_pay_error", "rate": "web_rate", "again": "web_again"}
 
 
 def _cards(keys, lang, t, open_only=False):
@@ -82,7 +82,7 @@ def _web(request, lang):
     """What the website plan cards need."""
     return {"web_plans": webplans.for_page(lang), "web_pays_online": webplans.pays_online(lang), "web_vat": lang == "tr",
             "web_checkout": reverse("pages:plan_checkout"), "agree_label": agree_label(lang),
-            "web_canceled": request.GET.get("canceled") == "1", "web_error": WEB_ERRORS.get(request.GET.get("error"), "")}
+            "web_canceled": request.GET.get("canceled") == "1", "buy_error": purchase.error_note(request, ui(lang))}
 
 
 def _context(request, key, lang):
@@ -199,7 +199,7 @@ def page(request, key, lang):
     return render(request, TEMPLATES.get(key, "pages/service.html"), ctx)
 
 
-# --- the contact page: the only form on the site --------------------------------------------------
+# --- the contact page -----------------------------------------------------------------------------
 
 def contact(request, lang):
     ctx = _context(request, "contact", lang)
@@ -209,7 +209,7 @@ def contact(request, lang):
     form = ContactForm(request.POST or None, t=p["form"], initial={"plan": about})
     status = 200
     if request.method == "POST":
-        verdict = guard.check(request, fast=CONTACT_FAST)
+        verdict = guard.check(request, turnstile.CONTACT, fast=CONTACT_FAST)
         if verdict == guard.BOT or _advert(request.POST.get("message", "")):
             return redirect(_done_url(lang))      # quietly: it looks sent, nothing is saved or mailed
         ip = client_ip(request)
@@ -259,7 +259,7 @@ def done(request):
     return render(request, "pages/done.html", ctx)
 
 
-# --- website plans: a button, then Stripe ---------------------------------------------------------
+# --- website plans: a button, an account, Stripe --------------------------------------------------
 
 def _back(request, lang):
     """The page the button was on (one of ours), where a buyer who leaves Stripe without paying returns."""
@@ -273,37 +273,23 @@ def _back(request, lang):
 
 @require_POST
 def plan_checkout(request):
-    """'Start' on a website plan: straight to Stripe Checkout. Where plans are not paid online (Turkish: lira
-    and an invoice; or payments switched off) the button's place is taken by a link to the contact page, and
-    a stray post is sent there too."""
+    """'Start' on a website plan. What was chosen is kept in the session; the next page is the account, or the payment
+    page for whoever is signed in (apps/growth/purchase.py). Where plans are not paid online (Turkish: lira and an
+    invoice; or payments switched off) the button's place is taken by a link to the contact page, and a stray post is
+    sent there too."""
     lang = request.POST.get("lang") if request.POST.get("lang") in site.LANGS else "en"
     key = request.POST.get("plan")
-    back = _back(request, lang)
-    join = "&" if "?" in back else "?"
-    verdict = guard.check(request)
-    if verdict == guard.BOT:
-        return redirect(back)                    # quietly: no payment page
-    if verdict == guard.AGAIN:
-        return redirect(f"{back}{join}error=again#plans")
     if key not in webplans.KEYS or not webplans.pays_online(lang):
         return redirect(site.contact_url(lang, key if key in webplans.KEYS else ""))
-    ip = client_ip(request)
-    limit = WEB_LIMIT if guard.pressed(request) else WEB_NO_SCRIPT_LIMIT
-    if guard.tally(f"web:{ip}") > limit:
-        return redirect(f"{back}{join}error=rate#plans")
-    if guard.tally("web:all") > WEB_FLOOD:
-        logger.warning("Bot check: more than %s website plan presses in the last hour; the buttons paused", WEB_FLOOD)
-        return redirect(f"{back}{join}error=rate#plans")
-    email = customer = ""
-    if request.user.is_authenticated:
-        from apps.growth.accounts import stripe_customer
-        email, customer = request.user.email, stripe_customer(request.user)
-    try:
-        return see_other(webplans.create_session(key, source=request.POST.get("source_page", ""), back=back,
-                                                 email=email, customer=customer))
-    except Exception:
-        logger.exception("Stripe checkout failed for website plan %s", key)
-        return redirect(f"{back}{join}error=payment#plans")
+    back = _back(request, lang)
+    verdict = guard.check(request, turnstile.BUY, strict=True)
+    if verdict == guard.BOT:
+        return redirect(back)                    # quietly: nothing is kept, no next page
+    error = verdict if verdict != guard.OK else "rate" if pressed_too_often(request) else ""
+    if error:
+        return redirect(f"{back}{'&' if '?' in back else '?'}error={error}#plans")
+    purchase.keep(request, "website", key, lang, back=back)
+    return purchase.go_on(request, lang)
 
 
 def sitemap(request):

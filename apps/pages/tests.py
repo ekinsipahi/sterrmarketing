@@ -17,7 +17,10 @@ from django.utils.html import escape
 
 from apps.core.company import COMPANY
 from apps.core.testing import Browser, pressed, stamp_from
-from apps.growth import billing
+from apps.growth import billing, limits
+from apps.growth.constants import TERMS_VERSION
+from apps.growth.testing import Shop, fields
+from apps.growth.ui import ui
 
 from . import site, validate, webplans
 from .content import CHROME, LEGAL, PAGES
@@ -30,13 +33,6 @@ OLD_PER_METRIC = ("/instagram-followers/", "/instagram-likes/", "/instagram-comm
 def visible(html):
     html = re.sub(r"<(script|style)\b.*?</\1>", " ", html, flags=re.S | re.I)
     return re.sub(r"<[^>]+>", " ", html)
-
-
-def fields(html):
-    """The things a visitor would have to fill in: inputs that are not hidden, and text areas. The bot check's
-    trap (name="fax") is off-screen and hidden from screen readers: no person ever meets it."""
-    return [tag for tag in re.findall(r"<(?:input|textarea|select)\b[^>]*>", html)
-            if 'type="hidden"' not in tag and 'name="fax"' not in tag]
 
 
 def schema(html):
@@ -182,7 +178,7 @@ class Pages(TestCase):
                 self.assertEqual(f'href="{site.PATHS[key][code]}"' in hub, site.indexed(key, code), (key, code))
 
     def test_purchase_pages_and_the_account_stay_out_of_search(self):
-        for path in ("/start/", "/tr/basla/", "/order/done/", "/account/login/", "/thanks/"):
+        for path in ("/start/", "/tr/basla/", "/order/done/", "/account/login/", "/account/signup/", "/thanks/"):
             self.assertContains(self.client.get(path), "noindex")
         robots = self.client.get("/robots.txt").content.decode()
         for line in ("Disallow: /account/", "Disallow: /order/", "Disallow: /thanks/", "Sitemap:"):
@@ -300,7 +296,7 @@ class NoTemplatedPages(TestCase):
 
 
 class Contact(TestCase):
-    """The one form: a name, one way to answer, and optionally what it is about."""
+    """The one form on the pages: a name, one way to answer, and optionally what it is about."""
     client_class = Browser
 
     def setUp(self):
@@ -365,52 +361,52 @@ class Contact(TestCase):
         self.assertIn('name="plan" value="momentum"', html)
 
 
-class WebsitePlans(TestCase):
-    client_class = Browser
-
-    def setUp(self):
-        cache.clear()
+class WebsitePlans(Shop):
+    """The website plans' buttons. The way through the account is the same as for a package (apps/growth/test_purchase.py)."""
 
     def test_the_website_buttons_check_for_bots_too(self):
-        from . import views
-        made = []
         local = site.PATHS["local"]["en"]
-        post = lambda data, **headers: self.client.post(reverse("pages:plan_checkout"), {"lang": "en", "plan": "spark", "back": local, **data}, **headers)
-        with mock.patch.object(webplans, "pays_online", lambda code: True), \
-                mock.patch.object(webplans, "create_session", lambda key, **kw: made.append(key) or "https://checkout.stripe.test/web"):
-            self.assertEqual(post({**pressed(), "fax": "1"})["Location"], local)                     # the trap: quietly back
-            self.assertEqual(post(pressed(), HTTP_USER_AGENT="Go-http-client/1.1")["Location"], local)  # a program
-            self.assertEqual(post({"stamp": stamp_from(0.1), "touch": "1"})["Location"], local + "?error=again#plans")
-            self.assertEqual(made, [])
-            self.assertContains(self.client.get(local + "?error=again"), escape(CHROME["en"]["web_again"]))
-            for _ in range(views.WEB_LIMIT):
-                self.assertEqual(post(pressed()).status_code, 303)
-            self.assertEqual(post(pressed())["Location"], local + "?error=rate#plans")
-            self.assertContains(self.client.get(local + "?error=rate"), escape(CHROME["en"]["web_rate"]))
-            self.assertEqual(len(made), views.WEB_LIMIT)
+        self.member()
+        self.assertEqual(self.order_plan(back=local, fax="1")["Location"], local)                               # the trap: quietly back
+        self.assertEqual(self.order_plan(back=local, HTTP_USER_AGENT="Go-http-client/1.1")["Location"], local)  # a program
+        for data in ({"stamp": stamp_from(0.1)}, {"cf-turnstile-response": ""}, {"cf-turnstile-response": self.web.token("contact")}):
+            self.assertEqual(self.order_plan(back=local, **data)["Location"], local + "?error=again#plans", data)
+        self.assertEqual(self.stripe.calls, [])
+        self.assertContains(self.client.get(local + "?error=again"), escape(ui("en")["err_again"]))
+        self.web.down = True
+        with self.assertLogs("apps.core.turnstile", "WARNING"):
+            self.assertEqual(self.order_plan(back=local)["Location"], local + "?error=later#plans")
+        self.web.down = False
+        for _ in range(limits.PRESSES_AN_HOUR):
+            self.order_plan(back=local, client=self.client_class())
+        self.assertEqual(self.order_plan(back=local)["Location"], local + "?error=rate#plans")
+        self.assertContains(self.client.get(local + "?error=rate"), escape(ui("en")["err_rate"]))
+        self.assertEqual(self.stripe.calls, [])
 
-    def test_start_goes_straight_to_stripe_where_plans_are_paid_online(self):
-        asked = {}
-
-        def create_session(key, **kwargs):
-            asked.update(kwargs, key=key)
-            return f"https://checkout.stripe.test/{key}"
-
-        with mock.patch.object(webplans, "pays_online", lambda code: code == "en"), mock.patch.object(webplans, "create_session", create_session):
-            for key in ("websites", "local", "plumbers"):
-                html = self.client.get(site.PATHS[key]["en"]).content.decode()
-                self.assertIn(f'action="{reverse("pages:plan_checkout")}"', html, key)
-                self.assertEqual(fields(html), [], key)
-            local = site.PATHS["local"]["en"]
-            response = self.client.post(reverse("pages:plan_checkout"), {"lang": "en", "plan": "momentum", "back": local, **pressed()})
-            self.assertEqual((response.status_code, response["Location"]), (303, "https://checkout.stripe.test/momentum"))
-            self.assertEqual((asked["back"], asked["email"], asked["customer"]), (local, "", ""))
-            # a return address that is not a page of ours is not trusted
-            self.client.post(reverse("pages:plan_checkout"), {"lang": "en", "plan": "spark", "back": "https://elsewhere.example/", **pressed()})
-            self.assertEqual(asked["back"], site.PATHS["websites"]["en"])
-            # an unknown plan, and Turkish (lira and an invoice), go to the contact page
-            self.assertEqual(self.client.post(reverse("pages:plan_checkout"), {"lang": "en", "plan": "nope", **pressed()})["Location"], site.PATHS["contact"]["en"])
-            self.assertEqual(self.client.post(reverse("pages:plan_checkout"), {"lang": "tr", "plan": "spark", **pressed()})["Location"], site.contact_url("tr", "spark"))
+    def test_a_signed_in_customer_goes_straight_to_stripe(self):
+        for key in ("websites", "local", "plumbers"):
+            html = self.client.get(site.PATHS[key]["en"]).content.decode()
+            self.assertIn(f'action="{reverse("pages:plan_checkout")}"', html, key)
+            self.assertEqual(fields(html), [], key)
+        self.member()
+        local = site.PATHS["local"]["en"]
+        response = self.order_plan(plan="momentum", back=local, source_page="/guides/")
+        asked = self.stripe.pages[-1]
+        self.assertEqual((response.status_code, response["Location"]), (303, asked.url))
+        self.assertEqual((asked.metadata["plan"], asked.metadata["source_page"], asked.cancel_url), ("momentum", "/guides/", f"{settings.SITE_URL}{local}?canceled=1#plans"))
+        self.assertTrue(asked.metadata["terms"].startswith(TERMS_VERSION))
+        # a return address that is not a page of ours is not trusted
+        self.order_plan(back="https://elsewhere.example/")
+        self.assertEqual(self.stripe.pages[-1].cancel_url, f"{settings.SITE_URL}{site.PATHS['websites']['en']}?canceled=1#plans")
+        # an unknown plan, and Turkish (lira and an invoice), go to the contact page
+        self.assertEqual(self.order_plan(plan="nope")["Location"], site.PATHS["contact"]["en"])
+        self.assertEqual(self.order_plan(lang="tr")["Location"], site.contact_url("tr", "spark"))
+        self.assertEqual(len(self.stripe.pages), 2)
+        # nothing of ours is written for a plan before it is paid: Stripe brings it back in the webhook
+        self.assertFalse(Lead.objects.exists())
+        self.event("checkout.session.completed", self.stripe.pay(asked).to_dict())
+        lead = Lead.objects.get()
+        self.assertEqual((lead.paid, lead.plan, lead.email, lead.stripe_customer_id, lead.source_page), (True, "momentum", "buyer@example.com", asked.customer, "/guides/"))
 
     def test_where_plans_are_not_paid_online_each_card_leads_to_the_contact_page(self):
         html = self.client.get(site.PATHS["websites"]["tr"]).content.decode()
@@ -424,14 +420,14 @@ class WebsitePlans(TestCase):
         self.assertContains(self.client.get(site.PATHS["websites"]["en"] + "?canceled=1"), escape(CHROME["en"]["web_canceled"]))
 
     def test_a_plan_is_sold_under_this_sites_name(self):
+        self.member()
         for price in ("price_web_1", ""):                     # the price setup_stripe made; before it has run, an inline one
-            client = mock.Mock()
-            with mock.patch.object(billing, "_client", return_value=client), mock.patch.object(billing, "price_by_key", return_value=price) as by_key:
-                webplans.create_session("spark")
+            with mock.patch.object(billing, "price_by_key", return_value=price) as by_key:
+                self.order_plan()
             by_key.assert_called_once_with("sterrmarketing_website_spark_monthly_usd", 74900)
-            params = client.v1.checkout.sessions.create.call_args.kwargs["params"]
-            self.assertEqual(params["branding_settings"], {"display_name": "Sterr Marketing"})
-            line = params["line_items"][0]
+            asked = self.stripe.pages[-1]
+            self.assertEqual(asked.branding_settings, {"display_name": "Sterr Marketing"})
+            line = asked.line_items[0]
             self.assertEqual(line.get("price", ""), price)
             if not price:
                 self.assertEqual(line["price_data"]["unit_amount"], 74900)

@@ -1,5 +1,6 @@
 """Emails for the packages and accounts: Turkish notes to the team, English for the
-customer whatever language the page was in. Failures are logged, never raised. {audience},
+customer whatever language the page was in. Only the two emails of the sign-up page follow its language: the
+visitor is on that page, waiting for them. Failures are logged, never raised. {audience},
 {one}, {profile}, {acct} and {joins} are the platform's words (followers, or subscribers on YouTube)."""
 import logging
 import math
@@ -22,7 +23,7 @@ PAID_BODY = (
     "Each of them decides. Your package is spread over every 30 days; a typical month brings {followers} new {audience}, 2-3 likes for every "
     "new {one} and about one comment for every 10. Every {one} is a real person, so every month is a "
     "little different, and nothing arrives instantly: instant {audience} are bots.\n\n"
-    "You'll see your numbers in your account. We will never ask for your password; keep your {acct} public "
+    "You'll see your numbers in your account. We will never ask for your {platform} password; keep your {acct} public "
     "while the package runs.\n\n"
     "Billed monthly: the next payment is on {renews}. We'll email you 3 days before every renewal. Cancel any "
     "time in your account; canceling stops the next payment and the month you've paid for runs to its end "
@@ -90,7 +91,7 @@ NO_HANDLE_BODY = (
     "Thanks for starting the {package} package. We've received your payment of ${amount}.\n\n"
     "One thing is missing before your campaign can start: your {platform} username. We couldn't read one from "
     "what was typed on the payment page. Add it in your account and the promotion starts:\n{account}\n\n"
-    "Only the username. We will never ask for your password.\n\n"
+    "Only the username. We will never ask for your {platform} password.\n\n"
     "{access}"
     "Billed monthly: the next payment is on {renews}. Cancel any time in your account; canceling stops the next "
     "payment and the month you've paid for runs to its end (it isn't refunded).\n\n"
@@ -102,6 +103,29 @@ RESET_BODY = (
     "If you didn't ask for this, you can ignore this email; your password stays the same."
 )
 
+# The sign-up page. The code goes to an address nobody has an account with yet, and to a customer who confirms the address
+# of an account made at checkout. An address that has an account gets the second email instead; the page looks the same.
+CODE_SUBJECT = {"en": "{code} is your Sterr Marketing code", "tr": "Sterr Marketing kodunuz: {code}"}
+CODE_BODY = {
+    "en": ("Hi,\n\nYour code is {code}\n\nType it on the page that asked for it. It works for {minutes} minutes.\n\n"
+           "If you didn't ask for this, you can ignore this email: without the code nobody can use your address here.\n\n"
+           "Sterr Marketing\n{site}"),
+    "tr": ("Merhaba,\n\nKodunuz: {code}\n\nKodu isteyen sayfaya yazın. Kod {minutes} dakika geçerlidir.\n\n"
+           "Bunu siz istemediyseniz bu e-postayı görmezden gelebilirsiniz: kod olmadan kimse adresinizi burada kullanamaz.\n\n"
+           "Sterr Marketing\n{site}"),
+}
+KNOWN_SUBJECT = {"en": "Sign in to your Sterr Marketing account", "tr": "Sterr Marketing hesabınıza giriş yapın"}
+KNOWN_BODY = {
+    "en": ("Hi,\n\nThis address was just typed on our page for opening an account. There is already an account with it, "
+           "so there is no code to type: sign in instead.\n\nSign in: {login}\n\n"
+           "If you forgot your password or never chose one, choose a new one here. The link works for 3 days:\n{link}\n\n"
+           "If it wasn't you, you can ignore this email. Nothing has changed.\n\nSterr Marketing\n{site}"),
+    "tr": ("Merhaba,\n\nBu adres az önce hesap açma sayfamıza yazıldı. Bu adresle zaten bir hesap var; bu yüzden yazılacak "
+           "bir kod yok, giriş yapmanız yeterli.\n\nGiriş yapın: {login}\n\n"
+           "Şifrenizi unuttuysanız ya da hiç belirlemediyseniz buradan yenisini belirleyin. Bağlantı 3 gün geçerlidir:\n{link}\n\n"
+           "Bunu yapan siz değilseniz bu e-postayı görmezden gelebilirsiniz. Hiçbir şey değişmedi.\n\nSterr Marketing\n{site}"),
+}
+
 
 def _fill(text, **values):
     for key, value in values.items():
@@ -110,10 +134,11 @@ def _fill(text, **values):
 
 
 class MailResult:
-    """Truthy when sent; `error` says why not (shown in the admin)."""
+    """Truthy when sent; `error` says why not (shown in the admin). `bad_address`: the mail service says that the
+    recipient's address is not one; any other failure is ours."""
 
-    def __init__(self, ok, error=""):
-        self.ok, self.error = ok, error
+    def __init__(self, ok, error="", bad_address=False):
+        self.ok, self.error, self.bad_address = ok, error, bad_address
 
     def __bool__(self):
         return self.ok
@@ -130,7 +155,7 @@ def _send(subject, body, to, reply_to=None, once=""):
                      reply_to=reply_to, headers={"Idempotency-Key": once} if once else None).send(fail_silently=False)
     except Exception as exc:
         logger.exception("Growth email failed: %s", subject)
-        return MailResult(False, str(exc)[:500])
+        return MailResult(False, str(exc)[:500], bad_address=getattr(exc, "bad_address", False))
     if "console" in settings.EMAIL_BACKEND:
         return MailResult(False, "RESEND_API_KEY yok: e-posta sadece loga yazıldı")
     return MailResult(True)
@@ -252,3 +277,38 @@ def confirm_cancel(sub):
 
 def send_password_reset(email, link):
     return _send(RESET_SUBJECT, _fill(RESET_BODY, link=link), [email])
+
+
+def send_code(email, code, minutes, lang):
+    """The six digits that confirm an address."""
+    v = {"code": code, "minutes": minutes, "site": settings.SITE_URL}
+    return _send(_fill(CODE_SUBJECT[lang], **v), _fill(CODE_BODY[lang], **v), [email])
+
+
+def send_known(email, login, link, lang):
+    """To an address that was typed on the sign-up page and has an account already: how to get into it."""
+    return _send(KNOWN_SUBJECT[lang], _fill(KNOWN_BODY[lang], login=login, link=link, site=settings.SITE_URL), [email])
+
+
+def _alert(title, body):
+    to = list(dict.fromkeys([*settings.LEAD_NOTIFY_EMAILS, *settings.GROWTH_NOTIFY_EMAILS]))
+    return _send(f"[{settings.TEAM_MAIL_SITE}] DİKKAT: {title}", f"{title}\nSite: {settings.TEAM_MAIL_SITE}\n\n{body}", to)
+
+
+def alert_refused_cards(email, refused, customer, closed):
+    """The team, once: an account had its cards refused again and again. `closed`: how many of its payment pages were
+    open and are closed now."""
+    return _alert(f"{refused} kart denemesi reddedildi{', ödeme sayfası kapatıldı' if closed else ''}", (
+        f"Hesap: {email or '-'}\nReddedilen kart: son 24 saatte {refused}\n\n"
+        f"{'Açık ödeme sayfası kapatıldı; bu' if closed else 'Bu'} hesaba 24 saat yeni ödeme sayfası açılmaz. Gerçek bir müşteriyse WhatsApp'tan "
+        "yazabilir, ödemeyi Stripe panelinden bağlantıyla alabilirsiniz. Tanımadığınız biriyse yapacak bir şey yok.\n\n"
+        f"Stripe: https://dashboard.stripe.com/customers/{customer}\n"))
+
+
+def alert_busy(pages):
+    """The team, once an hour: the whole site opened as many payment pages as it may in an hour."""
+    return _alert("ödeme sayfaları bir saatliğine durdu", (
+        f"Son bir saatte bütün sitede {pages} ödeme sayfası açıldı; yenileri bir saat içinde kendiliğinden yeniden açılır. "
+        "Olağan bir saatte bu kadar sayfa açılmaz: kart deneyen botlar olabilir.\n\n"
+        "Stripe'ta son ödemelere bakın: https://dashboard.stripe.com/payments\n"
+        "Gerçek bir yoğunluksa sınır apps/growth/limits.py içindedir (PAGES_ON_THE_SITE_AN_HOUR).\n"))

@@ -151,8 +151,17 @@ GROWTH_NOTIFY_EMAILS = env.list("GROWTH_NOTIFY_EMAILS", default=["ekinsipahi8@gm
 # configuration and its webhook endpoint.
 STRIPE_SECRET_KEY = "" if TESTING else env("STRIPE_SECRET_KEY", default="")
 STRIPE_WEBHOOK_SECRET = "" if TESTING else env("STRIPE_WEBHOOK_SECRET", default="")
-# Off: the package buttons lead to the contact page. On: the order goes to Stripe Checkout.
+# Off: the buy buttons lead to the contact page. On: they lead to Stripe Checkout, through an account with a confirmed
+# address (apps/growth/purchase.py) and only while the live site has both Turnstile keys (see below).
 GROWTH_PAYMENTS = env.bool("GROWTH_PAYMENTS", default=False)
+# 3-D Secure on the payment page. "any": the card's bank is asked whenever the card can do it. "automatic": Stripe
+# decides. "challenge": the buyer is asked to confirm every time.
+STRIPE_3DS = env("STRIPE_3DS", default="any").strip().lower()
+if STRIPE_3DS not in ("any", "automatic", "challenge"):
+    STRIPE_3DS = "any"
+# An account opened with an email address starts with a six-digit code sent to it. Off: no code, and nobody has to confirm an
+# address before paying. For a computer; leave it on where money is taken.
+VERIFY_EMAIL = env.bool("VERIFY_EMAIL", default=True)
 LOGIN_URL = "growth:login"
 # Sign in with Google (Google Cloud → OAuth client, Web application). Authorized redirect URI:
 # https://sterrmarketing.com/account/google/complete/
@@ -165,13 +174,23 @@ GROWTH_API_TOKEN = env("GROWTH_API_TOKEN", default="")
 LINKSTERR_API_URL = env("LINKSTERR_API_URL", default="https://linksterr.com")
 LINKSTERR_AGENCY_TOKEN = "" if TESTING else env("LINKSTERR_AGENCY_TOKEN", default="")
 
-# --- Bot check: Cloudflare Turnstile (optional) ------------------------------
-# A widget made on Cloudflare (Turnstile → Add widget: domain sterrmarketing.com, mode Managed). With both keys
-# set, every guarded button and form also needs a Turnstile token (apps/core/turnstile.py); unset, our own
-# checks run alone. Cloudflare's test keys work locally (site 1x00000000000000000000AA, secret
-# 1x0000000000000000000000000000000AA). Tests never call Cloudflare.
-TURNSTILE_SITE_KEY = "" if TESTING else env("TURNSTILE_SITE_KEY", default="")
-TURNSTILE_SECRET_KEY = "" if TESTING else env("TURNSTILE_SECRET_KEY", default="")
+# --- Bot check: Cloudflare Turnstile -----------------------------------------
+# A widget made on Cloudflare (Turnstile → Add widget: domain sterrmarketing.com, mode Managed). With both keys set,
+# every guarded button and form also needs a Turnstile token (apps/core/turnstile.py). The live site takes no payment
+# without them: the buy buttons then lead to the contact page, as with GROWTH_PAYMENTS off. On a computer (DEBUG) the
+# live keys are ignored, because they only work on the site's own address; Cloudflare's public test keys do work there
+# (they begin with 1x, 2x or 3x: site 1x00000000000000000000AA, secret 1x0000000000000000000000000000000AA). Tests
+# never call Cloudflare.
+TURNSTILE_TEST_KEYS = ("1x", "2x", "3x")
+
+
+def _turnstile_key(name):
+    key = "" if TESTING else env(name, default="").strip()
+    return "" if DEBUG and not key.startswith(TURNSTILE_TEST_KEYS) else key
+
+
+TURNSTILE_SITE_KEY = _turnstile_key("TURNSTILE_SITE_KEY")
+TURNSTILE_SECRET_KEY = _turnstile_key("TURNSTILE_SECRET_KEY")
 
 # --- Contact ----------------------------------------------------------------
 WHATSAPP_NUMBER = env("WHATSAPP_NUMBER", default="905414487561")
@@ -183,7 +202,9 @@ GA4_ID = env("GA4_ID", default="")
 GA4_API_SECRET = env("GA4_API_SECRET", default="")
 GOOGLE_SITE_VERIFICATION = env("GOOGLE_SITE_VERIFICATION", default="")
 
-CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+# This worker's memory. It also holds the counts of the limits (apps/core/guard.py), one entry per address: with Django's
+# own ceiling of 300 entries a few hundred visitors would push those counts out.
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "OPTIONS": {"MAX_ENTRIES": 20000}}}
 SESSION_COOKIE_AGE = 60 * 60 * 24 * 60   # a buyer stays signed in on their device for two months
 
 if not DEBUG and not TESTING:

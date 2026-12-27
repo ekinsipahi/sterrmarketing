@@ -1,7 +1,7 @@
 """Django email backend that sends through the Resend HTTP API.
 
 Set in settings:
-    EMAIL_BACKEND = "apps.leads.resend_backend.ResendEmailBackend"
+    EMAIL_BACKEND = "apps.core.resend_backend.ResendEmailBackend"
     RESEND_API_KEY = "re_..."
     DEFAULT_FROM_EMAIL = "Sterr Marketing <noreply@sterrmarketing.com>"
 """
@@ -16,6 +16,15 @@ from django.core.mail.backends.base import BaseEmailBackend
 logger = logging.getLogger(__name__)
 
 RESEND_ENDPOINT = "https://api.resend.com/emails"
+
+
+class MailRefused(RuntimeError):
+    """Resend did not take an email. `bad_address`: it says that the recipient's address is not one. Everything else
+    (our key, our domain, the quota, an outage of theirs) is ours to fix."""
+
+    def __init__(self, status, answer):
+        super().__init__(f"Resend error {status}: {answer[:300]}")
+        self.bad_address = status in (400, 422) and "`to`" in answer   # "Invalid `to` field. The email address needs ..."
 
 
 class ResendEmailBackend(BaseEmailBackend):
@@ -60,7 +69,7 @@ class ResendEmailBackend(BaseEmailBackend):
                 resp = requests.post(RESEND_ENDPOINT, json=payload, headers=headers, timeout=20)
                 # 409 for a named email: Resend already has one of this name (its text may differ by an hour).
                 if resp.status_code >= 400 and not (once and resp.status_code == 409):
-                    raise RuntimeError(f"Resend error {resp.status_code}: {resp.text[:300]}")
+                    raise MailRefused(resp.status_code, resp.text)
                 sent += 1
             except Exception:
                 logger.exception("Resend send failed")

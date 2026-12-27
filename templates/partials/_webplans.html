@@ -1,13 +1,13 @@
-{# The website plans. English: each button opens the payment page. Turkish (lira + invoice): each leads to the contact page. #}
+{# The website plans. English: each button leads to the payment page, through the account. Turkish (lira + invoice): each leads to the contact page. #}
 {% if web_canceled %}<p class="note note--plain" role="status" style="margin-bottom:20px">{% include "partials/i/alert.svg" %}<span>{{ t.web_canceled }}</span></p>{% endif %}
-{% if web_error %}<p class="note note--red" role="alert" style="margin-bottom:20px">{% include "partials/i/alert.svg" %}<span>{% if web_error == "web_rate" %}{{ t.web_rate }}{% elif web_error == "web_again" %}{{ t.web_again }}{% else %}{{ t.web_pay_error }}{% endif %}</span></p>{% endif %}
+{% if buy_error %}<div style="margin-bottom:20px">{% include "partials/_buy_error.html" %}</div>{% endif %}
 <div class="plans">
   {% for pl in web_plans %}<article class="plan{% if pl.popular %} plan--top{% endif %}" aria-labelledby="wplan-{{ pl.key }}">
     {% if pl.popular %}<span class="plan__tag">{{ gu.popular }}</span>{% endif %}
     <div><h3 class="plan__name" id="wplan-{{ pl.key }}">{{ pl.name }}</h3><p class="plan__for">{{ pl.for }}</p></div>
     <p class="plan__price"><b>{{ pl.amount }}</b><span>{{ gu.per_month }}{% if web_vat %} + KDV{% endif %}</span></p>
     <ul class="plan__items" style="grid-row:span 2">{% for item in pl.items %}<li>{% include "partials/i/check.svg" %}<span>{{ item }}</span></li>{% endfor %}</ul>
-    {% if web_pays_online %}<form method="post" action="{{ web_checkout }}" data-buy>{% csrf_token %}<input type="hidden" name="lang" value="{{ lang }}"><input type="hidden" name="back" value="{{ request.path }}">{% include "partials/_source_fields.html" %}{% include "partials/_guard.html" %}<button class="btn {% if pl.popular %}btn--buy{% else %}btn--ink{% endif %} btn--wide" type="submit" name="plan" value="{{ pl.key }}" data-name="{{ pl.name }}" data-price="{{ pl.value }}" data-kind="website">{{ pl.start }} {% include "partials/i/arrow.svg" %}</button></form>
+    {% if web_pays_online %}<form method="post" action="{{ web_checkout }}" data-buy>{% csrf_token %}<input type="hidden" name="lang" value="{{ lang }}"><input type="hidden" name="back" value="{{ request.path }}">{% include "partials/_source_fields.html" %}{% include "partials/_guard.html" with action="buy" %}<button class="btn {% if pl.popular %}btn--buy{% else %}btn--ink{% endif %} btn--wide" type="submit" name="plan" value="{{ pl.key }}" data-name="{{ pl.name }}" data-price="{{ pl.value }}" data-kind="website">{{ pl.start }} {% include "partials/i/arrow.svg" %}</button></form>
     {% else %}<a class="btn {% if pl.popular %}btn--buy{% else %}btn--ink{% endif %} btn--wide" href="{{ pl.ask_url }}">{{ pl.ask }}</a>{% endif %}
   </article>{% endfor %}
 </div>

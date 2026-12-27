@@ -41,10 +41,11 @@ class Customer(models.Model):
 
 
 class AgencySubscription(models.Model):
-    """A monthly package for one Instagram or TikTok account (see plan.py). It is created unpaid, without an owner and
-    usually without a username when a package button is pressed; the owner, the email, the phone and the
-    username come from Stripe Checkout once it is paid (views.claim). A paid package whose username could not
-    be read has an empty `handle` until the customer gives it in the dashboard: it is delivered from then on."""
+    """A monthly package for one Instagram or TikTok account (see plan.py). It is created unpaid, for the account that is
+    signed in, when its payment page opens (purchase.py); the phone and the username come from Stripe Checkout once it is
+    paid (views.claim). One without an owner comes from a payment page opened before accounts came first. A paid package
+    whose username could not be read has an empty `handle` until the customer gives it in the dashboard: it is delivered
+    from then on."""
 
     STATUS = [
         ("pending", "Ödeme bekleniyor"),

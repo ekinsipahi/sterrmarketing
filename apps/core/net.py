@@ -16,3 +16,12 @@ def client_ip(request):
         except ValueError:
             continue
     return None
+
+
+def visitor(request):
+    """Whom a limit counts: the visitor's address, and for IPv6 its /64, because one connection owns all of that and
+    could show a new address at every press."""
+    ip = ipaddress.ip_address(client_ip(request) or "0.0.0.0")
+    if ip.version == 4:
+        return str(ip)
+    return str(ip.ipv4_mapped or ipaddress.ip_network((int(ip), 64), strict=False))
