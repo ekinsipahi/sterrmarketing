@@ -42,6 +42,9 @@ def _load(code):
         for block in page.get("blocks", []):
             if block.get("rows") in ("likes_table", "comments_table"):
                 block["rows"] = _table(code, block["rows"].split("_")[0])
+        # Without this a template that asks a section for its "items" gets Python's dict.items, not the list.
+        for section in page.get("sections", []) if page.get("guide") else ():
+            section.setdefault("items", [])
     return _fill(source.CHROME, values), pages, _fill(source.LEGAL, values)
 
 
