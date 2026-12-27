@@ -10,7 +10,6 @@ urlpatterns = [
     path("order/", views.order, name="order"),
     path("order/done/", views.success, name="success"),
     path("growth/stripe/webhook/", views.webhook, name="webhook"),
-    path("growth/api/stripe-event/", api.passed_on, name="passed_on"),
     # The delivery network reads the paid packages here and sends nothing back (see api.py).
     path("growth/api/subscriptions/", api.subscriptions, name="api_subscriptions"),
     path("growth/api/stats/", api.stats, name="api_stats"),

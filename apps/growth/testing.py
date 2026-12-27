@@ -73,7 +73,6 @@ class FakeStripe:
         self.calls, self.wrong = [], []
         self.customers, self.keys, self.pages, self.charges, self.payments, self.setups, self.subscriptions = {}, {}, [], [], [], [], {}
         self.products, self.prices, self.portals, self.hooks = [], [], [], []
-        self.events = {}
         self._numbers = itertools.count(1)
 
     def _made(self, shelf, prefix, params):
@@ -218,11 +217,6 @@ class FakeStripe:
 
     def billing_portal_configurations_update(self, configuration, params):
         pass
-
-    def events_retrieve(self, event_id):
-        if event_id not in self.events:
-            raise stripe.InvalidRequestError("No such event", "id")
-        return self.events[event_id]
 
     def webhook_endpoints_create(self, params):
         made = self._made(self.hooks, "we", params)

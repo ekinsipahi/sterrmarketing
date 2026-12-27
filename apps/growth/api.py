@@ -18,12 +18,10 @@ POST /growth/api/stats/                         one day's numbers or {"updates":
      Delivery evidence (kept for disputes, optional): "impressions" (people shown the
      profile), "visits" (went to it), "confirms" (said they followed) and "countries":
      {"DE": {"impressions": 900, "visits": 210, "confirms": 95}, ...}.
-POST /growth/api/stripe-event/                  {"id": "evt_..."} with the Linksterr token: see passed_on().
 Linksterr's numbers arrive without this API: linksterr.py fetches them (pull).
 """
 import hmac
 import json
-import re
 from datetime import timedelta
 
 from django.conf import settings
@@ -34,9 +32,8 @@ from django.utils.dateparse import parse_date
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
-from . import billing, last_day
+from . import last_day
 from .models import AgencySubscription, SubscriptionStat
-from .views import take
 
 MAX_UPDATES = 500
 MAX_SUBSCRIPTIONS = 5000
@@ -159,23 +156,3 @@ def stats(request):
             sub.save()
         results.append({"subscription_id": sub_id, "ok": True, "status": sub.status, "gained": sub.gained})
     return JsonResponse({"results": results}, status=200 if all(r["ok"] for r in results) else 207)
-
-
-@csrf_exempt
-@require_POST
-def passed_on(request):
-    """A payment event of ours that Stripe told another site of this account, which passes it on with the key both have:
-    {"id": "evt_..."}. The key alone moves nothing: what happened is asked at Stripe, never read from the call. Any answer
-    but 200 brings the event back later."""
-    if _caller(request, read_only=True) != "linksterr":
-        return JsonResponse({"error": "unauthorized"}, status=401)
-    try:
-        event_id = str(json.loads(request.body)["id"])
-    except (ValueError, KeyError, TypeError):
-        event_id = ""
-    if not re.fullmatch(r"evt_\w{1,80}", event_id, re.A):
-        return JsonResponse({"error": "id: an event of Stripe"}, status=400)
-    if not billing.connected():
-        return JsonResponse({"error": "Stripe is not connected"}, status=503)
-    event = billing.retrieve_event(event_id)
-    return JsonResponse({"error": "Stripe doesn't know this event"}, status=404) if event is None else take(event)
