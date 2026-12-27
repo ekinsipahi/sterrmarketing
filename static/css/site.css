@@ -399,7 +399,7 @@ button { cursor: pointer; }
 .week__pick button[aria-pressed="true"] { background: var(--solid); border-color: var(--solid); color: var(--on-solid); }
 .step { display: grid; grid-template-columns: minmax(0, 1fr) 44px 58px 44px; align-items: center; padding-block: 5px; border-top: 1px solid var(--line); font-size: 15.5px; line-height: 1.3; }
 .step > b { text-align: center; font-weight: 500; }
-.step button { width: 44px; height: 44px; padding: 0; border: 1px solid var(--line-2); border-radius: 50%; background: none; font-size: 20px; line-height: 1; transition: border-color .15s, opacity .15s; }
+.step button { width: 44px; height: 44px; padding: 0 0 4px; border: 1px solid var(--line-2); border-radius: 50%; background: none; font-size: 20px; line-height: 1; transition: border-color .15s, opacity .15s; }
 .step button:hover { border-color: var(--text); }
 .step button[aria-disabled="true"] { opacity: .3; border-color: var(--line-2); cursor: default; }
 .week__sums { display: grid; gap: 10px; }
@@ -423,7 +423,7 @@ button { cursor: pointer; }
 .tick:hover { border-color: var(--edge); color: var(--text); }
 .tick[aria-pressed="true"] { background: var(--solid); border-color: var(--solid); color: var(--on-solid); }
 .tick[aria-pressed="true"] svg { opacity: 1; }
-.is-done .twelve__do { opacity: .5; }
+.is-done .twelve__do { opacity: .75; }
 /* a first screen, drawn, and its notes */
 .screen { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: clamp(28px, 7vw, 96px); align-items: center; }
 .screen__after { margin-top: clamp(28px, 4vw, 44px); }
@@ -547,7 +547,11 @@ button { cursor: pointer; }
 @media print {
   .only-this main > :not(.is-this) { display: none; }
   .needs-js.btn, .tick, [data-print] { display: none; }
+  .twelve { display: block; }
+  .twelve__head { padding-bottom: 4px; break-after: avoid; }
   .twelve__list li { break-inside: avoid; }
+  .is-done .twelve__do { opacity: 1; }
+  .twelve__by::after { content: ""; width: 18px; height: 18px; border: 1px solid var(--edge); border-radius: 5px; }      /* a box to tick by hand */
 }
 /* ---------- guides ---------- */
 .byline { display: flex; gap: 16px; align-items: center; margin-top: 6px; font-size: 15.5px; line-height: 1.5; }

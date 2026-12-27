@@ -113,7 +113,7 @@ PAGES = {
             {"kind": "list", "id": "treatments", "title": ("Nails, lashes, brows and skin ", "do not fill the same way."),
              "items": [
                  ("Nail salon marketing", "A set is chosen by eye, so nail salon marketing is mostly photography: one hand, one colour, its name and its price underneath. The nail salon marketing ideas that last are small ones, such as a colour change in thirty minutes for the gap after lunch."),
-                 ("Lash business marketing", "The argument nobody wants is about infill or full set. Put the border on the price list: up to which week, and with how many lashes left. Patch tests are short, so give them to Tuesday morning, and offer the full set for a day that suits you both."),
+                 ("Lash business marketing", "The argument nobody wants is about infill or full set. Settle it on the price list: up to which week, and with how many lashes left. Patch tests are short, so give them to Tuesday morning, and offer the full set for a day that suits you both."),
                  ("Brows and waxing", "Short visits seldom fill a day, but they fill the half hours between long ones. Offer them to people who are already in the chair: a brow tint during the pedicure. And name the next date yourself. Few clients know when five weeks are over; your book does."),
                  ("Esthetician marketing", "Skin care is bought from a person, with a plan. The esthetician marketing ideas worth an evening are the questions you answer every day: what happens at a first facial, when to come before a wedding, how many visits it takes. One question, one page, your name under it."),
              ],
