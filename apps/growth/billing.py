@@ -376,6 +376,14 @@ def parse_event(payload: bytes, signature: str):
     return json.loads(payload)
 
 
+def retrieve_event(event_id):
+    """An event of our Stripe account as a plain dict, or None when Stripe doesn't know it."""
+    try:
+        return _plain(_client().v1.events.retrieve(event_id))
+    except stripe.InvalidRequestError:
+        return None
+
+
 def dispute_subscription(dispute):
     """(Stripe subscription id, Stripe customer id) behind a dispute dict; either may be ""."""
     client, sub, customer = _client(), "", ""

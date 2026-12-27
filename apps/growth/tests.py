@@ -230,6 +230,33 @@ class Paying(Shop):
         self.assertContains(self.returns(page), escape(ui("en")["success_title"]))
         self.assertEqual(len([m for m in mail.outbox if m.to == [BUYER]]), 1)   # one welcome, not two
 
+    def test_an_event_passed_on_with_the_shared_key_counts_once_and_only_as_stripe_tells_it(self):
+        self.member()
+        self.order()
+        page = self.stripe.pay(self.stripe.pages[-1])
+        self.stripe.events["evt_1"] = Thing(id="evt_1", type="checkout.session.completed", data={"object": page.to_dict()})
+        def tell(data, key="shared-key"):
+            return self.client.post(reverse("growth:passed_on"), data, content_type="application/json", HTTP_AUTHORIZATION=f"Bearer {key}")
+        self.assertEqual(tell({"id": "evt_1"}, key="").status_code, 401)            # the key is not set: closed
+        with override_settings(LINKSTERR_AGENCY_TOKEN="shared-key"), mock.patch.object(views.linksterr, "ping_soon") as ping:
+            self.assertEqual(tell({"id": "evt_1"}, key="wrong").status_code, 401)
+            for nonsense in ({}, [], "x", {"id": 7}, {"id": "../customers/cus_1"}, {"id": "evt_1\n"}):
+                self.assertEqual(tell(nonsense).status_code, 400, nonsense)
+            # an event that is made up, with a payment in the call
+            self.assertEqual(tell({"id": "evt_2", "type": "checkout.session.completed", "data": {"object": {"id": page.id, "status": "complete", "payment_status": "paid"}}}).status_code, 404)
+            self.assertEqual(AgencySubscription.objects.get().status, "pending")
+            self.stripe.down = True                                                 # Stripe can't be asked: it has to come again
+            with self.assertRaises(stripe.APIConnectionError):
+                tell({"id": "evt_1"})
+            self.stripe.down = False
+            with self.captureOnCommitCallbacks(execute=True):
+                self.assertEqual([tell({"id": "evt_1"}).content for _ in range(2)], [b"ok", b"duplicate"])
+            self.assertTrue(ping.called)
+        sub = AgencySubscription.objects.get()
+        self.assertEqual((sub.status, sub.handle), ("active", "your.brand"))
+        self.assertEqual(self.event("checkout.session.completed", page.to_dict()).status_code, 200)
+        self.assertEqual(len([m for m in mail.outbox if m.to == [BUYER]]), 1)
+
     def test_an_address_with_look_alike_letters_is_another_address(self):
         """Postgres takes the dotless i and the long s for i and s when it compares without case."""
         Lead.objects.create(name="Dentist", email="info@citydental.example", plan="dominance", paid=True, stripe_customer_id="cus_web", lang="en")

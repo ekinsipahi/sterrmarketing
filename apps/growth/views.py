@@ -522,6 +522,11 @@ def webhook(request):
         event = billing.parse_event(request.body, request.headers.get("Stripe-Signature", ""))
     except Exception:
         return HttpResponseBadRequest("invalid signature")
+    return take(event)
+
+
+def take(event):
+    """Handle an event of Stripe once, whichever way it came."""
     handler = HANDLERS.get(event.get("type"))
     # Recording the event and handling it commit together: if handling fails, whatever the error, Stripe's retry is
     # processed again instead of being skipped as a duplicate.
