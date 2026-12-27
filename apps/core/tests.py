@@ -1,5 +1,6 @@
 """The bot check's parts (apps/core/guard.py, apps/core/turnstile.py) and the visitor's address behind Cloudflare."""
 import os
+import re
 import runpy
 import sys
 from datetime import timedelta
@@ -297,6 +298,15 @@ class TurnstileOnThePage(TestCase):
                     self.assertGreater(html.count(f'name="{turnstile.FIELD}"'), 0, path)
                     # one widget for the page: every form of it says the same thing it is for
                     self.assertEqual(html.count(f'name="{turnstile.FIELD}" value="" data-action="{action}"'), html.count(f'name="{turnstile.FIELD}"'), path)
+
+    def test_signup_and_login_show_the_check_in_the_form(self):
+        with override_settings(**KEYS):
+            for name, seen in (("signup", 1), ("login", 1), ("reset", 0)):
+                html = self.html(reverse(f"growth:{name}"))
+                self.assertEqual(html.count("data-ts-slot"), seen, name)
+                if seen:   # above the button, inside the form that carries the token
+                    form = re.search(r'<form class="desk".*?</form>', html, re.S).group(0)
+                    self.assertLess(form.index("data-ts-slot"), form.index('class="btn btn--buy'), name)
 
     def test_without_the_keys_none_of_it_is_on_the_page(self):
         for path in (site.PATHS["home"]["en"], site.PATHS["promotion"]["en"], reverse("growth:login")):

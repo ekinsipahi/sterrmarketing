@@ -763,6 +763,8 @@ button.todo__box:hover { border-color: var(--text); }
 .ts__help { display: none; justify-self: start; padding-block: 8px; font-weight: 500; }
 .ts.is-error .ts__help { display: inline-block; }
 .ts__widget { justify-self: start; max-width: 100%; }
+/* sign-up and login: the check stands in the form, above the button; its height is kept free so nothing jumps */
+.ts-slot { min-height: 65px; max-width: 100%; }
 .consent { position: fixed; left: 16px; bottom: 16px; z-index: 60; max-width: 420px; padding: 18px; border-radius: var(--r-lg); background: var(--card-2); border: 1px solid var(--line-2); box-shadow: var(--shadow); display: grid; gap: 12px; font-size: 15px; }
 
 /* ---------- responsive ---------- */

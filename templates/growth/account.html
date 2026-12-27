@@ -147,6 +147,7 @@
       <div id="{{ field.name }}-error">{{ field.errors }}</div>
       <p class="field__help" id="{{ field.name }}-help">{% if field.name == "code" %}{{ gu.code_help }}{% elif field.name == "password" and mode == "signup" %}{{ gu.signup_password_help }}{% elif field.name == "password" and mode != "login" %}{{ gu.password_help }}{% endif %}</p>
     </div>{% endfor %}
+    {% if TURNSTILE_SITE_KEY %}{% if mode == "signup" or mode == "login" %}<div class="ts-slot" data-ts-slot></div>{% endif %}{% endif %}
     <button class="btn btn--buy btn--wide" type="submit">{{ entrance_button }}</button>
     {% if mode == "signup" %}<p class="agree">{{ agree_label }}</p>
     <p class="small"><a href="{% url 'growth:login' %}?lang={{ lang }}">{{ gu.have_account }}</a></p>

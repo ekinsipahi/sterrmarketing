@@ -149,12 +149,14 @@
      guarded form and nearly always finishes unseen. A press puts the token into its form; a press before the
      token is ready waits for it (the box says so), and when Cloudflare wants a tick the box shows the widget:
      only to somebody who pressed, never to a reader. Its focus closes the keyboard of a phone, which covers it.
-     A token works once: back on the page after a press, the widget makes a new one. */
-  var tsKey = body.dataset.turnstile, tsBox = $("[data-ts]"), TS_FIELD = 'input[name="cf-turnstile-response"]';
+     A token works once: back on the page after a press, the widget makes a new one.
+     Sign-up and login have a place for it in the form (data-ts-slot): there it loads with the page and is always seen. */
+  var tsKey = body.dataset.turnstile, tsBox = $("[data-ts]"), tsSlot = $("[data-ts-slot]"), TS_FIELD = 'input[name="cf-turnstile-response"]';
   if (tsKey && tsBox && $(TS_FIELD)) {
     var ts = { id: null, token: "", asked: false, broken: false, ticking: false, waiting: null, spent: false };
     var tsText = $("[data-ts-text]", tsBox);
     var showTs = function (mode) {
+      if (tsSlot && mode !== "error") { tsSlot.scrollIntoView({ block: "center" }); return; }   // it is in the form already
       tsText.textContent = tsText.dataset[mode] || "";
       tsBox.classList.add("is-on");
       tsBox.classList.toggle("is-error", mode === "error");
@@ -182,8 +184,9 @@
     };
     window.sterrTurnstile = function () {
       try {
-        ts.id = window.turnstile.render($("[data-ts-widget]", tsBox), {
-          sitekey: tsKey, action: $(TS_FIELD).dataset.action, appearance: "interaction-only", "response-field": false, "refresh-expired": "auto",
+        ts.id = window.turnstile.render(tsSlot || $("[data-ts-widget]", tsBox), {
+          sitekey: tsKey, action: $(TS_FIELD).dataset.action, appearance: tsSlot ? "always" : "interaction-only",
+          size: !tsSlot ? "normal" : tsSlot.clientWidth < 300 ? "compact" : "flexible", "response-field": false, "refresh-expired": "auto",
           theme: root.getAttribute("data-theme") === "light" ? "light" : "dark", language: body.dataset.lang || "auto",
           callback: function (token) { ts.token = token; ts.broken = false; ts.ticking = false; if (ts.waiting) resume(); else hideTs(); },
           "expired-callback": function () { ts.token = ""; },
@@ -208,7 +211,7 @@
     var MOVES = ["pointerdown", "pointermove", "keydown", "scroll", "touchstart", "focusin"];
     var onMove = function () { MOVES.forEach(function (m) { window.removeEventListener(m, onMove, true); }); loadTs(); };
     MOVES.forEach(function (m) { window.addEventListener(m, onMove, { capture: true, passive: true }); });
-    setTimeout(onMove, 4000);
+    if (tsSlot) onMove(); else setTimeout(onMove, 4000);
     doc.addEventListener("submit", function (e) {
       var form = e.target, field = form && form.querySelector ? form.querySelector(TS_FIELD) : null;
       if (!field || form.hasAttribute("data-sent")) return;
