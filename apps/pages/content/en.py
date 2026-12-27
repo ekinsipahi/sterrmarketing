@@ -19,7 +19,7 @@ CHROME = {
             "websites": "Websites", "local": "Local businesses", "plumbers": "Plumbers", "electricians": "Electricians",
             "salons": "Hair salons and barbers", "beauty": "Beauty salons", "guides": "Guides", "g_followers": "Growing on Instagram",
             "g_influencer": "Become an influencer", "g_maps": "Get on Google Maps", "g_cost": "What a website costs",
-            "contact": "Contact", "about": "About", "terms": "Terms", "privacy": "Privacy"},
+            "g_salon": "Opening a beauty salon", "contact": "Contact", "about": "About", "terms": "Terms", "privacy": "Privacy"},
     "skip": "Skip to content",
     "menu": "Menu",
     "close": "Close",

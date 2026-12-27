@@ -24,7 +24,7 @@ from apps.growth.testing import Shop, fields
 from apps.growth.ui import ui
 
 from . import site, validate, webplans
-from .content import CHROME, LEGAL, PAGES
+from .content import CHROME, LEGAL, PAGES, links
 from .models import Lead
 
 OLD_PER_METRIC = ("/instagram-followers/", "/instagram-likes/", "/instagram-comments/", "/instagram-engagement/",
@@ -187,6 +187,27 @@ class Pages(TestCase):
                         self.assertNotIn("<b>paras</b>", html)
                         self.assertEqual(html.count('<ul class="guide__list">'), sum(bool(s["items"]) for s in page["sections"]))
 
+    def test_a_guide_shows_its_tables_and_where_its_facts_were_read(self):
+        for code in PAGES:
+            for key, page in PAGES[code].items():
+                if page.get("guide"):
+                    with self.subTest(key=key, code=code):
+                        html = self.client.get(site.path(key, code)).content.decode()
+                        self.assertEqual(html.count("<table"), sum(("rows" in s) + ("calc" in s) for s in page["sections"]))
+                        for s in page["sections"]:
+                            self.assertEqual({len(row) for row in s.get("rows", ())} - {len(s.get("cols", ()))}, set(), s["h"])
+                            for name, url in s.get("sources", ()):
+                                self.assertIn(f'{page["read"]}: <a href="{escape(s["sources"][0][1])}"', html)
+                                self.assertIn(f'<a href="{escape(url)}" target="_blank" rel="noopener">{escape(name)}</a>', html)
+
+    def test_a_text_may_link_to_another_page(self):
+        text = links.linked("Tom & Jo: [the map](g_maps) <b>", "tr")
+        self.assertEqual(text, f'Tom &amp; Jo: <a href="{site.PATHS["g_maps"]["tr"]}">the map</a> &lt;b&gt;')
+        self.assertEqual(links.plain(text), "Tom & Jo: the map <b>")
+        self.assertEqual(links.linked("[Plumbers](plumbers)", "tr"), "[Plumbers](plumbers)")      # no such page there: the check reports it
+        for key, code, path in every_page():
+            self.assertNotIn("](", self.client.get(path).content.decode(), path)
+
     def test_purchase_pages_and_the_account_stay_out_of_search(self):
         for path in ("/start/", "/tr/basla/", "/order/done/", "/account/login/", "/account/signup/", "/thanks/"):
             self.assertContains(self.client.get(path), "noindex")
@@ -318,7 +339,7 @@ class NoTemplatedPages(TestCase):
     (menu, plans, founder, closing) are not counted."""
 
     LIMIT = 0.20
-    COUNT = 36      # pages open to Google; a new one is a decision, not a side effect
+    COUNT = 37      # pages open to Google; a new one is a decision, not a side effect
 
     def test_no_two_pages_open_to_google_are_variants_of_one_another(self):
         runs = {}

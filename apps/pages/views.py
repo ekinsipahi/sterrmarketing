@@ -30,6 +30,7 @@ from apps.growth.views import agree_label, order_context, pressed_too_often
 
 from . import site, webplans, week
 from .content import LEGAL, PAGES
+from .content.links import plain
 from .forms import ContactForm
 from .models import Lead
 
@@ -184,7 +185,7 @@ def _schema(ctx, key, lang):
         })
     if p.get("faqs"):
         graph.append({"@type": "FAQPage", "mainEntity": [
-            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in p["faqs"]]})
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": plain(a)}} for q, a in p["faqs"]]})
     if ctx["breadcrumbs"]:
         graph.append({"@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": i, "name": label, "item": (origin + link) if link else url}

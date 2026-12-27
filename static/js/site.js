@@ -356,6 +356,79 @@
     });
   });
 
+  /* ---------- the guide to opening a salon ----------
+     The calculator: the answers are those of apps/pages/opening.py; the start values, steps and constants stand in the page. */
+  var salonAnswers = function (v, set) {
+    var dots = function (n) { return String(n).replace(/\B(?=(\d{3})+$)/g, "."); };
+    var tenths = function (n) { return dots(Math.floor(n / 10)) + (n % 10 ? "," + n % 10 : ""); };
+    var vat = 100 + Number(set.vat), left = v.price * 100 - v.supplies * vat;
+    var monthly = v.rent + Number(set.insurance) + v.staff * set.wage + v.own + v.other;
+    var once = v.rent * (v.deposit + 1) + v.fitout + v.devices + v.stock + v.papers;
+    var visits = left > 0 ? Math.ceil(monthly * vat / left) : 0;
+    return { once: dots(once) + " ₺", capital: dots(once + v.reserve) + " ₺", monthly: dots(monthly) + " ₺", visits: visits ? dots(visits) : "",
+      day: visits ? tenths(Math.ceil(visits * 10 / set.days)) : "", months: tenths(Math.floor(v.reserve * 10 / monthly)) };
+  };
+  $$("[data-till]").forEach(function (card) {
+    var rows = $$("[data-row]", card), broke = $("[data-broke]", card), day = $("[data-day]", card), said = $("[data-said]", card), wait = 0;
+    var limits = function () {
+      $$("[data-by]", card).forEach(function (btn) {
+        var row = btn.closest("[data-row]").dataset;
+        btn.setAttribute("aria-disabled", row.value === (btn.dataset.by < 0 ? row.low : row.high) ? "true" : "false");
+      });
+    };
+    var show = function () {
+      var v = {};
+      rows.forEach(function (row) {
+        var n = v[row.dataset.row] = Number(row.dataset.value);
+        $("[data-now]", row).textContent = row.hasAttribute("data-count") ? n : String(n).replace(/\B(?=(\d{3})+$)/g, ".") + " ₺";
+      });
+      var found = salonAnswers(v, card.dataset);
+      $$("[data-out]", card).forEach(function (el) { el.textContent = found[el.dataset.out] || "–"; });
+      broke.hidden = !!found.visits; day.hidden = !found.visits;
+      limits();
+      // a screen reader hears one sentence once the pressing stops
+      clearTimeout(wait);
+      wait = setTimeout(function () {
+        said.textContent = (found.visits ? said.dataset.said : said.dataset.saidBroke).replace(/\{(\w+)\}/g, function (all, name) { return found[name]; });
+      }, 700);
+    };
+    rows.forEach(function (row) { row.dataset.start = row.dataset.value; });
+    limits();
+    // a click, by hand or by key, is one step; holding a button goes on, and faster after a while
+    $$("[data-by]", card).forEach(function (btn) {
+      var row = btn.closest("[data-row]").dataset, timer = 0, held = 0;
+      var press = function (times) {
+        row.value = Math.min(Math.max(Number(row.value) + btn.dataset.by * row.step * times, row.low), row.high);
+        show();
+      };
+      var hold = function () { held += 1; press(held > 12 ? 5 : 1); timer = setTimeout(hold, 90); };
+      btn.addEventListener("pointerdown", function (e) { held = 0; if (!e.button) timer = setTimeout(hold, 450); });
+      btn.addEventListener("pointerup", function () { clearTimeout(timer); });
+      ["pointerleave", "pointercancel"].forEach(function (name) { btn.addEventListener(name, function () { clearTimeout(timer); held = 0; }); });
+      btn.addEventListener("click", function () { if (!held) press(1); held = 0; });
+    });
+    $("[data-reset]", card).addEventListener("click", function () { rows.forEach(function (row) { row.dataset.value = row.dataset.start; }); show(); });
+  });
+  /* The lists: a drawn box becomes a button, and what is ticked off stays on this device. */
+  var boxes = $$("[data-todo] .todo__box"), ticked = {}, ticksKey = "todo " + location.pathname;
+  if (boxes.length) {
+    try { (localStorage.getItem(ticksKey) || "").split(" ").forEach(function (id) { if (id) ticked[id] = true; }); } catch (e) {}
+    boxes.forEach(function (box) {
+      var li = box.closest("li"), id = li.parentNode.dataset.todo + "." + ($$("li", li.parentNode).indexOf(li) + 1);
+      var btn = doc.createElement("button");
+      btn.type = "button"; btn.className = box.className; btn.textContent = box.textContent;
+      btn.setAttribute("aria-label", $("b", li).textContent);
+      var paint = function () { btn.setAttribute("aria-pressed", ticked[id] ? "true" : "false"); li.classList.toggle("is-done", !!ticked[id]); };
+      btn.addEventListener("click", function () {
+        if (ticked[id]) delete ticked[id]; else ticked[id] = true;
+        paint();
+        try { localStorage.setItem(ticksKey, Object.keys(ticked).join(" ")); } catch (e) {}
+      });
+      paint();
+      li.replaceChild(btn, box);
+    });
+  }
+
   /* ---------- small helpers ---------- */
   $$("[data-show-more]").forEach(function (btn) {
     btn.addEventListener("click", function () { var more = $("[data-more]", btn.parentNode); if (more) more.hidden = false; btn.remove(); });

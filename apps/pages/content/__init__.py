@@ -3,6 +3,8 @@ from apps.growth import plan
 from apps.pages import webplans, week
 
 from . import en, tr
+from .links import linked
+from .sources import numbered
 
 _SOURCES = {"en": en, "tr": tr}
 
@@ -35,6 +37,16 @@ def _table(code, name):
     return [(names[f"plan_{p['key']}"], plan.span(p["followers"], code), plan.span(p[name], code)) for p in plan.PLANS]
 
 
+def _calculated(pages):
+    """A guide's section may carry the calculator (apps/pages/opening.py): its words get the numbers of the example."""
+    from apps.pages import opening
+
+    for page in pages.values():
+        for section in page.get("sections", []):
+            if "calc" in section:
+                section["calc"] = opening.card(section["calc"])
+
+
 def _load(code):
     source, values = _SOURCES[code], _values(code)
     pages = _fill(source.PAGES, values)
@@ -47,9 +59,12 @@ def _load(code):
         # Without this a template that asks a section for its "items" gets Python's dict.items, not the list.
         for section in page.get("sections", []) if page.get("guide") else ():
             section.setdefault("items", [])
+    _calculated(pages)
+    pages = {key: numbered(page, code) if "sources" in page else page for key, page in pages.items()}
     return _fill(source.CHROME, values), pages, _fill(source.LEGAL, values)
 
 
 CHROME, PAGES, LEGAL = {}, {}, {}
 for _code in _SOURCES:
     CHROME[_code], PAGES[_code], LEGAL[_code] = _load(_code)
+    PAGES[_code] = linked(PAGES[_code], _code)

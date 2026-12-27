@@ -14,11 +14,11 @@ No invented anecdotes, no invented numbers: where the founder's own experience b
 PAGES = {
     "guides": {
         "title": "Rehberler: Google Haritalar, Site Fiyatları ve Instagram",
-        "description": "Kurucunun kaleminden sade rehberler: Google Haritalar'a işletme eklemek, bir sitenin kaça çıktığı, Instagram'da büyümek ve influencer olmak.",
+        "description": "Kurucunun kaleminden sade rehberler: güzellik salonu açmak, Google Haritalar'a işletme eklemek, bir sitenin kaça çıktığı, Instagram'da büyümek.",
         "eyebrow": "Rehberler",
         "h1": ("Rehberler. ", "Bir arkadaşımıza anlatır gibi."),
         "lede": "En çok sorulan sorulara, satış konuşması olmadan uzun yanıtlar. Her biri ne yapacağınızı, hangi sırayla yapacağınızı ve neye vakit harcamamanız gerektiğini söyler.",
-        "list": ["g_maps", "g_cost", "g_followers", "g_influencer"],
+        "list": ["g_salon", "g_maps", "g_cost", "g_followers", "g_influencer"],
         "ask_title": "Yanıtlamadığımız bir sorunuz mu var?",
         "ask_text": "Bize yazın. İyi bir soruysa yanıtı bir sonraki rehber olur.",
     },
@@ -191,7 +191,7 @@ PAGES = {
         ],
         "sections": [
             {"h": "1. Zaten orada olup olmadığınıza bakın",
-             "paras": ["Google Haritalar'da işletmenizin adını ve bulunduğu ilçeyi ya da şehri aratın. Google, herkese açık bilgilerden çoğu zaman kendiliğinden bir kayıt oluşturur. Bulursanız açın ve işletmeyi sahiplenme seçeneğini seçin; Google buna “hak talebinde bulunma” der. Bulamazsanız google.com/business adresine gidin, elinizde tutacağınız bir Google hesabıyla giriş yapın ve işletmeyi ekleyin."]},
+             "paras": ["Google Haritalar'da işletmenizin adını ve bulunduğu ilçeyi ya da şehri aratın. Google, herkese açık bilgilerden çoğu zaman kendiliğinden bir kayıt oluşturur. Bulursanız açın ve işletmeyi sahiplenme seçeneğini seçin; Google buna “hak talebinde bulunma” der. Bulamazsanız google.com/business adresine gidin, elinizde tutacağınız bir Google hesabıyla giriş yapın ve işletmeyi ekleyin. Kapınız henüz açılmadıysa da başlayabilirsiniz: açılış tarihini girin. Bir salon için o ayın bütün sırasını [güzellik salonu nasıl açılır](g_salon) rehberinde yazdık."]},
             {"h": "2. Temel bilgileri özenle girin",
              "paras": ["Hangi aramalarda çıkabileceğinizi bu alanlar belirler."],
              "items": [
@@ -272,7 +272,7 @@ PAGES = {
                  "Bizim de aralarında olduğumuz bazı ajanslar, büyük bir ilk fatura yerine aylık planla çalışır. Planlarımız aylık {w_spark} + KDV ile başlar; web sitesini, CRM kurulumunu ve siteye müşteri getiren aylık çalışmayı kapsar: reklam, içerik ve Google'da, Haritalar'da ve yapay zekâ yanıtlarında görünürlük.",
              ]},
             {"h": "4. Tekliflerde yazmayan sabit giderler",
-             "paras": ["Site yayına girdikten sonra her ay ya da her yıl ödenenler. Siteyi kim kurarsa kursun bunlar vardır."],
+             "paras": ["Site yayına girdikten sonra her ay ya da her yıl ödenenler. Siteyi kim kurarsa kursun bunlar vardır. Yeni bir yer açıyorsanız kira, sigorta ve malzemenin yanına yazın; [güzellik salonu açmanın maliyeti](g_salon) için hazırladığımız hesap buna bir örnektir."],
              "items": [
                  ("Alan adı", "Yıllık bir ücret; yaygın uzantılarda genellikle düşüktür."),
                  ("Barındırma (hosting)", "Aylık ya da yıllık ödenir; bir site kurma aracının ya da bir planın parçası değilse."),

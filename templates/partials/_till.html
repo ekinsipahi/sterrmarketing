@@ -1,0 +1,26 @@
+{# What a shop of one's own costs (apps/pages/opening.py): one table that is a worked example as it stands, and a calculator once static/js/site.js puts its buttons to work. No form fields. #}
+<div class="till" role="group" aria-labelledby="till-title" data-till data-vat="{{ calc.vat }}" data-insurance="{{ calc.insurance }}" data-wage="{{ calc.wage }}" data-days="{{ calc.days }}">
+  <h3 class="till__title" id="till-title">{{ calc.title }}</h3>
+  <p class="till__lead">{{ calc.lead }} <span class="needs-js">{{ calc.hold }}</span></p>
+  <div>
+  <table class="till__table">
+    {% for g in calc.groups %}<tbody>
+      <tr class="till__group"><th scope="rowgroup" colspan="3">{{ g.title }}</th></tr>
+      {% for r in g.rows %}{% if r.name %}<tr data-row="{{ r.name }}" data-value="{{ r.start }}" data-step="{{ r.step }}" data-low="{{ r.low }}" data-high="{{ r.high }}"{% if r.counted %} data-count{% endif %}>
+        <th scope="row">{{ r.label }}</th><td class="till__now" data-now>{{ r.shown }}</td>
+        <td class="till__press"><span class="needs-js"><button type="button" data-by="-1" aria-label="{{ r.label }}: {{ calc.less }}">−</button><button type="button" data-by="1" aria-label="{{ r.label }}: {{ calc.more }}">+</button></span></td>
+      </tr>{% else %}<tr><th scope="row">{{ r.label }}</th><td class="till__now">{{ r.shown }}</td><td class="till__press"></td></tr>{% endif %}
+      {% endfor %}{% if g.total %}<tr class="till__total"><th scope="row">{{ g.total.label }}</th><td class="till__now" data-out="{{ g.total.name }}">{{ g.total.shown }}</td><td class="till__press"></td></tr>{% endif %}
+    </tbody>{% endfor %}
+  </table>
+  <div class="till__out">
+    <p><span>{{ calc.capital }}</span> <b data-out="capital">{{ calc.out.capital }}</b></p>
+    <p><span>{{ calc.visits }}</span> <b><span data-out="visits">{{ calc.out.visits }}</span> <small data-day>{{ calc.a_day }} <span data-out="day">{{ calc.out.day }}</span></small></b></p>
+    <p><span>{{ calc.months }}</span> <b><span data-out="months">{{ calc.out.months }}</span> {{ calc.month }}</b></p>
+  </div>
+  </div>
+  <p class="till__broke" data-broke hidden>{{ calc.broke }}</p>
+  <p class="sr" role="status" data-said="{{ calc.said }}" data-said-broke="{{ calc.said_broke }}"></p>
+  <p class="till__back needs-js"><button class="link-btn" type="button" data-reset>{{ calc.reset }}</button></p>
+  <p class="till__note">{{ calc.note }}</p>
+</div>

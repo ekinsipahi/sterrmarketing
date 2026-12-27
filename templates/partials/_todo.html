@@ -1,0 +1,5 @@
+{# A list to tick off, on paper or on the screen. The script (static/js/site.js) makes the drawn boxes buttons and prints the list by itself. #}
+{% if todo.ordered %}<ol class="todo todo--steps" data-todo="{{ nr }}">{% else %}<ul class="todo" data-todo="{{ nr }}">{% endif %}
+{% for head, text in todo.items %}<li><i class="todo__box" aria-hidden="true">{% if todo.ordered %}{{ forloop.counter }}{% endif %}</i><div><b>{{ head }}</b><p>{{ text }}</p></div></li>
+{% endfor %}{% if todo.ordered %}</ol>{% else %}</ul>{% endif %}
+{% if todo.print %}<p class="todo__print needs-js"><button class="btn btn--line btn--sm" type="button" data-print="s{{ nr }}">{{ todo.print }}</button>{% if todo.kept %}<span>{{ todo.kept }}</span>{% endif %}</p>{% endif %}

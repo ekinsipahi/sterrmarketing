@@ -349,7 +349,7 @@ button[aria-busy="true"] { opacity: .7; }
 .faq details[open] summary::after { transform: rotate(45deg); }
 .faq details p { padding: 0 44px 22px 0; color: var(--text-2); max-width: 70ch; }
 .related { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
-.related a { display: grid; gap: 8px; padding: 22px; border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--card); box-shadow: var(--sheen); text-decoration: none; transition: border-color .15s; }
+.related a { display: grid; gap: 8px; align-content: start; padding: 22px; border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--card); box-shadow: var(--sheen); text-decoration: none; transition: border-color .15s; }
 .related a:hover { border-color: var(--edge); }
 .related b { font-weight: 500; }
 .related span { font-size: 15px; color: var(--text-3); }
@@ -545,7 +545,7 @@ button[aria-busy="true"] { opacity: .7; }
   .cards--5 a { grid-column: auto; }
 }
 @media print {
-  .only-this main > :not(.is-this) { display: none; }
+  .only-this main > :not(.is-this):not(article) { display: none; }
   .needs-js.btn, .tick, [data-print] { display: none; }
   .only-this .is-this { padding-block: 0; border: 0; }
   .twelve { display: block; break-inside: avoid; }      /* each part on one sheet, A4 or Letter */
@@ -573,6 +573,107 @@ button[aria-busy="true"] { opacity: .7; }
 .guide__list li { display: grid; gap: 4px; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .guide__list b { font-weight: 500; }
 .guide__list span { color: var(--text-2); font-size: 16px; }
+/* what a guide may carry besides text: a note on top, numbered sources, a calculator, lists to tick off, a line of time */
+.cards--2 a:first-child:nth-last-child(odd) { grid-column: 1 / -1; }      /* an odd number of guides: the first across the page */
+.guide__note { padding: 16px 20px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); box-shadow: var(--sheen); font-size: 15px; line-height: 1.55; color: var(--text-2); }
+.cite { margin-left: 2px; font-size: .7em; line-height: 0; vertical-align: .42em; white-space: nowrap; }
+.cite a { padding: 6px 1px; color: var(--text-3); text-decoration: none; }
+.cite a:hover { color: var(--text); text-decoration: underline; }
+.guide__body .tbl tbody th:nth-last-child(2) { width: 46%; }      /* two columns only: the first may have half */
+.sources { display: grid; gap: 6px; }
+.sources ol { counter-reset: k; columns: 2; column-gap: clamp(28px, 5vw, 64px); margin-top: 12px; }
+.sources li { counter-increment: k; display: grid; grid-template-columns: 30px minmax(0, 1fr); padding: 6px 0; break-inside: avoid; font-size: 14px; line-height: 1.45; color: var(--text-3); }
+.sources li::before { content: counter(k); font-variant-numeric: tabular-nums; }
+.sources li a { color: var(--text-2); text-decoration-color: var(--line-2); transition: color .15s; }
+.sources li a:hover, .sources li:target, .sources li:target a { color: var(--text); text-decoration-color: currentColor; }
+/* the calculator: one table, and its answers always in sight while the numbers are set */
+.till { --pad: clamp(18px, 2.6vw, 30px); display: grid; gap: 14px; margin-block: 6px; padding: var(--pad); border: 1px solid var(--line-2); border-radius: var(--r-lg); background: linear-gradient(180deg, var(--desk-top), var(--card) 40%); box-shadow: var(--shadow); }
+.till__title { font-size: 1.32rem; font-weight: 400; letter-spacing: -.018em; line-height: 1.3; }
+.till__lead { font-size: 15.5px; line-height: 1.5; color: var(--text-2); }
+.till__table { width: 100%; border-collapse: collapse; }
+.till__table th, .till__table td { height: 55px; padding: 5px 0; border-top: 1px solid var(--line); text-align: left; font-size: 15.5px; font-weight: 400; line-height: 1.35; }
+.till__table .till__group th { height: auto; padding: 20px 0 9px; border: 0; font-size: 12px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: var(--text-3); }
+.till__table tbody:first-child .till__group th { padding-top: 6px; }
+.till__table .till__now { padding-left: 14px; text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.till__table .till__total > * { border-top-color: var(--edge); font-weight: 500; }
+.till__press { width: 1px; }
+.till__press span { display: flex; gap: 8px; padding-left: 18px; }
+.till__press button { scroll-margin-block: 90px 130px; width: 44px; height: 44px; padding: 0 0 4px; border: 1px solid var(--line-2); border-radius: 50%; background: none; font-size: 20px; line-height: 1; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: border-color .15s, opacity .15s; }
+.till__press button:hover { border-color: var(--text); }
+.till__press button[aria-disabled="true"] { opacity: .3; border-color: var(--line-2); cursor: default; }
+.till__out { position: sticky; bottom: 0; display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 6px 24px; margin-inline: calc(var(--pad) * -1); padding: 14px var(--pad) 15px; border-block: 1px solid var(--line-2); background: var(--card-2); }
+.till__out p { display: grid; gap: 2px; align-content: space-between; }
+.till__out p > span { max-width: 21ch; font-size: 13.5px; line-height: 1.35; color: var(--text-3); }
+.till__out b { font-size: 1.6rem; font-weight: 300; letter-spacing: -.03em; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.till__out small { margin-left: 4px; font-size: 14px; letter-spacing: 0; color: var(--text-2); }
+.till__back { margin-block: -6px; font-size: 15.5px; }
+.till__broke { font-size: 15px; font-weight: 500; color: var(--red); }
+.till__note { font-size: 14px; line-height: 1.5; color: var(--text-3); }
+/* a list to tick off: a drawn box on paper, a button on the screen */
+.todo { display: grid; margin-top: 4px; border-top: 1px solid var(--line-2); }
+.todo li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.todo li > div { display: grid; gap: 4px; }
+.todo b { font-weight: 500; }
+.todo p { font-size: 16px; color: var(--text-2); }
+.todo__box { position: relative; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid var(--edge); border-radius: 8px; background: none; font: 500 13.5px/1 var(--text-font); font-variant-numeric: tabular-nums; color: var(--text-2); transition: border-color .15s, background-color .15s; }
+.todo--steps .todo__box { border-radius: 50%; }
+button.todo__box::before { content: ""; position: absolute; inset: -9px; }      /* 46px to press */
+button.todo__box:hover { border-color: var(--text); }
+.todo__box[aria-pressed="true"] { border-color: var(--solid); background: var(--solid); color: transparent; }
+.todo__box[aria-pressed="true"]::after { content: ""; position: absolute; width: 12px; height: 7px; margin-top: -4px; border: solid var(--on-solid); border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.todo .is-done b, .todo .is-done p { color: var(--text-3); }
+.todo__print { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin-top: 4px; }
+.todo__print span { font-size: 14.5px; color: var(--text-3); }
+.trail { margin-top: 6px; }
+.trail li { position: relative; display: grid; grid-template-columns: 122px minmax(0, 1fr); padding-bottom: 26px; }
+.trail li:last-child { padding-bottom: 4px; }
+.trail li > div { position: relative; display: grid; gap: 4px; padding-left: 30px; }
+.trail li > div::before { content: ""; position: absolute; left: 0; top: 14px; bottom: -40px; width: 1px; background: var(--line-2); }
+.trail li:last-child > div::before { display: none; }
+.trail li > div::after { content: ""; position: absolute; left: -4px; top: 9px; width: 9px; height: 9px; border: 1px solid var(--edge); border-radius: 50%; background: var(--bg); }
+.trail b { font-weight: 500; }
+.trail div p { font-size: 16px; color: var(--text-2); }
+.trail__when { padding-top: 2px; font-size: 14.5px; color: var(--text-3); }
+@media (max-width: 680px) {
+  .sources ol { columns: 1; }
+  /* a table's rows: the name of the column beside its value, not above it */
+  .guide__body .tbl--stack td { display: flow-root; padding: 0 0 8px 126px; }
+  .guide__body .tbl--stack td::before { float: left; width: 116px; margin-left: -126px; font-size: 14px; font-weight: 400; line-height: 1.6; letter-spacing: 0; text-transform: none; }
+  /* the name and the number under it, the two buttons beside them */
+  .till__table tr:not(.till__group) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
+  .till__table tr:not(.till__group) > * { height: auto; padding: 0; border: 0; }
+  .till__table .till__now { grid-column: 1; padding: 0; text-align: left; font-size: 17px; }
+  .till__press { grid-column: 2; grid-row: 1 / span 2; width: auto; }
+  .till__table .till__total { border-top-color: var(--edge); }
+  .till__table .till__total .till__now { grid-column: 2; }
+  .till__press:empty { display: none; }
+  .till__out { grid-template-columns: minmax(0, 1fr); padding-block: 11px; }
+  .till__out p { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+  .till__out p > span { max-width: none; font-size: 14px; }
+  .till__out b { font-size: 1.12rem; font-weight: 500; letter-spacing: -.01em; }
+  .trail li { grid-template-columns: minmax(0, 1fr); gap: 2px; padding-left: 24px; }
+  .trail li > div { position: static; padding-left: 0; }
+  .trail li > div::before { left: 4px; top: 16px; bottom: -10px; }
+  .trail li > div::after { left: 0; top: 11px; }
+}
+@media print {
+  .needs-js, .guide__toc { display: none !important; }
+  .till__out { position: static; }
+  /* blocks instead of grids: a grid that runs over the end of a sheet prints over itself */
+  .guide, .guide__body, .guide__body section, .guide__list, .todo, .till { display: block; }
+  .guide__body { max-width: none; margin-top: 24px; }
+  .guide__body > * + * { margin-top: 30px; }
+  .guide__body section > * + *, .till > * + * { margin-top: 13px; }
+  .guide__list li, .todo li, .trail li, .tbl tr, .till__table tr, .callout { break-inside: avoid; }
+  .guide__body h2, .till__title, .till__group { break-after: avoid; }
+  /* one list by itself, on one sheet of A4 */
+  .only-this .hero, .only-this .guide__side, .only-this .guide__body > :not(.is-this), .only-this .cite { display: none; }
+  .only-this article .sec { padding-block: 0; }
+  .only-this .guide__body, .guide__body > .is-this { margin-top: 0; font-size: 14px; line-height: 1.5; }
+  .only-this .todo li { gap: 14px; padding: 7px 0; }
+  .only-this .todo b { font-size: 15.5px; line-height: 1.35; }
+  .only-this .todo p { font-size: 13.5px; line-height: 1.42; }
+}
 .legal { max-width: 760px; display: grid; gap: 28px; }
 .legal h2 { font-size: 1.3rem; font-weight: 400; letter-spacing: -.015em; margin-bottom: 10px; }
 .legal p { color: var(--text-2); }

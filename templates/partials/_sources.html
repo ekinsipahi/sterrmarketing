@@ -1,0 +1,7 @@
+{# The numbered sources of a guide (apps/pages/content/sources.py). A seller's own page is marked as one. #}
+{% if p.sources %}<section class="sec sec--tight" aria-labelledby="sources-title"><div class="wrap sources">
+  <h2 class="h3" id="sources-title">{{ p.sources.title }}</h2>
+  <p class="small muted">{{ p.sources.read }}</p>
+  <ol>{% for s in p.sources.items %}<li id="k{{ forloop.counter }}"><a href="{{ s.1 }}" target="_blank" rel="noopener{% if s.2 %} nofollow{% endif %}">{{ s.0 }}</a></li>
+  {% endfor %}</ol>
+</div></section>{% endif %}

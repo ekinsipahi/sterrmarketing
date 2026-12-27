@@ -109,7 +109,7 @@ PAGES = {
             {"kind": "prose", "title": ("Kimsenin size satamayacağı şey, ", "kim ne derse desin."),
              "paras": [
                  "Google Haritalar'da birinci sırayı kimse satın alamaz, bir yapay zekâ yanıtında adınızın geçmesini de kimse sipariş edemez. Sıra sözü veren, başka bir şey satıyordur. Yapılabilecek olan, bu sistemlerin ödüllendirdiği iştir: eksiksiz ve doğru bir profil, müşterinin sorusunu yanıtlayan bir site, gelmeye devam eden gerçek yorumlar ve işletmenizin geçtiği her yerde aynı bilgiler.",
-                 "Bu iş heyecan verici değildir, ama işin çoğu budur. Gerisi reklamdır. Berber reklamı da, kuaför reklamı da, klinik reklamı da aynı işi görür: yavaş iş birikirken, bugün arayan insanlara bugün görünmek için ödeme yaparsınız.",
+                 "Bu iş heyecan verici değildir, ama işin çoğu budur. Gerisi reklamdır. Berber reklamı da, kuaför reklamı da, klinik reklamı da aynı işi görür: yavaş iş birikirken, bugün arayan insanlara bugün görünmek için ödeme yaparsınız. Dükkânınızı daha açmadıysanız sıra başkadır: önce belge, sonra dükkân, sonra müşteri. Bir salon için bunu [güzellik salonu açmak](g_salon) rehberinde adım adım yazdık.",
              ],
              "to": "g_maps", "to_label": "Okuyun: işletmenizi Google Haritalar'a nasıl eklersiniz"},
         ],

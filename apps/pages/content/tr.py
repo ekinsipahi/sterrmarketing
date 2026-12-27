@@ -1,6 +1,7 @@
 """Turkish pages. Written for Turkish searchers, not translated line by line; the shapes mirror en.py exactly
 (same keys, same nesting, same number of blocks, rows, items and questions on every page).
-The website pages are in tr_web.py and the guides in tr_guides.py; this file holds the rest and joins them.
+The website pages are in tr_web.py, the guides in tr_guides.py and the one on opening a beauty salon, which only Turkish
+has, in tr_salon.py; this file holds the rest and joins them.
 
 Placeholders are the same as in en.py: {p_starter} {p_rising} {p_pro} (package prices, US dollars),
 {r_starter} {r_rising} {r_pro} (typical follower ranges), {w_spark} {w_momentum} {w_dominance} (website plan
@@ -13,7 +14,7 @@ password of an Instagram or TikTok account (an account here has its own, so say 
 network is "kendi ağımız"; no reply-time promise; no customer counts or invented reviews.
 
 A block may carry "id" (an anchor other pages link to) and "to" + "to_label" (a button to another page)."""
-from . import tr_guides, tr_web
+from . import tr_guides, tr_salon, tr_web
 
 CHROME = {
     "nav": {"home": "Ana sayfa", "promotion": "Instagram", "tiktok": "TikTok", "marketing": "İşletmeler için Instagram",
@@ -21,7 +22,7 @@ CHROME = {
             "websites": "Web sitesi", "local": "Yerel işletmeler", "plumbers": "Tesisatçılar", "electricians": "Elektrikçiler",
             "salons": "Kuaför ve berberler", "beauty": "Güzellik salonları", "guides": "Rehberler", "g_followers": "Instagram'da büyümek",
             "g_influencer": "Influencer nasıl olunur", "g_maps": "Google Haritalar", "g_cost": "Bir site kaça çıkar",
-            "contact": "İletişim", "about": "Hakkımızda", "terms": "Koşullar", "privacy": "Gizlilik"},
+            "g_salon": "Güzellik salonu açmak", "contact": "İletişim", "about": "Hakkımızda", "terms": "Koşullar", "privacy": "Gizlilik"},
     "skip": "İçeriğe geç",
     "menu": "Menü",
     "close": "Kapat",
@@ -143,7 +144,7 @@ PAGES = {
              "text": "Ağımızın ziyaretçileri bir ay boyunca profilinizle ve en yeni videonuzla karşılaşır. Kalıp kalmayacağına her biri kendisi karar verir.",
              "price": "ayda {p_starter} fiyatla başlar", "cta": "Bir ay ne getirir, görün"},
             {"key": "guides", "label": "Para harcamadan önce", "title": "Sade rehberler",
-             "text": "Bu işi yapan birinden dört uzun yanıt: harita, bir sitenin fiyatı, büyüyen bir hesap ve bir markayla ilk anlaşma.",
+             "text": "Beş uzun yanıt: bir güzellik salonu açmak, haritaya girmek, bir sitenin fiyatı, büyüyen bir hesap ve bir markayla ilk anlaşma.",
              "price": "Kurucunun kaleminden", "cta": "Rehberleri okuyun"},
         ],
         "honest_title": ("Size söz vermeyeceklerimiz, ", "çünkü kimse yerine getiremez."),
@@ -521,6 +522,7 @@ PAGES = {
 }
 PAGES.update(tr_web.PAGES)
 PAGES.update(tr_guides.PAGES)
+PAGES.update(tr_salon.PAGES)
 
 LEGAL = {
     "terms": {

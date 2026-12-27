@@ -1,7 +1,8 @@
 """The map of the site: every public page, its address in each language, and the chrome (menu, footer,
 language switch) around a page. A handful of pages, each written by hand: no page sets generated from lists.
 
-A page may exist in one language only (the trade pages are English: nobody searches for them in Turkish)."""
+A page may exist in one language only (the trade pages are English: nobody searches for them in Turkish; the guide to
+opening a beauty salon is Turkish: it is about the law there)."""
 from django.conf import settings
 from django.urls import reverse
 
@@ -32,6 +33,7 @@ PATHS = {
     "g_influencer": {"en": "/guides/how-to-become-an-influencer/", "tr": "/tr/rehber/influencer-nasil-olunur/"},
     "g_maps": {"en": "/guides/how-to-get-your-business-on-google-maps/", "tr": "/tr/rehber/google-isletme-profili/"},
     "g_cost": {"en": "/guides/how-much-does-a-website-cost/", "tr": "/tr/rehber/web-sitesi-fiyatlari/"},
+    "g_salon": {"tr": "/tr/rehber/guzellik-salonu-nasil-acilir/"},
     "about": {"en": "/about/", "tr": "/tr/hakkimizda/"},
     "contact": {"en": "/contact/", "tr": "/tr/iletisim/"},
     "terms": {"en": "/terms/", "tr": "/tr/kosullar/"},
@@ -48,7 +50,7 @@ LEGAL_KEYS = ("terms", "privacy")
 # Local businesses first.
 NAV = ("local", "g_maps", "guides", "promotion", "tiktok")
 FOOTER = (
-    ("footer_websites", ("local", "beauty", "salons", "g_maps", "websites", "plumbers", "electricians", "g_cost")),
+    ("footer_websites", ("local", "beauty", "salons", "g_maps", "websites", "plumbers", "electricians", "g_cost", "g_salon")),
     ("footer_social", ("promotion", "tiktok", "marketing", "influencer", "g_followers", "g_influencer")),
     ("footer_company", ("about", "guides", "contact", "terms", "privacy")),
 )

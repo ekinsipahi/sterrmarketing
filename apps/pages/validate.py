@@ -1,14 +1,15 @@
 """House rules for the copy, checked by `python manage.py check_copy` and by the tests.
 
 Every string a visitor can read (pages, legal pages, shared site strings, the purchase and the account area)
-is checked for words we never use; titles and descriptions for length; the two languages for having the same
-sections and questions on every page they share; and every address for having a page, every link a target."""
+is checked for words we never use; titles and descriptions for length; the two languages for selling the same
+thing on a page they share; and every address for having a page, every link a target."""
 import re
 
 from apps.growth.ui import UI
 
 from . import site
 from .content import CHROME, LEGAL, PAGES
+from .content.links import LINK
 
 TITLE_MAX, DESCRIPTION_MAX = 60, 155
 
@@ -26,11 +27,11 @@ FORBIDDEN = [
 ]
 _FORBIDDEN = [(what, re.compile(pattern, re.I)) for what, pattern in FORBIDDEN]
 
-# Values that are code, not copy: the same in every language.
-CODE_KEYS = {"offer", "parent", "guide", "kind", "id", "to", "keys", "related", "list", "trades", "published", "updated", "key"}
-# Of those, the ones that name other pages. "keys" and "trades" may name pages only one language has: they
+# The fields that name other pages. "keys" and "trades" may name pages only one language has: they
 # are left out where they don't exist. The others are buttons and must lead somewhere.
 MUST_EXIST, MAY_EXIST = {"parent", "to", "related", "list", "key"}, {"keys", "trades"}
+# What a page has to say the same way in both languages.
+SAME_IN_BOTH = ("offer", "guide", "published")
 
 
 def _strings(node, path=""):
@@ -44,18 +45,13 @@ def _strings(node, path=""):
             yield from _strings(value, f"{path}[{i}]")
 
 
-def _shape(node, code_keys=frozenset()):
-    """The structure of a page without its words: what must match between languages. The values under
-    `code_keys` are kept as they are, so they must match too."""
+def _shape(node):
+    """The structure of a text without its words: what must match between the languages."""
     if isinstance(node, dict):
-        return {key: _code(value) if key in code_keys else _shape(value, code_keys) for key, value in node.items()}
+        return {key: _shape(value) for key, value in node.items()}
     if isinstance(node, (list, tuple)):
-        return [_shape(value, code_keys) for value in node]
+        return [_shape(value) for value in node]
     return type(node).__name__ if not isinstance(node, str) else "str"
-
-
-def _code(value):
-    return list(value) if isinstance(value, (list, tuple)) else repr(value)
 
 
 def _targets(node):
@@ -106,6 +102,10 @@ def problems():
                     found.append(f"{name} {path}: {what} ({m.group(0)!r})")
             if re.search(r"\{[a-z]_[a-z]+\}", text):
                 found.append(f"{name} {path}: an unfilled placeholder in {text[:60]!r}")
+            if LINK.search(text):
+                found.append(f"{name} {path}: a link to a page that is not there ({LINK.search(text).group(0)!r})")
+            if "[^" in text:
+                found.append(f"{name} {path}: a source that is not in the list, in {text[-60:]!r}")
     for code in PAGES:
         for group in (PAGES[code], LEGAL[code]):
             for key, page in group.items():
@@ -139,9 +139,16 @@ def problems():
                     found.append(f"{code} {key}: {via!r} names {target!r}, which is not a page")
                 elif via in MUST_EXIST and not site.has(target, code):
                     found.append(f"{code} {key}: {via!r} leads to {target!r}, which has no {code} page")
-    # The two languages: the same structure on every page both have (the trade pages are English only).
-    shared = {key: page for key, page in PAGES["en"].items() if site.has(key, "tr")}
-    found.extend(_diff(_shape(shared, CODE_KEYS), _shape(PAGES["tr"], CODE_KEYS), "pages"))
+            for source in page.get("sources", {}).get("unused", ()):
+                found.append(f"{code} {key}: no sentence names the source {source!r}")
+    # A page is its language's own: its own searches, so its own number of sections and questions. What both languages
+    # must agree on is what a page sells and where its buttons lead (the trade pages are English only).
+    for key in PAGES["en"]:
+        if site.has(key, "tr"):
+            for field in SAME_IN_BOTH:
+                a, b = PAGES["en"][key].get(field), PAGES["tr"][key].get(field)
+                if a != b:
+                    found.append(f"{key}: {field!r} is {a!r} in en and {b!r} in tr")
     for name, en, tr in (("legal", LEGAL["en"], LEGAL["tr"]), ("site", CHROME["en"], CHROME["tr"]), ("ui", UI["en"], UI["tr"])):
         found.extend(_diff(_shape(en), _shape(tr), name))
     return found

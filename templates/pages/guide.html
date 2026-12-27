@@ -16,12 +16,24 @@
 <section class="sec sec--tight"><div class="wrap guide">
   <aside class="guide__side">
     <div class="card"><h2 class="pkg__label">{{ t.guide_points }}</h2><ul class="ticks">{% for point in p.takeaways %}<li>{% include "partials/i/check.svg" %}<span>{{ point }}</span></li>{% endfor %}</ul></div>
-    <nav class="guide__toc" aria-label="{{ t.guide_contents }}"><h2 class="pkg__label">{{ t.guide_contents }}</h2><ol>{% for s in p.sections %}<li><a href="#s{{ forloop.counter }}">{{ s.h }}</a></li>{% endfor %}</ol></nav>
+    <nav class="guide__toc" aria-label="{{ t.guide_contents }}"><h2 class="pkg__label">{{ t.guide_contents }}</h2><ol>{% for s in p.sections %}<li><a href="#s{{ forloop.counter }}">{{ s.short|default:s.h }}</a></li>{% endfor %}</ol></nav>
   </aside>
   <div class="guide__body">
+    {% if p.note %}<p class="guide__note">{{ p.note }}</p>{% endif %}
     {% for s in p.sections %}<section id="s{{ forloop.counter }}"><h2 class="h3">{{ s.h }}</h2>
       {% for para in s.paras %}<p>{{ para }}</p>{% endfor %}
-      {% if s.items %}<ul class="guide__list">{% for head, text in s.items %}<li><b>{{ head }}</b><span>{{ text }}</span></li>{% endfor %}</ul>{% endif %}
+      {% if s.items %}<ul class="guide__list">{% for head, text in s.items %}<li><b>{{ head }}</b> <span>{{ text }}</span></li>{% endfor %}</ul>{% endif %}
+      {% if s.rows %}<div class="tbl-wrap"><table class="tbl tbl--stack">
+        <thead><tr>{% for col in s.cols %}<th scope="col">{{ col }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for row in s.rows %}<tr>{% for cell in row %}{% if forloop.first %}<th scope="row">{{ cell }}</th>{% else %}<td data-label="{% for col in s.cols %}{% if forloop.counter0 == forloop.parentloop.counter0 %}{{ col }}{% endif %}{% endfor %}">{{ cell }}</td>{% endif %}{% endfor %}</tr>{% endfor %}</tbody>
+      </table></div>{% endif %}
+      {% if s.note %}<p>{{ s.note }}</p>{% endif %}
+      {% if s.sources %}<p class="small">{{ p.read }}: {% for name, url in s.sources %}<a href="{{ url }}" target="_blank" rel="noopener">{{ name }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+      {% if s.calc %}{% include "partials/_till.html" with calc=s.calc %}{% endif %}
+      {% for para in s.then %}<p>{{ para }}</p>{% endfor %}
+      {% if s.todo %}{% include "partials/_todo.html" with todo=s.todo nr=forloop.counter %}{% endif %}
+      {% if s.trail %}<ol class="trail">{% for when, head, text in s.trail %}<li><p class="trail__when">{{ when }}</p><div><b>{{ head }}</b><p>{{ text }}</p></div></li>{% endfor %}</ol>{% endif %}
+      {% for para in s.after %}<p>{{ para }}</p>{% endfor %}
     </section>{% endfor %}
     <div class="callout"><h2 class="h3">{{ cta.title }}</h2><p>{{ cta.text }}</p><p><a class="btn btn--buy btn--sm" href="{{ cta.url }}">{{ cta.label }} {% include "partials/i/arrow.svg" %}</a></p></div>
     <p class="muted small"><a href="{{ guides_url }}">{{ t.guide_all }}</a></p>
@@ -29,5 +41,6 @@
 </div></section>
 </article>
 {% include "partials/_faq.html" %}
+{% include "partials/_sources.html" %}
 {% include "partials/_related.html" %}
 {% endblock %}
