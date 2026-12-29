@@ -187,7 +187,7 @@ PAGES = {
              ]},
             {"kind": "prose", "id": "package", "title": ("Takip, beğeni ve yorum ", "tek pakette."),
              "paras": [
-                 "Bir gönderinize takılıp sizi takip eden kişi, çoğunlukla iki gönderi daha beğenen, ara sıra da bir şey yazan kişidir. Bu, tek insanın tek kararıdır; parçalara bölüp ayrı ayrı satmayız. Beğeni, yorum ve izlenme her paketin içindedir, hiçbirinde ayrıca satılmaz.",
+                 "Bir gönderinize takılıp sizi takip eden kişi, çoğunlukla gönderiyi beğenen, ara sıra da altına bir şey yazan kişidir. Bu, tek insanın tek kararıdır; parçalara bölüp ayrı ayrı satmayız. Beğeni, yorum ve izlenme her paketin içindedir, hiçbirinde ayrıca satılmaz.",
                  "Kartlardaki rakamlar tipik ayların aralığıdır; çünkü kararı insanlar verir ve hiçbir ay ötekine benzemez.",
              ]},
             {"kind": "plans"},
@@ -199,14 +199,14 @@ PAGES = {
                  ("Kitleyi ödemeden önce görebilir miyim?", "Takipçisi insan olan satıcı, onların kim olduğunu da söyleyebilir. Biz son 30 günü dillere göre bu sayfada yayımlıyoruz."),
                  ("Daha az gelirse ne olur?", "Yazılım her zaman tam sayıyı tutturur. İnsanla çalışınca zayıf aylar olur; nasıl telafi edildiğini sorun. Biz farkı kaydeder, sonraki aylarda ek ücret almadan tamamlarız; o arada iptal etmiş olsanız da."),
              ]},
-            {"kind": "example", "id": "likes", "title": ("Beğeni: ", "her yeni takipçi için iki üç tane."),
-             "lead": "600 takipçili bir hesapta 4.000 beğeni almış gönderi popüler görünmez, satın alınmış görünür. Bizimkiler bir ziyaretle, çoğu zaman da bir takiple gelir; sıradan iyi bir gün de böyle görünür.",
-             "cols": ["Paket", "Tipik yeni takipçi", "Tipik beğeni"],
-             "rows": "likes_table",
-             "note": "Gönderiyi siz seçemezsiniz: beğeniyi son gönderiniz için rica ederiz, kimisi profilde aşağılara da bakar. En iyi gönderinizi göstermek için onu sabitleyin."},
+            {"kind": "prose", "id": "likes", "title": ("Beğeni, ", "takipçiyle birlikte gelir."),
+             "paras": [
+                 "Profilinizi gören herkesten üçünü birden rica ederiz: takip, beğeni ve yorum. Bu yüzden beğeni ve yorum takipçilerle birlikte, genelde benzer sayılarda gelir. Kararı kişi verdiği için bunlara rakam yazmayız, tek bir gönderi için de söz vermeyiz.",
+                 "600 takipçili bir hesapta 4.000 beğeni almış gönderi popüler görünmez, satın alınmış görünür. Gönderiyi siz seçemezsiniz: beğeniyi son gönderiniz için rica ederiz, kimisi profilde aşağılara da bakar. En iyi gönderinizi göstermek için onu sabitleyin.",
+             ]},
             {"kind": "prose", "id": "comments", "title": ("Yorumu, ", "bırakan kişi kendisi yazar."),
              "paras": [
-                 "Satın alınmış yorumu tanımak kolaydır: vergi hukuku üzerine bir gönderinin altında on tane “Harika paylaşım 🔥”. Listeden yorum satmayız, kimsenin yerine yorum yazmayız. Paketle gelen takipçilerin kabaca onda birinin söyleyecek bir şeyi de olur: fotoğraftaki ürünle ilgili bir soru ya da kendi dilinde bir söz.",
+                 "Satın alınmış yorumu tanımak kolaydır: vergi hukuku üzerine bir gönderinin altında on tane “Harika paylaşım 🔥”. Listeden yorum satmayız, kimsenin yerine yorum yazmayız. Ziyaretçilerimizin yazdığı, kendi cümlesidir: fotoğraftaki ürünle ilgili bir soru ya da kendi dilinde bir söz.",
              ]},
             {"kind": "prose", "id": "views", "title": ("Reels ve hikâye izlenmesi: ", "burada satılmaz."),
              "paras": [
@@ -278,14 +278,14 @@ PAGES = {
                  "Biz ikincisini yaparız. TikTok tanıtım paketlerimizde kesin bir sayı değil bir aralık yazması bundandır. Beğeni ve yorumun takipten ayrı satılmaması da: hepsi aynı ziyaretçiden gelir.",
              ]},
             {"kind": "plans"},
-            {"kind": "example", "id": "comments", "title": ("Yorumlar da ", "videonun parçasıdır."),
-             "lead": "TikTok'ta video, insanlar altındaki yorumları okurken dönmeye devam eder. Gerçek bir soru onları bir tur daha tutar. On kez yazılmış “Çok doğru 😂” ise kalabalığın parayla toplandığını söyler. Her on yeni takipçiye kabaca bir yorum bekleyin.",
-             "cols": ["Paket", "Bir ayda yeni takipçi", "Aralarından çıkan yorum"],
-             "rows": "comments_table",
-             "note": "Tipik aylardır. Videoyu dört kelimeyle yanıtlanabilecek bir soruyla bitirirseniz yazmayı kolaylaştırırsınız."},
-            {"kind": "prose", "id": "likes", "title": ("Beğeni takiple birlikte gelir: ", "kişi başına iki üç tane."),
+            {"kind": "prose", "id": "comments", "title": ("Yorumlar da ", "videonun parçasıdır."),
              "paras": [
-                 "Kalmaya karar veren ziyaretçi, onu ikna eden videoyu ve çoğunlukla bir iki tane daha beğenir; bunlar sık sık sabitlediğiniz videolardır. 1.000 yeni takipçi, arkasında 2.000 ile 3.000 arası bir beğeni bırakır.",
+                 "TikTok'ta video, insanlar altındaki yorumları okurken dönmeye devam eder. Gerçek bir soru onları bir tur daha tutar. On kez yazılmış “Çok doğru 😂” ise kalabalığın parayla toplandığını söyler.",
+                 "Bizde yorum takipçilerle birlikte, genelde benzer sayılarda gelir ve her birini yazan kişi kendi sözüyle yazar. Videoyu dört kelimeyle yanıtlanabilecek bir soruyla bitirirseniz yazmayı kolaylaştırırsınız.",
+             ]},
+            {"kind": "prose", "id": "likes", "title": ("Beğeni de ", "aynı ziyaretçiden gelir."),
+             "paras": [
+                 "Kalmaya karar veren ziyaretçi, onu ikna eden videoyu çoğu zaman beğenir de; bu video sık sık sabitledikleriniz arasından çıkar. Beğeni de takipçilerle birlikte, genelde benzer sayılarda gelir. Kartlarda onun için rakam yoktur, tek bir video için söz de vermeyiz.",
              ]},
             {"kind": "prose", "id": "views", "title": ("İzlenme ve Keşfet: ", "bizden sayı beklemeyin."),
              "paras": [
@@ -534,7 +534,7 @@ LEGAL = {
             ("1. Instagram ve TikTok için aylık paketler", [
                 "Büyüme yalnızca aylık paketler olarak, üç boyda satılır: ayda {p_starter}, {p_rising} ya da {p_pro}. Paket, iptal edilene kadar her ay yenilenen bir aboneliktir. Ödemeyi Stripe alır.",
                 "Bir paketi başlatmak için önce Site'de bir hesap açarsınız: Google ile ya da size gönderdiğimiz bir kodla doğruladığınız bir e-posta adresiyle. Ayrıca Instagram ya da TikTok hesabınızın kullanıcı adına ihtiyaç duyarız; bunu telefon ve ödeme bilgilerinizle birlikte Stripe'ın ödeme sayfasında yazarsınız. Kullanıcı adı okunamazsa panelinizde sorarız; tanıtım, kullanıcı adı verildiğinde başlar. Instagram ya da TikTok hesabınızın şifresini asla istemeyiz.",
-                "Her pakette profili kendi ağımızı ziyaret eden gerçek insanlara gösterir; takip etmelerini, beğenmelerini, izlemelerini ve yorum yazmalarını rica ederiz. Her kişi buna kendisi karar verir. Bu nedenle Site'deki aylık takipçi, beğeni ve yorum rakamları tipik aralıklardır; taahhüt ettiğimiz sabit sayılar değildir. Teslimat her 30 günlük döneme yayılır ve paket sürerken hesabın herkese açık kalması gerekir. Beğeni, izlenme ve yorum tek başına satılmaz. Ne ilgi gören gönderiler ne de takipçilerin geldiği ülkeler seçilebilir: kitle, Site'de yayımlandığı üzere, o sırada ağımızda kimlerin bulunduğunu yansıtır.",
+                "Her pakette profili kendi ağımızı ziyaret eden gerçek insanlara gösterir; takip etmelerini, beğenmelerini, izlemelerini ve yorum yazmalarını rica ederiz. Her kişi buna kendisi karar verir. Bu nedenle Site'deki aylık takipçi rakamları tipik aralıklardır; taahhüt ettiğimiz sabit sayılar değildir. Beğeni ve yorum takipçilerle birlikte gelir, bunlar için rakam verilmez. Teslimat her 30 günlük döneme yayılır ve paket sürerken hesabın herkese açık kalması gerekir. Beğeni, izlenme ve yorum tek başına satılmaz. Ne ilgi gören gönderiler ne de takipçilerin geldiği ülkeler seçilebilir: kitle, Site'de yayımlandığı üzere, o sırada ağımızda kimlerin bulunduğunu yansıtır.",
                 "Her yenilemeden üç gün önce yenileme tarihini, tutarı ve nasıl iptal edeceğinizi içeren bir hatırlatma e-postası göndeririz. Panelinizdeki ya da ödeme sayfasındaki “Aboneliği iptal et” düğmesiyle, arama ya da onay gerekmeden dilediğiniz an iptal edebilirsiniz; iptal derhal e-postayla onaylanır. İptal, bir sonraki ödemeyi durdurur; ödenmiş dönem sonuna kadar sürer ve iptal o tarihten önce geri alınabilir. Hizmet ödemeyle birlikte başladığı için ödenmiş dönemlerin ücretleri iade edilmez.",
             ]),
             ("1.1 Devreden büyüme", [

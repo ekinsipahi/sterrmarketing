@@ -14,6 +14,7 @@
   <div class="callout"><h2 class="h3">{{ p.refund_title.0 }}{{ p.refund_title.1 }}</h2><p>{{ p.refund_text }}</p></div>
   <div class="callout"><h2 class="h3">{{ p.human_title.0 }}{{ p.human_title.1 }}</h2><p>{{ p.human_text }}</p></div>
 </div></section>
+{% include "partials/_blocks.html" %}
 {% include "partials/_work_section.html" with work=p.work %}
 {% if trades %}<section class="sec" aria-labelledby="trades-title"><div class="wrap">
   <div class="sec__head"><h2 class="h2" id="trades-title">{{ p.trades_title.0 }}<em>{{ p.trades_title.1 }}</em></h2><p class="lede">{{ p.trades_lead }}</p></div>

@@ -17,11 +17,13 @@
   <div class="sec__head"><h2 class="h2">{{ p.how_title.0 }}<em>{{ p.how_title.1 }}</em></h2></div>
   <div class="grid-2">{% for title, text in p.how %}<div class="tile"><b>{{ title }}</b><p>{{ text }}</p></div>{% endfor %}</div>
 </div></section>
+{% include "partials/_blocks.html" %}
 <section class="sec band"><div class="wrap founder">
   <div><h2 class="h2" style="margin-bottom:18px">{{ p.company_title }}</h2>
     <dl class="facts facts--light">{% for k, v in p.rows %}<div><dt>{{ k }}</dt><dd>{{ v }}</dd></div>{% endfor %}</dl></div>
   <div style="display:grid;gap:16px"><h2 class="h2">{{ p.contact_title.0 }}<em>{{ p.contact_title.1 }}</em></h2><p class="lede">{{ p.contact_text }}</p>
     <div class="row"><a class="btn btn--ink" href="{{ whatsapp_url }}" target="_blank" rel="noopener">{{ t.whatsapp }} {{ whatsapp_display }}</a><a class="btn btn--line" href="mailto:{{ contact_email }}">{{ contact_email }}</a><a class="btn btn--line" href="{{ contact_url }}">{{ t.write_to_us }}</a></div></div>
 </div></section>
+{% include "partials/_faq.html" %}
 {% include "partials/_related.html" %}
 {% endblock %}

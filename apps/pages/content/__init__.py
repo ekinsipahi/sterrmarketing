@@ -7,6 +7,7 @@ from .links import linked
 from .sources import numbered
 
 _SOURCES = {"en": en, "tr": tr}
+OLD_TABLES = ("likes_table", "comments_table")
 
 
 def _values(code):
@@ -29,14 +30,6 @@ def _fill(node, values):
     return node
 
 
-def _table(code, name):
-    """Rows of the likes / comments table of a page: package, typical followers, typical likes or comments."""
-    from apps.growth.ui import ui
-
-    names = ui(code)
-    return [(names[f"plan_{p['key']}"], plan.span(p["followers"], code), plan.span(p[name], code)) for p in plan.PLANS]
-
-
 def _calculated(pages):
     """A guide's section may carry the calculator (apps/pages/opening.py): its words get the numbers of the example."""
     from apps.pages import opening
@@ -52,8 +45,10 @@ def _load(code):
     pages = _fill(source.PAGES, values)
     for page in pages.values():
         for block in page.get("blocks", []):
-            if block.get("rows") in ("likes_table", "comments_table"):
-                block["rows"] = _table(code, block["rows"].split("_")[0])
+            # The tables of likes and comments are gone: followers are the only number of a package. A section that
+            # still names one keeps its words, and validate.py reports it; this can go when no page does.
+            if block.get("rows") in OLD_TABLES:
+                block.update(kind="prose", paras=[block["note"]] if block.get("note") else [])
             elif block.get("rows") == "regulars_table":
                 block["rows"] = week.table(page["week"])
         # Without this a template that asks a section for its "items" gets Python's dict.items, not the list.

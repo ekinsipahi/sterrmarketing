@@ -29,6 +29,7 @@
     <div class="duo">{% for c in doors %}<a href="{{ c.url }}"><span class="eyebrow">{{ c.label }}</span><span class="h3">{{ c.title }}</span><p>{{ c.text }}</p><span class="duo__price">{{ c.price }}</span><span class="duo__go">{{ c.cta }} {% include "partials/i/arrow.svg" %}</span></a>{% endfor %}</div>
   </div>
 </section>
+{% include "partials/_blocks.html" %}
 <section class="sec" aria-labelledby="honest-title">
   <div class="wrap">
     <div class="sec__head"><h2 class="h2" id="honest-title">{{ p.honest_title.0 }}<em>{{ p.honest_title.1 }}</em></h2></div>

@@ -4,10 +4,10 @@ Sipariş formu yok: paket düğmesi hesaba götürür (e-posta ve şifre, ya da 
 alıcı Instagram ya da TikTok kullanıcı adını orada, kartının yanına yazar. Bu kullanıcı adını biz yalnızca panelde,
 Stripe'ta yazılan okunamadığında sorarız. {platform} ve {platform_gen} platformun adıdır (bkz. __init__.py).
 
-Kurallar apps/growth/ui/en.py ile aynı: rakamlar tipik aralıktır, söz değildir; beğeni, yorum ve izlenme tek
-başına satılmaz; Instagram ya da TikTok şifresi asla istenmez (hangi şifreden söz edildiğini yazın: buradaki hesabın
-kendi şifresi vardır); hangi gönderinin ilgi göreceğini ya da takipçilerin hangi ülkeden geleceğini kimse seçmez;
-yanıt süresi sözü yok."""
+Kurallar apps/growth/ui/en.py ile aynı: rakamlar tipik aralıktır, söz değildir; rakamı olan tek şey takipçidir,
+beğeni ve yorum benzer sayılarda gelir ama rakamı yazılmaz; beğeni, yorum ve izlenme tek başına satılmaz; Instagram
+ya da TikTok şifresi asla istenmez (hangi şifreden söz edildiğini yazın: buradaki hesabın kendi şifresi vardır);
+hangi gönderinin ilgi göreceğini ya da takipçilerin hangi ülkeden geleceğini kimse seçmez; yanıt süresi sözü yok."""
 
 UI = {
     # --- paketler ---------------------------------------------------------------------------------
@@ -21,8 +21,8 @@ UI = {
     "plan_followers": "Ayda {followers} takipçi",
     "plan_items": [
         "Tipik bir ayda {followers} yeni takipçi",
-        "{likes} beğeni: her yeni takipçi için 2–3",
-        "{comments} yorum, insanların kendi cümleleriyle",
+        "Takipçilerle birlikte benzer sayılarda beğeni",
+        "Benzer sayılarda yorum, gerçek insanlar yazar",
         "Paylaştıklarınıza aynı kişilerden izlenme",
         "30 güne yayılır, gün gün gelir",
     ],

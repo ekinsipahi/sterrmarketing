@@ -99,6 +99,8 @@ them. The column `site` says where a row came from.
 - The delivery network is "our own network"; it is never named.
 - No reply-time promise, no customer counts, no invented reviews.
 - Numbers are typical ranges, never promises. Likes, comments and views are sold only inside packages.
+- Followers are the only number of a package. Likes and comments come along, "usually in similar numbers": nobody has
+  counted them, so no text says how many.
 - Nobody chooses which posts get attention. We never ask for the password of an Instagram or TikTok account; an account
   here has a password of its own, so a sentence says which one it means.
 - Titles up to 60 characters, descriptions up to 155; English and Turkish have the same pages and sections.

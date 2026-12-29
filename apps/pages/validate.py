@@ -1,15 +1,15 @@
 """House rules for the copy, checked by `python manage.py check_copy` and by the tests.
 
 Every string a visitor can read (pages, legal pages, shared site strings, the purchase and the account area)
-is checked for words we never use; titles and descriptions for length; the two languages for selling the same
-thing on a page they share; and every address for having a page, every link a target."""
+is checked for words we never use and for a number of likes or comments; titles and descriptions for length; the two
+languages for selling the same thing on a page they share; and every address for having a page, every link a target."""
 import re
 
 from apps.growth.ui import UI
 
 from . import site
-from .content import CHROME, LEGAL, PAGES
-from .content.links import LINK
+from .content import CHROME, LEGAL, OLD_TABLES, PAGES
+from .content.links import LINK, plain
 
 TITLE_MAX, DESCRIPTION_MAX = 60, 155
 
@@ -27,6 +27,61 @@ FORBIDDEN = [
 ]
 _FORBIDDEN = [(what, re.compile(pattern, re.I)) for what, pattern in FORBIDDEN]
 
+# Followers are the only number of a package. Likes and comments come along, "usually in similar numbers": nobody has
+# counted them, so no text says how many we bring, in figures or in words. Reported is a sentence that speaks of likes or
+# comments and of our packages, and counts. Other numbers may stand: a bot's 4,000 likes, the arithmetic of an engagement
+# rate, a study with its source. In the patterns "#" is a number or a range (2,000 to 3,000; two or three).
+_NUMBER = {
+    "en": r"\d[\d.,]*(?: ?k\b| hundred| thousand)?|one|two|three|four|five|six|seven|eight|nine|ten|twenty|fifty|(?:hundred|thousand|dozen)s?(?: of)?",
+    "tr": r"\d[\d.,]*(?: ?bin| ?yüz)?|iki|üç|dört|beş|altı|yedi|sekiz|dokuz|on|yirmi|otuz|kırk|elli|yüz|bin|onlarca|yüzlerce|binlerce",
+}
+_RANGE = {"en": r" ?(?:–|-|to|or|and) ?", "tr": r" ?(?:–|-|ile|ila|veya|ya da|) ?"}
+_ABOUT = {"en": r"\blikes?\b|\bcomments?\b|something to say", "tr": r"beğen|yorum|söyleyecek"}
+_OURS = {
+    "en": r"\b(?:packages?|starter|rising|pro|months?|monthly|typical(?:ly)?|expect|new followers?|visitors?"
+          r"|(?:every|each|per) (?:follower|person)|we (?:bring|send|add|deliver))\b",
+    "tr": r"paket|\b(?:starter|rising|pro)\b|\bay(?:da|ın|lar)?\b|aylık|tipik|bekle|yeni takipçi|ziyaretçi"
+          r"|(?:kişi|takipçi) başına|\bher (?:kişi|takipçi)|getir|bırak",
+}
+_HOW_MANY = {
+    "en": (
+        r"(?!one likes)#(?: (?!follow|people|person|visitor|account|post|video|reel|who\b|that\b|million|billion|fake|bought)[\w'’-]+){0,2}"
+        r" (?:likes|comments?)\b",                                                             # 2,000 to 3,000 likes
+        r"\b(?:one|1|a single) like\b",
+        r"\b(?:likes|comments)\b(?: [\w+]+){0,3} ?[:=(] ?(?:(?:about|around|roughly|some) )?#\b",   # typical likes: 2,000–3,000
+        r"(?<![$£€\d.,])# (?:per|(?:for|from) (?:every|each|one|a)) (?:# )?(?:new )?(?:follower|person|visitor)",  # two or three per person
+        r"\blikes? (?:.{0,60} )?# (?:more|others|posts|videos)\b",                             # likes one or two more
+        r"\b(?:one|1) (?:(?:new )?(?:follower|person|visitor) )?(?:in|out of) (?:every )?#\b",  # one new follower in ten
+        r"\bevery (?:second|third|fourth|fifth|tenth) (?:new )?(?:follower|person|visitor)",
+        r"(?:\bhalf|%|\bpercent) of (?:them|these|the|your|our)\b",
+        r"\b(?:as many|(?:the same|an equal) number of|equal numbers of) (?:likes|comments)\b|\bin (?:equal|the same) numbers?\b",
+    ),
+    "tr": (
+        r"#(?: arası(?:nda)?)?(?: bir)?(?: (?!takipçi|kişi|hesap|gönderi|video|paylaşım|ziyaretçi|saniye|dakika|saat|gün|milyon|milyar|sahte)\w+)?"
+        r" (?:beğeni|yorum)",                                                                  # 2.000 ile 3.000 arası bir beğeni
+        r"(?:beğeni|yorum)\w*(?: \w+){0,2} ?[:=(] ?(?:(?:yaklaşık|ortalama|kabaca) )?#\b",         # tipik beğeni: 2.000–3.000
+        r"\bher (?:yeni )?(?:takipçi|kişi|ziyaretçi)\w*(?: (?:için|başına|yaklaşık|kabaca|ortalama|en az))* #\b",  # her yeni takipçi için 2–3
+        r"\b(?:kişi|takipçi|ziyaretçi) başına(?: (?:yaklaşık|kabaca|ortalama|en az))? (?:bir|#)\b",
+        r"\bher # (?:yeni )?(?:takipçi|kişi|ziyaretçi)",                                       # her on yeni takipçiye bir yorum
+        r"#['’]?[dt][ae] (?:bir|iki|üç)",                                                      # onda biri
+        r"# (?:gönderi|video|paylaşım)\w* (?:daha )?beğen",                                    # iki gönderi daha beğenir
+        r"\byarısı|\byüzde #|% ?\d",
+        r"\b(?:aynı sayıda|eşit sayıda|bir o kadar|takipçi (?:sayısı )?kadar) (?:beğeni|yorum)",
+    ),
+}
+
+
+def _any(patterns, code):
+    number = _NUMBER[code]
+    return re.compile("|".join(patterns).replace("#", rf"\b(?:{number})(?:{_RANGE[code]}(?:{number}))?"), re.I)
+
+
+_HOW_MANY = {code: _any(patterns, code) for code, patterns in _HOW_MANY.items()}
+_ABOUT, _OURS = ({code: re.compile(pattern, re.I) for code, pattern in rule.items()} for rule in (_ABOUT, _OURS))
+# "In similar numbers" is what we believe, not what we counted: a sentence says "usually". The short package lines needn't.
+_SIMILAR = {"en": re.compile("similar numbers", re.I), "tr": re.compile("benzer sayı", re.I)}
+_USUALLY = {"en": re.compile(r"\busually\b", re.I), "tr": re.compile(r"\bgenel(?:de|likle)\b|\bçoğu zaman\b", re.I)}
+
 # The fields that name other pages. "keys" and "trades" may name pages only one language has: they
 # are left out where they don't exist. The others are buttons and must lead somewhere.
 MUST_EXIST, MAY_EXIST = {"parent", "to", "related", "list", "key"}, {"keys", "trades"}
@@ -43,6 +98,45 @@ def _strings(node, path=""):
     elif isinstance(node, (list, tuple)):
         for i, value in enumerate(node):
             yield from _strings(value, f"{path}[{i}]")
+
+
+def _read_together(node, path=""):
+    """Every text as a reader takes it in: a title in two parts, a list item with its text and a question with its answer
+    as one line, a table's cell with its row and its column."""
+    if isinstance(node, str):
+        yield path, plain(node)
+    elif isinstance(node, dict):
+        if node.get("cols") and isinstance(node.get("rows"), (list, tuple)):
+            for i, row in enumerate(node["rows"]):
+                for col, cell in list(zip(node["cols"], row))[1:]:
+                    yield f"{path}.rows[{i}]", f"{plain(row[0])}: {col}: {plain(cell)}"
+        for key, value in node.items():
+            yield from _read_together(value, f"{path}.{key}" if path else str(key))
+    elif isinstance(node, (list, tuple)):
+        if isinstance(node, tuple) and len(node) == 2 and all(isinstance(value, str) for value in node):
+            yield path, f"{plain(node[0]).rstrip(' ?:')}: {plain(node[1])}"
+        for i, value in enumerate(node):
+            yield from _read_together(value, f"{path}[{i}]")
+
+
+def _sentences(text):
+    return re.split(r"(?<=[.!?]) ", " ".join(text.split()))
+
+
+def number_of_likes(text, code):
+    """The words that say how many likes or comments we bring, or "" when a text doesn't."""
+    if re.search(r"\{(?:likes|comments)\}", text):          # a figure that the code would fill in
+        return text
+    for sentence in _sentences(text):
+        if _ABOUT[code].search(sentence) and _OURS[code].search(sentence):
+            counted = _HOW_MANY[code].search(sentence)
+            if counted:
+                return counted[0].strip()
+    return ""
+
+
+def similar_without_usually(text, code):
+    return any(_SIMILAR[code].search(s) and not _USUALLY[code].search(s) for s in _sentences(text))
 
 
 def _shape(node):
@@ -106,6 +200,20 @@ def problems():
                 found.append(f"{name} {path}: a link to a page that is not there ({LINK.search(text).group(0)!r})")
             if "[^" in text:
                 found.append(f"{name} {path}: a source that is not in the list, in {text[-60:]!r}")
+    for code in PAGES:
+        for name in (f"{code} {part}" for part in ("pages", "legal", "site", "ui")):
+            told = set()
+            for path, text in _read_together(sources[name]):
+                number = number_of_likes(text, code)
+                if number and number not in told:
+                    told.add(number)
+                    found.append(f"{name} {path}: a number of likes or comments ({number!r}); only followers are counted")
+                if name == f"{code} pages" and similar_without_usually(text, code):
+                    found.append(f"{name} {path}: 'similar numbers' without 'usually': nobody has counted the likes and comments")
+        for key, page in PAGES[code].items():
+            for i, block in enumerate(page.get("blocks", [])):
+                if block.get("rows") in OLD_TABLES:
+                    found.append(f"{code} {key}.blocks[{i}]: {block['rows']!r} is gone, only followers are counted")
     for code in PAGES:
         for group in (PAGES[code], LEGAL[code]):
             for key, page in group.items():

@@ -17,7 +17,7 @@ from django.utils.html import escape
 
 from apps.core.company import COMPANY
 from apps.core.testing import Browser, pressed, stamp_from
-from apps.growth import billing, limits
+from apps.growth import billing, limits, plan
 from apps.growth.constants import TERMS_VERSION
 from apps.growth.plan import NAMES
 from apps.growth.testing import Shop, fields
@@ -252,6 +252,14 @@ class Pages(TestCase):
         self.assertEqual(self.client.get("/instagram-followers-cheap/").status_code, 404)
         self.assertEqual(self.client.get("/tr/yok/").status_code, 404)
 
+    def test_a_section_with_numbers_names_the_pages_they_were_read_on(self):
+        for key, code, path in every_page():
+            for block in PAGES[code].get(key, {}).get("blocks", []):
+                html = self.client.get(path).content.decode() if block.get("sources") else ""
+                for name, url in block.get("sources", ()):
+                    self.assertIn(f'<a href="{escape(url)}" target="_blank" rel="noopener">{escape(name)}</a>', html, path)
+                    self.assertIn(f'<p class="src">{escape(block["read"])}: <a ', html, path)
+
 
 # Kept on the team's computer only.
 PHRASES = next((settings.BASE_DIR / "docs" / "keywords").glob("*_keywords.tsv"), settings.BASE_DIR / "docs" / "no-list")
@@ -353,6 +361,66 @@ class NoTemplatedPages(TestCase):
                 with self.subTest(a=a, b=b):
                     shared = len(runs[a] & runs[b]) / min(len(runs[a]), len(runs[b]))
                     self.assertLessEqual(shared, self.LIMIT)
+
+
+class OnlyFollowersAreCounted(TestCase):
+    """The only number of a package is the monthly range of its followers. Likes and comments come along, usually in
+    similar numbers; nobody has counted them, so no text says how many (apps/pages/validate.py finds one that does)."""
+
+    COUNTS = {
+        "en": ("{likes} likes a month", "Likes: two or three for every new follower.", "Expect roughly one comment for every ten new followers.",
+               "Roughly one new follower in ten has something to say.", "Likes come with the follow: two or three per person.",
+               "A thousand new followers leave something like 2,000 to 3,000 likes behind.", "Half of the new followers like the post as well.",
+               "A new follower likes the video and one or two more.", "You get as many likes as new followers.", "Starter Creator: Typical likes: 2,000–12,000"),
+        "tr": ("{comments} yorum", "Beğeni: her yeni takipçi için iki üç tane.", "Her on yeni takipçiye kabaca bir yorum düşer.",
+               "Yeni takipçilerin kabaca onda birinin söyleyecek bir şeyi olur.", "Beğeni takiple birlikte gelir: kişi başına iki üç tane.",
+               "1.000 yeni takipçi geride 2.000 ile 3.000 arası bir beğeni bırakır.", "Yeni takipçi iki gönderi daha beğenir.",
+               "Bir ayda aynı sayıda beğeni gelir.", "Starter Creator: Tipik yorum: 100–400"),
+    }
+    MAY_STAND = {
+        "en": ("Likes and comments come along with the followers, usually in similar numbers.", "Likes in similar numbers, from the same people",
+               "We ask every visitor for a follow, a like and a comment, and each one decides.", "A typical month brings 1,000–4,000 new followers, and likes and comments with them.",
+               "Four thousand likes on an account with 600 followers don't add up, and people notice.", "200 likes and 10 comments on an account with 5,000 followers make 4.2%."),
+        "tr": ("Takipçilerle birlikte, genelde benzer sayılarda beğeni ve yorum da gelir.", "Benzer sayılarda yorum, gerçek insanlar yazar",
+               "Her ziyaretçiden bir takip, bir beğeni ve bir yorum rica ederiz.", "600 takipçili bir hesapta 4.000 beğeni hesabı tutmaz.",
+               "5.000 takipçili bir hesapta 200 beğeni ve 10 yorum %4,2 eder."),
+    }
+
+    def test_the_check_finds_a_number_of_likes_or_comments_in_both_languages(self):
+        for code in site.LANGS:
+            for text in self.COUNTS[code]:
+                self.assertTrue(validate.number_of_likes(text, code), text)
+            for text in self.MAY_STAND[code]:
+                self.assertEqual(validate.number_of_likes(text, code), "", text)
+
+    def test_similar_numbers_is_said_with_usually(self):
+        for code, sure, usually in (("en", "Likes come along in similar numbers.", "Likes come along, usually in similar numbers."),
+                                    ("tr", "Beğeni de benzer sayılarda gelir.", "Beğeni de genelde benzer sayılarda gelir.")):
+            self.assertTrue(validate.similar_without_usually(sure, code))
+            self.assertFalse(validate.similar_without_usually(usually, code))
+
+    def test_a_package_counts_its_followers_and_nothing_else(self):
+        for code, stem in (("en", ("like", "comment")), ("tr", ("beğeni", "yorum"))):
+            for package in plan.for_page(code, ui(code)):
+                self.assertIn(package["followers"], package["items"][0])
+                said = [line for line in package["items"] if any(word in line.lower() for word in stem)]
+                self.assertEqual(len(said), 2, said)
+                for line in said:
+                    self.assertNotRegex(line, r"\d")
+
+    def test_the_days_and_the_cents_on_the_pages_follow_from_the_packages(self):
+        """How long 1,000 and 10,000 followers take and what one costs: the monthly ranges over thirty days, and the prices."""
+        def days(number, followers):
+            return f"{round(number * 30 / followers[1])} to {round(number * 30 / followers[0])} days"
+
+        table = {key: {block.get("id"): block for block in PAGES["en"][key]["blocks"]} for key in ("promotion", "tiktok")}
+        cost, thousand = table["promotion"]["cost"], table["tiktok"]["thousand"]
+        self.assertIn(f"needs {days(1000, plan.PLANS[0]['followers'])} for the first thousand", cost["lead"])
+        for package, instagram, tiktok in zip(plan.PLANS, cost["rows"], thousand["rows"][1:], strict=True):
+            price, followers = plan.money(package["price"]), package["followers"]
+            dearest, cheapest = (f"{float(package['price']) * 100 / count:.2g}" for count in followers)
+            self.assertEqual(instagram, (f"{price} a month", days(1000, followers), days(10000, followers), f"{cheapest} to {dearest} cents"))
+            self.assertEqual(tiktok, (f"At {price} a month", f"After {days(1000, followers)}", f"After {days(10000, followers)}"))
 
 
 class Contact(TestCase):

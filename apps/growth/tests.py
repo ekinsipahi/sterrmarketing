@@ -25,7 +25,7 @@ from django.utils import formats, timezone, translation
 from django.utils.html import escape
 
 from apps.core.testing import Browser, pressed, stamp_from
-from apps.pages import site, webplans
+from apps.pages import site, validate, webplans
 from apps.pages.models import Lead
 
 from . import billing, evidence, last_day, limits, linksterr, notifications, purchase, views
@@ -1038,6 +1038,12 @@ class LastDay(TestCase):
 
     def test_the_welcome_says_that_we_ask_and_each_one_decides(self):
         self.assertIn("ask them to {joins}. Each of them decides", notifications.PAID_BODY)
+        self.assertIn("Likes and comments come along with the {audience}, usually in similar numbers.", notifications.PAID_BODY)
+
+    def test_no_email_counts_the_likes_or_the_comments(self):
+        for name, text in vars(notifications).items():
+            if name.isupper() and isinstance(text, str):
+                self.assertEqual(validate.number_of_likes(text, "en"), "", name)
 
 
 class GoingLive(TestCase):

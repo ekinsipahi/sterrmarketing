@@ -5,10 +5,11 @@ there to Stripe Checkout, where the buyer types the Instagram or TikTok username
 username ourselves only in the dashboard, when what was typed at Stripe could not be read. {platform} and
 {platform_gen} name the platform (see __init__.py).
 
-Rules for every string here: numbers are typical ranges, never promises; likes, comments and views are never
-sold on their own; we never ask for the Instagram or TikTok password (say whose password is meant: an account here has
-one of its own); nobody chooses which posts get the attention or which country followers come from; no reply-time
-promise. apps/pages/validate.py checks the forbidden words."""
+Rules for every string here: numbers are typical ranges, never promises; followers are the only number, likes and
+comments come along in similar numbers and get no figure; likes, comments and views are never sold on their own; we
+never ask for the Instagram or TikTok password (say whose password is meant: an account here has one of its own);
+nobody chooses which posts get the attention or which country followers come from; no reply-time promise.
+apps/pages/validate.py checks the forbidden words and the figures."""
 
 UI = {
     # --- packages ---------------------------------------------------------------------------------
@@ -22,8 +23,8 @@ UI = {
     "plan_followers": "{followers} followers a month",
     "plan_items": [
         "{followers} new followers in a typical month",
-        "{likes} likes: 2–3 for every new follower",
-        "{comments} comments, in people's own words",
+        "Likes in similar numbers, from the same people",
+        "Comments in similar numbers, written by real people",
         "Views on what you post, from the same people",
         "Arrives day by day across 30 days",
     ],
