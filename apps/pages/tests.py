@@ -268,7 +268,7 @@ PHRASES = next((settings.BASE_DIR / "docs" / "keywords").glob("*_keywords.tsv"),
 class OneSiteOneSubject(TestCase):
     """This site does not repeat the searches of the company's other site. Every page is open to Google, and none
     carries a phrase from the local list, in what a visitor sees or in its title, descriptions and schema (skipped
-    where the list is missing). Two things may stand, each for its own reason; no page is excused as a whole."""
+    where the list is missing). Three things may stand, each for its own reason; no page is excused as a whole."""
 
     # What is sold is called this: the buyer picks a package by its name and meets the same name on Stripe, in the
     # account and in the emails. A name stands on the cards and in the tables, never in a title or a heading.
@@ -278,6 +278,37 @@ class OneSiteOneSubject(TestCase):
     # stand in the address and nowhere on the page. No other address may carry a listed phrase.
     OLD_ADDRESSES = {("promotion", "en"), ("promotion", "tr"), ("tiktok", "en"), ("tiktok", "tr"), ("marketing", "tr"),
                      ("influencer", "en"), ("influencer", "tr"), ("g_cost", "tr")}
+
+    # What both sites sell. Somebody who wants to buy followers, likes or comments may find either of them, each in words
+    # of its own. These are the searches the page of a platform answers, and it has to keep saying them.
+    SOLD_ON_BOTH = {
+        ("promotion", "en"): {
+            "buy ig followers", "buy instagram comments", "buy instagram followers", "buy instagram followers that",
+            "buy instagram followers that engage", "buy instagram followers that like", "buy instagram likes",
+            "buy real instagram followers", "can you buy instagram followers", "instagram followers",
+            "instagram followers that engage", "instagram likes", "purchase instagram followers"},
+        ("tiktok", "en"): {
+            "buy followers on tiktok", "buy tiktok comments", "buy tiktok followers", "buy tiktok followers and likes",
+            "buy tiktok likes", "can you buy tiktok followers", "get tiktok followers", "tiktok followers", "tiktok likes"},
+        ("promotion", "tr"): {
+            "dusmeyen takipci", "instagram begeni", "instagram begeni satin al", "instagram takipci",
+            "instagram takipci fiyatlari", "instagram takipci satin al", "instagram yorum satin al", "takipci satin al"},
+        ("tiktok", "tr"): {
+            "takipci satin al", "tiktok begeni", "tiktok begeni satin al", "tiktok begeni ve takipci satin al",
+            "tiktok takipci", "tiktok takipci fiyatlari", "tiktok takipci satin al", "tiktok yorum satin al"},
+    }
+
+    # A page that links to one of them prints its heading or its description on the card. It stands there and in no
+    # title, heading or description of the page itself.
+    ON_A_CARD = {
+        ("marketing", "en"): {"buy instagram followers", "instagram followers"},
+        ("influencer", "en"): {"buy instagram followers", "instagram followers", "buy tiktok followers", "tiktok followers"},
+        ("g_influencer", "en"): {"buy tiktok followers", "tiktok followers"},
+        ("marketing", "tr"): {"instagram takipci", "instagram takipci satin al", "takipci satin al"},
+        ("influencer", "tr"): {"instagram takipci", "instagram takipci satin al", "takipci satin al", "tiktok takipci",
+                               "tiktok takipci satin al"},
+        ("g_influencer", "tr"): {"takipci satin al", "tiktok takipci", "tiktok takipci satin al"},
+    }
 
     @classmethod
     def setUpTestData(cls):
@@ -295,6 +326,10 @@ class OneSiteOneSubject(TestCase):
 
     def described(self, html):
         return re.findall(r'<meta (?:name|property)="(?:description|og:title|og:description)" content="([^"]*)"', html)
+
+    def subject(self, html):
+        """What a page is about: its title, its headings and its descriptions."""
+        return [*map(visible, re.findall(r"<(?:title|h1|h2)\b.*?</(?:title|h1|h2)>", html, re.S)), *self.described(html)]
 
     def google_reads(self, html):
         """What a search engine reads of a page, its address aside: the title and the visible words, the descriptions
@@ -316,10 +351,24 @@ class OneSiteOneSubject(TestCase):
         for key, code, path in google_pages():
             with self.subTest(path=path):
                 html = self.client.get(path).content.decode()
-                self.assertEqual(sorted(self.listed(code, self.google_reads(html)) - self.PACKAGE_NAMES), [])
+                sold, card = self.SOLD_ON_BOTH.get((key, code), set()), self.ON_A_CARD.get((key, code), set())
+                self.assertEqual(sorted(self.listed(code, self.google_reads(html)) - self.PACKAGE_NAMES - sold - card), [])
                 # what a page is about: its title, its descriptions and its headings hold no package name either
-                subject = re.findall(r"<(?:title|h1|h2)\b.*?</(?:title|h1|h2)>", html, re.S)
-                self.assertEqual(sorted(self.listed(code, [*map(visible, subject), *self.described(html)])), [])
+                self.assertEqual(sorted(self.listed(code, self.subject(html)) - sold), [])
+
+    def test_the_page_of_a_platform_says_what_people_search_before_they_buy(self):
+        """Every one of its searches stands on the page, and followers, likes and comments each in the title or a heading."""
+        def missing(phrases, texts):
+            return sorted(phrase for phrase in phrases if not any(f" {phrase} " in text for text in map(folded, texts)))
+
+        for (key, code), sold in self.SOLD_ON_BOTH.items():
+            with self.subTest(key=key, code=code):
+                html = self.client.get(site.path(key, code)).content.decode()
+                self.assertEqual(missing(sold, [visible(html)]), [])
+                name = {"promotion": "instagram", "tiktok": "tiktok"}[key]
+                heads = {"en": [f"buy {name} {what}" for what in ("followers", "likes", "comments")],
+                         "tr": [f"{name} {what} satin al" for what in ("takipci", "begeni", "yorum")]}[code]
+                self.assertEqual(missing(heads, self.subject(html)), [])
 
     @unittest.skipUnless(PHRASES.exists(), "the phrase list is not in the repository")
     def test_no_new_address_carries_a_phrase_of_the_other_site(self):

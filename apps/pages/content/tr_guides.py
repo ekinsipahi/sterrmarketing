@@ -144,7 +144,7 @@ PAGES = {
                  "Takipçi artırma rehberimiz bu adımı profilden başlayarak tek tek anlatır.",
              ]},
             {"h": "5. Büyüklükten çok etkileşime bakın",
-             "paras": ["Etkileşim, bir gönderideki beğeni ve yorumların takipçi sayınıza oranıdır. Bir markanın ilk baktığı şey budur; çünkü kitlenin dinleyip dinlemediğini gösterir. Yorumları yanıtlayın, açıklamalarda gerçek sorular sorun ve tepki vermeyecek takipçileri asla eklemeyin: satın alınmış takipçi sayıyı büyütür, oranı küçültür. Bu, sattığınız şeyin tam tersidir."]},
+             "paras": ["Etkileşim, bir gönderideki beğeni ve yorumların takipçi sayınıza oranıdır. Bir markanın ilk baktığı şey budur; çünkü kitlenin dinleyip dinlemediğini gösterir. Yorumları yanıtlayın, açıklamalarda gerçek sorular sorun ve tepki vermeyecek takipçileri asla eklemeyin: yazılımın yolladığı hesaplar sayıyı büyütür, oranı küçültür. Bu, sattığınız şeyin tam tersidir."]},
             {"h": "6. Sizinle çalışmayı kolaylaştırın",
              "paras": ["Bir hesap birkaç bin etkileşimli takipçiye ulaştığında küçük markalar bakmaya başlar. Şunları hazır tutun."],
              "items": [

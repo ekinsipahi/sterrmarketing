@@ -194,21 +194,23 @@ PAGES = {
     },
     # ------------------------------------------------------------------------------------------------
     # The one Instagram page: what a package is, and each thing inside it (followers, likes, comments, engagement)
-    # as a section with its own anchor. There is no page per metric. It is written for somebody who wants to
-    # increase followers on Instagram and is ready to pay for it; the guide g_followers is for those who are not.
+    # as a section with its own anchor. There is no page per metric. It is written for somebody who wants to buy
+    # followers, likes or comments and is a little suspicious: what the money buys, what comes along, what doesn't.
+    # The guide g_followers is for those who don't want to pay. A test works out the days and the cents of the cost
+    # table from the packages.
     "promotion": {
         "offer": "packages",
-        "title": "Increase Followers on Instagram with a Monthly Package",
-        "description": "Increase followers on Instagram with people who chose to follow you: one monthly package, likes and comments included, without your Instagram password.",
+        "title": "Buy Instagram Followers by the Month: People Who Said Yes",
+        "description": "Buy Instagram followers by the month from {p_starter}: visitors of our own network see your profile and decide. Likes and comments come with the followers.",
         "eyebrow": "Monthly promotion for Instagram profiles",
-        "h1": ("Increase followers on Instagram ", "with people who chose to follow."),
-        "lede": "To increase followers on Instagram you need two things: people who see the profile, and a profile worth staying for. The "
-                "second is your work. The first is what we sell. For a month we show your account to the people who use our own "
-                "network and ask them to follow, to like your latest post and to leave a comment. Each one decides.",
+        "h1": ("Buy Instagram followers by the month, ", "each one a person who said yes."),
+        "lede": "You pay for a month in front of an audience. Visitors of our own network are shown your profile and asked for a "
+                "follow, a like and a comment. It is the polite way to increase followers on Instagram, one yes at a time, and "
+                "the ones who say no are included in the price.",
         "points": ["Real people only: no bots, no software", "Likes and comments come along with the followers", "One price a month; cancel any day"],
         "blocks": [
             {"kind": "compare", "id": "followers", "title": ("Real followers on Instagram, ", "next to the kind sold in bulk."),
-             "lead": "A real follower saw your profile first and decided second. Search for “ig followers” and shops offer you ten thousand in ten minutes: this is what you are left with.",
+             "lead": "A real follower saw your profile first and decided second. Search for “buy insta followers” and shops offer you ten thousand in ten minutes: this is what you are left with.",
              "cols": ["", "Instant follower packs", "Followers from our packages"],
              "rows": [
                  ("Who they are", "Software accounts and empty profiles", "People who looked at your profile first"),
@@ -218,12 +220,12 @@ PAGES = {
              ]},
             {"kind": "prose", "id": "package", "title": ("Can you buy followers for Instagram? ", "You can buy a month of being shown."),
              "paras": [
-                 "A follower can't be delivered like a parcel: somebody has to see your profile and want more of it. The seeing is the part we sell. Buying real followers for Instagram means, with us, paying for a month in which we recommend your profile to visitors of our own network and ask each of them to follow, to like your latest post and to write something under it.",
+                 "A follower can't be delivered like a parcel: somebody has to see your profile and want more of it. The seeing is the part we sell. Buying real followers for Instagram means, with us, paying for a month in which visitors of our own network are told: here is an account, have a look, stay if you like it.",
                  "Likes, comments and views are inside every package and never sold on their own, because they come from the same visit.",
              ]},
             {"kind": "plans"},
-            {"kind": "example", "id": "cost", "title": ("Buying followers for Instagram: ", "what 1,000 and 10,000 take in days and money."),
-             "lead": "The smallest package needs 8 to 30 days for the first thousand. The table spreads each monthly range over thirty days; whoever finds you through your own posts comes on top.",
+            {"kind": "example", "id": "cost", "title": ("How much does it cost to buy IG followers? ", "The first 1,000 and the first 10,000, in days and money."),
+             "lead": "From {p_starter} a month, a few cents for each of them, and some patience. The smallest package needs 8 to 30 days for the first thousand. The table spreads each monthly range over thirty days; whoever finds you through your own posts comes on top.",
              "cols": ["Package", "1000 followers on Instagram after", "10k followers on Instagram after", "One follower costs"],
              "rows": [
                  ("{p_starter} a month", "8 to 30 days", "75 to 300 days", "2 to 8 cents"),
@@ -231,11 +233,24 @@ PAGES = {
                  ("{p_pro} a month", "2 to 8 days", "19 to 75 days", "1.7 to 7 cents"),
              ],
              "note": "The first figure is a strong month from start to end, the second a weak one. What the number opens for a creator, and what it doesn't, is in our guide on [how to become an influencer](g_influencer)."},
+            {"kind": "list", "id": "size", "title": ("Don't pay for more Instagram followers ", "than the account can carry."),
+             "lead": "The cards say what a month brings. How much of that does you good depends on how many people follow you now. When in doubt, take the smaller size: you can invite more people next month, but a crowd is hard to disinvite.",
+             "items": [
+                 ("A few hundred followers", "Starter. Even a slow month can bring more people than you have now. For a while the strangers are in the majority, so find out what they like before you send for more."),
+                 ("A few thousand", "Rising. People sit down more readily at a table where somebody is sitting already, and a good month can still double the account."),
+                 ("Ten thousand and more", "Pro. Next to that many followers a slow month of the smallest size would be a ripple: you would pay every month and hardly see it."),
+             ]},
+            {"kind": "prose", "id": "before", "title": ("Buying followers for Instagram: ", "what to have ready, and what the first invoice covers."),
+             "paras": [
+                 "It takes two things: people who see the profile, and a profile worth staying for. The first is what you pay for. The second is an evening of your own time, best spent before you do. Read your bio aloud, for a start. A stranger gives it one breath, and in that breath it should say what comes next on this account, not where you went to school.",
+                 "Then pay on a day when you have something to post. The month starts with the payment, and your latest post is the one visitors are asked to like, so it shouldn't be the blurred one from the barbecue. Mind the email address as well: receipts and reminders go to the one you sign up with. If you purchase Instagram followers for a company, use the company's and save yourself the forwarding.",
+                 "The first invoice covers one month of the size you chose, paid in advance, with no set-up fee. Three days before the second one an email tells you the date, the amount and how to cancel.",
+             ]},
             {"kind": "list", "id": "where", "title": ("Before you order followers on Instagram: ", "four questions for any seller."),
              "lead": "Shops that sell followers look alike. The answers don't, so put these to us as well.",
              "items": [
                  ("Where do the followers come from?", "A vague answer usually means software. Ours is a place: our own sites and tools, where people see your profile before they decide."),
-                 ("Do you sell likes on their own?", "If so, those likes come without a visit and without a follow, and anybody who compares the numbers can see it."),
+                 ("Do you sell likes on their own?", "If so, those likes come without a visit and without a follow. When you buy IG followers and likes as two separate orders, anybody who compares the numbers can see it."),
                  ("Can I see the audience before I pay?", "A seller whose followers are people can tell you who they are. Ours stand on this page by language, for the last 30 days."),
                  ("What happens if fewer come?", "Software always hits the exact number. People have weak months. We record the difference and deliver it later at no extra charge, even if you have cancelled by then."),
              ]},
@@ -249,14 +264,16 @@ PAGES = {
              ],
              "read": "Source",
              "sources": [("Instagram on such apps", "https://about.instagram.com/blog/announcements/reducing-inauthentic-activity-on-instagram")]},
-            {"kind": "prose", "id": "likes", "title": ("How to get more likes and followers on Instagram ", "from the same people."),
+            {"kind": "prose", "id": "likes", "title": ("Can you buy Instagram likes and comments here? ", "Only with the person attached."),
              "paras": [
-                 "Ask one visitor for both. That is how a package works: likes and comments come along with the followers, usually in similar numbers, because everybody who sees your profile is asked for all three and decides alone. We name no figure for them and promise nothing for a single post.",
-                 "Likes without followers are easy to see through. Four thousand under a photo don't add up on an account with 600 followers, and people notice. You can't pick the post with us either: to get likes on Instagram for the one you care about, publish it last or pin it.",
+                 "We sell neither on its own. How to get more likes and followers on Instagram at the same time is no secret: ask one visitor for both. That is how a package works: likes and comments come along with the followers, usually in similar numbers, because everybody who sees your profile is asked for all three and decides alone. We name no figure for them and promise nothing for a single post.",
+                 "If you buy real Instagram followers and likes here, we do the asking for the first heart. The later ones have to be earned by your posts.",
+                 "Likes without followers are easy to see through. A sandwich with three times as many hearts as the account has followers makes people count, and people count well. You can't pick the post with us either: to get likes on Instagram for the one you care about, publish it last or pin it.",
              ]},
-            {"kind": "prose", "id": "comments", "title": ("Instagram comments ", "written by whoever leaves them."),
+            {"kind": "prose", "id": "comments", "title": ("Buy Instagram comments, ", "and leave the wording to the visitors."),
              "paras": [
-                 "A comment is worth something when nobody dictated it. Bought ones are easy to recognise: “Nice pic 🔥”, ten times, under a post about tax law. Buying Instagram comments from a list means choosing such lines yourself, so we sell none and write none for anyone. What our visitors leave is in their own words and often in their own language: a question about the product in the photo, a joke, a thank you.",
+                 "A comment is worth something when nobody dictated it. Bought ones are easy to recognise: “Love this 😍”, ten times, under a post about tax law. Buying Instagram comments from a list means choosing such lines yourself, so we have no list and write nothing for anyone. What our visitors leave is in their own words and often in their own language: a question about the product in the photo, a joke, a thank you.",
+                 "That cuts both ways. Some will be two words long, some you will have to translate, and now and then one won't be flattering. It is your post, so you decide what stays. Answer the good ones while they are fresh: whoever gets an answer has a reason to look in again.",
              ]},
             {"kind": "prose", "id": "views", "title": ("Views on Reels and stories: ", "not for sale here."),
              "paras": [
@@ -273,8 +290,19 @@ PAGES = {
              "note": "Round numbers to show the arithmetic, not a measurement. The middle row is a follower pack: the account looks bigger, and its rate falls from above the average to below it. If you want to buy Instagram engagement, look for the last row, where the reactions belong to people who follow.",
              "read": "Source",
              "sources": [("Socialinsider: Instagram benchmarks", "https://www.socialinsider.io/social-media-benchmarks/instagram")]},
+            {"kind": "prose", "id": "check", "title": ("Buy Instagram followers that engage, ", "and check it yourself."),
+             "paras": [
+                 "To engage is to react when nobody is asking any more. People do that with some posts and scroll past the others. If you buy Instagram followers that like everything you publish, you have bought software, which is never bored.",
+                 "With people, watch the names. A new one under your newest post is usually somebody we asked that day. When it still turns up three posts later, its owner has moved in.",
+                 "The plain count is the second check. Before you order anywhere, write down your followers and the likes and comments on your last five posts. Do it again a month later. If only the first number has moved, you were sold furniture.",
+             ]},
+            {"kind": "prose", "id": "service", "title": ("An Instagram growth service ", "that never signs in to your account."),
+             "paras": [
+                 "Two opposite trades go by that name. One works from the inside: it signs in as you, follows strangers until some of them follow back, and leaves your account looking restless. The other works from the outside, and that is ours. Your account does nothing it wouldn't do anyway; the people come to it.",
+                 "Compared with a pack, the difference is time. A pack is over once it has landed, and whatever is wrong with it stays wrong. A month can be put right along the way: you see each day how many people came and how many stayed, and a bio that sends them off can be rewritten on day four. What you don't get is a manager. We plan no posts, answer no comments and have no opinion about your logo.",
+             ]},
             {"kind": "compare", "id": "boost", "title": ("Does “Boost post” on Instagram work? ", "For one post, yes."),
-             "lead": "It buys that post an audience, and followers are a side effect. When Hootsuite put $100 into one in May 2022, 7,447 people saw the post, 203 tapped on it and 10 became followers. That is one test, and its author blamed the picture.",
+             "lead": "It buys that post an audience, and followers are a side effect. When Hootsuite put $100 into one in May 2022, 7,447 people saw the post, 203 tapped on it and 10 became followers. That is one test, and its author blamed the picture. If you want to increase followers on Instagram, paid reach comes in two sizes: one post, or the whole profile for a month.",
              "cols": ["", "Instagram “Boost post”", "Our monthly package"],
              "rows": [
                  ("What you pay for", "Ad space for one post, at auction", "A month of promotion at a fixed price"),
@@ -306,34 +334,39 @@ PAGES = {
              "to": "g_followers", "to_label": "Read: growing on Instagram, step by step"},
         ],
         "faqs": [
-            ("What does it cost to gain followers on Instagram with you?", "{p_starter}, {p_rising} or {p_pro} a month, depending on the size. Nothing is added on top, and there is no ad budget to pay to anyone else."),
+            ("Do I need an ad budget to gain followers on Instagram?", "Not with us. You pay {p_starter}, {p_rising} or {p_pro} a month, depending on the size, and nothing is added on top. An ad budget comes into it when you boost a post, and that money goes to Instagram."),
             ("How can I buy followers for Instagram here?", "Choose a size above and open an account: an email address, a password, a short bot check and the code we send you, or Google instead. From there you go straight to the payment on Stripe, by card, Apple Pay or Google Pay, and type your Instagram username. We never ask for your Instagram password."),
             ("How many likes on Instagram will I get?", "We don't name a number. Likes and comments come along with the followers, usually in similar numbers, because the same visitors are asked for them. Each one decides, so nobody can tell you what a certain post will get."),
-            ("Can you buy followers in Instagram itself?", "No. Instagram sells advertising: a boosted post reaches people, and some of them may follow. Everybody who sells followers is an outside company, and so are we."),
-            ("Is it safe to purchase followers on Instagram?", "Not from shops that send fake accounts. Instagram removes those, and its rules forbid trading in likes and follows. What we sell is the showing: nobody signs in to your account, no software acts in it, and whoever follows has decided to. How Instagram treats an account is its own decision, and we promise nothing in its name."),
-            ("Are these organic followers on Instagram?", "Not in the strict sense, since you paid to be shown. They are people who looked and decided, but they met you in our network and not through your posts. For the strict kind, read [how to get more followers on Instagram](g_followers)."),
+            ("Can you buy IG followers while your profile is private?", "No. A visitor would see a picture, three numbers and a padlock, and that is not enough to say yes to. Unlock it before you pay, and lock it again when the package has ended and any followers we still owed you have come. Whoever follows by then stays inside."),
+            ("Is it safe to purchase followers on Instagram?", "Not from shops that send fake accounts. Instagram removes those, and its rules forbid trading in likes and follows. What we sell is the showing: nobody signs in to your account, no software acts in it, and whoever follows has decided to. Instagram judges every account by its own rules, and we promise nothing in its name."),
+            ("Can you buy followers in Instagram itself?", "No. Instagram sells advertising: a boosted post reaches people, and some of them may follow. Whoever you pay for Instagram followers is an outside company, and so are we."),
+            ("Are these organic followers on Instagram?", "Not in the strict sense. Once you pay to increase Instagram followers, the word stops fitting: they are people who looked and decided, but they met you in our network and not through your posts. For the strict kind, read [how to get more followers on Instagram](g_followers)."),
+            ("How can you buy Instagram followers and keep them?", "Nobody takes them back when the package ends: they follow you, not us. Some leave all the same, because people change their minds about accounts as they do about bakeries. What keeps the others is the next post, and the one after it."),
             ("Can I choose the post, or the country?", "No. We ask for a like and a comment on your latest post, and our visitors live where they live. If you are hoping for a certain city or country, say so: we start there, without promising it."),
+            ("What is the best Instagram growth service?", "One you can leave. Nobody knows beforehand how many strangers will like your profile, and that includes us. So look for a price by the month and not by the year, a button that ends it, and figures you can hold against your own follower count. Then try it for a month and decide with the numbers in your hand."),
         ],
         "related": ["marketing", "g_followers", "influencer"],
     },
     # ------------------------------------------------------------------------------------------------
-    # The one TikTok page, for somebody who types "tiktok growth service": what happens after the payment, what a
-    # month brings, how it differs from TikTok's own Promote button, and who should keep the money. The product is
-    # the one on the Instagram page, the text is not: NoTemplatedPages measures what the two have in common.
-    # Likes, comments and views are sections with their own anchors; there is no page per metric.
+    # The one TikTok page, for somebody who wants to buy followers there: what happens after the payment, what is in
+    # the price, what a month brings, what a follower is good for, how it differs from TikTok's own Promote button,
+    # and who should keep the money. The product is the one on the Instagram page, the text is not: NoTemplatedPages
+    # measures what the two have in common. Likes, comments and views are sections with their own anchors; there is
+    # no page per metric.
     "tiktok": {
         "offer": "packages",
-        "title": "TikTok Growth Service or TikTok Promote: What Each Costs",
-        "description": "A TikTok growth service run on real people, next to TikTok Promote: what each one does, what it costs and how long 1,000 followers take. From {p_starter}.",
+        "title": "Buy TikTok Followers One Month at a Time: We Introduce You",
+        "description": "Buy TikTok followers from {p_starter} a month: we introduce your profile to visitors of our own network, and they say yes or no. Likes and comments included.",
         "eyebrow": "TikTok growth service",
-        "h1": ("TikTok growth service: ", "a month of introductions."),
-        "lede": "An account grows when strangers open it and some of them stay. Our TikTok growth service brings the strangers: for a "
-                "month we show your profile to visitors of our own network and ask for a follow, and for a like and a comment on your "
-                "latest video. Each of them says yes or no.",
+        "h1": ("Buy TikTok followers: ", "a month of introductions."),
+        "lede": "An account grows when strangers open it and some of them stay. Strangers are what you pay for here. For a month our "
+                "TikTok growth service introduces you to visitors of our own network and asks them for three small favours: a follow, "
+                "and a like and a comment on your newest video. Each of them says yes or no, and the ones who say yes are your new "
+                "followers.",
         "points": ["One monthly price, likes and comments included", "Your username is enough, never your TikTok password",
                    "Stop any day; the paid month runs to its end"],
         "blocks": [
-            {"kind": "list", "title": ("The first days ", "after you order."),
+            {"kind": "list", "title": ("How our TikTok growth service starts: ", "the first days after you order."),
              "lead": "No call and no brief to fill in.",
              "items": [
                  ("You open an account", "An email address, a password, a bot check and the code we send you, or Google. Then you pay on Stripe (card, Apple Pay or Google Pay) and type your TikTok username there. The profile has to be public: a locked one can't be shown to anyone."),
@@ -350,6 +383,14 @@ PAGES = {
              "sources": [("TikTok's rules on fake engagement", "https://www.tiktok.com/safety/en/policies-and-engagement/integrity-authenticity"),
                          ("Social Media Today on the removals", "https://www.socialmediatoday.com/news/tiktok-us-shares-q2-account-enforcement-data/833907/")]},
             {"kind": "plans"},
+            {"kind": "list", "id": "price", "title": ("How much does it cost to buy followers on TikTok, ", "and what is in the price?"),
+             "lead": "{p_starter}, {p_rising} or {p_pro} a month. With TikTok followers, price is also a clue: a thousand for the cost of a coffee means that nobody was asked.",
+             "items": [
+                 ("In the price", "A month of introductions, the likes and comments that come along, and the dashboard. You buy TikTok followers and likes as one item here, and leaving out the likes doesn't make it cheaper."),
+                 ("Not in the price", "Filming, captions and ideas for next week. There is no advertising budget to add either; what you pay us is the whole bill."),
+                 ("The first payment", "One month, in advance. Setting up costs nothing extra, and the receipt comes by email."),
+                 ("The second payment", "A month later, unless you cancel first. You hear from us three days before it, with the date, the amount and the way out."),
+             ]},
             {"kind": "example", "id": "thousand", "title": ("What happens when you get 1,000 followers on TikTok, ", "and at 10,000."),
              "lead": "At 1,000 you may pay to promote a LIVE; at 10,000 TikTok's own program can start to pay you. How to get 1,000 followers on TikTok is mostly a question of how long, so here are the days each package takes.",
              "cols": ["", "1,000 followers", "10k followers on TikTok"],
@@ -364,13 +405,22 @@ PAGES = {
              "sources": [("TikTok on Promote", "https://ads.tiktok.com/resources/help/article/about-promote-on-tiktok"),
                          ("TikTok on going LIVE", "https://newsroom.tiktok.com/tiktoklive"),
                          ("TikTok on its rewards", "https://www.tiktok.com/creator-academy/en/article/creator-rewards-program")]},
-            {"kind": "prose", "id": "comments", "title": ("Fake comments on TikTok ", "cost you the second round."),
+            {"kind": "prose", "id": "paid", "title": ("Paid TikTok followers: ", "what they are good for when the feed doesn't count them."),
              "paras": [
-                 "A TikTok video loops while people read what others wrote under it. A real question holds them for another round. Ten copies of “So true 😂” tell them that the crowd was paid for, and they swipe. We write no comments and hand out no list: what a visitor leaves is typed by that visitor. You make it easier by ending a video on a question that takes four words to answer.",
+                 "TikTok says that your follower count is no direct factor in the For You feed. So it is fair to ask what buying followers on TikTok does for you.",
+                 "First, there is another feed. It is called Following, and it shows people the accounts they have chosen. In For You every video auditions from the beginning. In Following you already have the part, though nobody is obliged to watch.",
+                 "Second, there is your own profile. Somebody who enjoyed one video taps your name to see who you are, and the number under it is one of the first things they read. Forty says that nobody stayed. A few thousand says that others did, and then your videos have to prove them right.",
+                 "What followers don't do is carry a weak video, and a follow is not an order. If a seller promises you either, leave your card where it is.",
+             ],
+             "read": "Source",
+             "sources": [("TikTok on how it recommends videos", "https://newsroom.tiktok.com/how-tiktok-recommends-videos-for-you")]},
+            {"kind": "prose", "id": "comments", "title": ("Buy TikTok comments? ", "Invited ones read better than ordered ones."),
+             "paras": [
+                 "Fake TikTok comments sound like a choir: ten times “So true 😂”, and everybody can tell that the singers were hired. We write none and hand out no list. Our visitors are asked for a comment along with the follow, and what they leave is typed by them. You make it easier by leaving something open in the video: the second ingredient, the name of the song, who was right. People can't stand an open question, and while they type, your video starts again.",
              ]},
-            {"kind": "prose", "id": "likes", "title": ("Likes on TikTok ", "come with the follow."),
+            {"kind": "prose", "id": "likes", "title": ("Buy TikTok likes ", "together with the people who give them."),
              "paras": [
-                 "A visitor who decides to stay often leaves a like on the video that convinced them. So likes and comments come along with the followers, usually in similar numbers. There is no figure for them on the cards, and none for a single video. Buying likes on TikTok without the followers gives itself away: a small account with a loud video and nobody talking.",
+                 "When it comes to TikTok likes, buy the visitor, not the heart. A heart is over once it is given; the person may be back on Thursday. Somebody who decides to stay often leaves a like on the video that convinced them. So likes and comments come along with the followers, usually in similar numbers, and can't be ordered without them. There is no figure for them on the cards, and none for a single video. Buying likes on TikTok without the followers gives itself away: a small account with a loud video and nobody talking.",
                  "If you want something to measure, take the rate. The average TikTok engagement rate of 257,000 brand accounts was 3.9% in the third quarter of 2026: likes, comments, shares and saves together, divided by views.",
              ],
              "read": "Source",
@@ -378,12 +428,12 @@ PAGES = {
             {"kind": "prose", "id": "views", "title": ("0 views on TikTok: ", "check three things before you worry."),
              "paras": [
                  "Is the video new, is it a copy, and who is allowed to see it? TikTok may keep a video out of the For You feed while it is just uploaded or under review, it doesn't recommend duplicates, and a video set to private is seen by nobody else.",
-                 "After that, how to get more views on TikTok is a matter of people watching to the end. TikTok names a long video watched to its end as a strong signal, and says that neither your follower count nor your earlier hits are direct factors. Each visitor we bring who opens a video is a view as well. We neither count those nor sell them, and a place in the For You feed isn't anybody's to sell.",
+                 "After that, how to get more views on TikTok is a matter of people watching to the end. TikTok names a long video watched to its end as a strong signal. Each visitor we bring who opens a video is a view as well. We neither count those nor sell them, and a place in the For You feed isn't anybody's to sell.",
              ],
              "read": "Source",
              "sources": [("TikTok on how it recommends videos", "https://newsroom.tiktok.com/how-tiktok-recommends-videos-for-you")]},
             {"kind": "list", "id": "followers", "title": ("How to get followers on TikTok ", "who have a reason to stay."),
-             "lead": "Bringing the visitor is our part. What the visitor finds is yours, and these four make up most of a TikTok growth strategy.",
+             "lead": "Bringing the visitor is our part. What the visitor finds is yours, and these four make up most of a TikTok growth strategy. With them alone you can get TikTok followers too, only more slowly.",
              "items": [
                  ("Three pinned videos", "The ones a stranger understands without knowing you."),
                  ("Covers you can read", "On the profile your videos are small pictures, three to a row. Four large words say more than a blurred frame."),
@@ -423,6 +473,7 @@ PAGES = {
              ]},
             {"kind": "audience"},
             {"kind": "list", "title": ("Who should ", "keep their money."),
+             "lead": "Three kinds of account shouldn't pay for TikTok followers, from us or from anybody.",
              "items": [
                  ("Accounts without videos", "An empty profile turns visitors away at the same price as a full one. Put up ten videos first."),
                  ("Anyone with a deadline", "Followers arrive over a month, at their own pace. For a certain number by Friday we are the wrong address."),
@@ -434,11 +485,14 @@ PAGES = {
         ],
         "faqs": [
             ("How do I get more followers on TikTok without paying?", "Post about one subject several times a week, and let the first two seconds show what the video is about. Answer the comments. Use Duet or Stitch with accounts your viewers already watch. We sell additional visitors for an account that already does this; what comes later is in our guide on [how to become an influencer](g_influencer)."),
+            ("Can you buy TikTok followers and see who they are?", "To a point. The chart above shows which languages the people in our network use, and during the month your dashboard names the countries the visits come from. After that you have names you can tap. Profiles without videos are no reason to worry, because many people on TikTok only watch. A hundred in a row that look alike would be."),
             ("How many likes will I get?", "We give no figure. Likes and comments usually come along in similar numbers to the followers, because we ask the same visitors for all three. Each one decides, and no single video is promised anything."),
             ("Does TikTok Promote ruin your account?", "TikTok's description of its For You feed gives no reason to think so: how your earlier videos did is no direct factor there. What you notice is the contrast. The paid video was carried to strangers, and the next one has to find them itself."),
             ("Does paying for views on TikTok work?", "It moves the counter. Buying views on TikTok from a shop brings nobody, so no follow and no sale comes after them. Views through Promote are people, because there you pay TikTok for showing them the video."),
             ("Why am I losing followers on TikTok?", "Either they were never people, or people changed their mind. TikTok removes fake accounts all the time, so a bought pack shrinks by itself. People leave when the subject changes or nothing new comes, and the next video is the answer to that."),
             ("Which TikTok growth plan should a new account start with?", "The smallest. Starter typically brings {r_starter} new followers in a month, and that is enough to see which of your videos they like."),
+            ("TikTok followers: buy now, or fix the profile first?", "Show it for ten seconds to somebody who has never seen it, and ask what the account is about. If they can tell you, go ahead. If they can't, give the bio and the covers an evening first. A month of visitors costs the same either way."),
+            ("Do I pay less if I buy TT followers for several months?", "No. Each size has one monthly price, and there is no yearly one to tie you down. If you know you won't film in August, cancel and come back in September; nothing is charged in between."),
             ("What happens if I stop after one month?", "The month you paid for runs to its end and nothing more is charged. If it ended below its range, the missing followers are still delivered, at no extra charge."),
         ],
         "related": ["influencer", "g_influencer", "about"],

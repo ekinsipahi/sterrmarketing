@@ -174,7 +174,7 @@ PAGES = {
             {"h": "12. How to get followers on Instagram fast, and what fast costs",
              "paras": ["There are fast ways, and they take back more than they give."],
              "items": [
-                 ("Bought followers", "They never like or comment, so the share of your audience that reacts falls, and Instagram shows your next post to fewer real people."),
+                 ("A pack of accounts", "Nobody is behind them, so they never like or comment. The share of your audience that reacts falls, and Instagram shows your next post to fewer real people."),
                  ("Follow and unfollow", "It brings people who followed back out of politeness, and it can get an account restricted."),
                  ("Engagement pods", "The same accounts liking within minutes of every post is a pattern, and patterns are what get spotted."),
                  ("Prize giveaways for anything", "A phone brings people who wanted a phone. Give away your own product and you get people who want what you make."),
@@ -260,7 +260,7 @@ PAGES = {
                  "How to become an influencer on TikTok differs mainly in the doors: LIVE opens at 1,000 followers, and pay for views and the marketplace for brands at 10,000. If that number is what holds you up, read what a [TikTok growth service](tiktok) can and can't do about it.",
              ]},
             {"h": "7. Look after engagement more than size",
-             "paras": ["Engagement is the likes and comments on a post compared with your follower count. It is one of the first things a brand checks, because it shows whether the audience is listening. Reply to comments, ask real questions in captions, and never add followers who won't react: bought followers make the number bigger and the rate smaller, which is the opposite of what you are selling."]},
+             "paras": ["Engagement is the likes and comments on a post compared with your follower count. It is one of the first things a brand checks, because it shows whether the audience is listening. Reply to comments, ask real questions in captions, and never add followers who won't react: a pack of accounts run by software makes the number bigger and the rate smaller, which is the opposite of what you are selling."]},
             {"h": "8. Make it easy to hire you",
              "paras": ["When an account reaches a few thousand engaged followers, small brands start to look. Have these ready."],
              "items": [

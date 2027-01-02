@@ -1,5 +1,5 @@
-"""Turkish pages. Written for Turkish searchers, not translated line by line; the shapes mirror en.py exactly
-(same keys, same nesting, same number of blocks, rows, items and questions on every page).
+"""Turkish pages. Written for Turkish searchers, not translated line by line. The pages and the kinds of block are
+those of en.py; which blocks a page has, and in which order, follows what people here ask.
 The website pages are in tr_web.py, the guides in tr_guides.py and the one on opening a beauty salon, which only Turkish
 has, in tr_salon.py; this file holds the rest and joins them.
 
@@ -164,49 +164,62 @@ PAGES = {
     # ------------------------------------------------------------------------------------------------
     # The one Instagram page: what a package is, and each thing inside it (followers, likes, comments, engagement)
     # as a section with its own anchor. There is no page per metric. It is written for somebody who types
-    # "instagram etkileşim satın al" and is ready to pay; the guide g_followers is for those who are not.
+    # "instagram takipçi satın al" and is ready to pay: what the money buys, which package is enough, what to ask a
+    # seller, how to see whether it worked, what to do before paying. The guide g_followers is for those who are not.
     "promotion": {
         "offer": "packages",
-        "title": "Instagram Etkileşim Satın Al: Aylık Paket, Tek Fiyat",
-        "description": "Instagram etkileşim satın al: takip, beğeni ve yorum aynı gerçek kişilerden gelir. Aylık paket {p_starter} ile başlar, dilediğiniz gün iptal edersiniz.",
+        "title": "Instagram Takipçi Satın Al: Aylık Paket, Sizi Seçen İnsanlar",
+        "description": "Instagram takipçi satın al: profilinize insan getiririz, isteyen takip eder; beğeni ve yorum onlarla gelir. Ayda {p_starter} ile başlar, dilediğiniz gün iptal.",
         "eyebrow": "Instagram profilleri için aylık tanıtım",
-        "h1": ("Instagram etkileşim satın al: ", "takip, beğeni ve yorum aynı kişiden."),
-        "lede": "Instagram etkileşim satın al diye arayınca önünüze sayaçlar çıkar: şu kadar beğeni, bu kadar yorum. Oysa etkileşim, gönderinizi "
-                "görüp tepki veren insandan doğar. Biz o insanı profilinize getiririz: hesabınızı bir ay boyunca kendi ağımızı kullananlara "
-                "gösterir, takip etmelerini, son gönderinizi beğenmelerini ve yorum yazmalarını rica ederiz. Kararı her biri kendisi verir.",
+        "h1": ("Instagram takipçi satın al: ", "bir ay boyunca, sizi görüp seçen insanlar."),
+        "lede": "Instagram takipçi satın al diye arayınca önünüze fiyat listeleri çıkar: bini şu kadar, on bini bu kadar. Biz adet satmayız, "
+                "bir ay satarız. Ay boyunca hesabınızı kendi ağımızı kullananlara gösterir, takip etmelerini, son gönderinizi beğenmelerini ve "
+                "yorum yazmalarını rica ederiz. Gelen takipçi, profilinize bakıp buna kendisi karar vermiş bir insandır; beğeni ve yorum da "
+                "takipçilerle birlikte gelir.",
         "points": ["Yalnızca gerçek insanlar: bot yok, yazılım yok", "Beğeni ve yorum, takip eden kişilerden", "Sabit aylık fiyat; dilediğiniz gün iptal"],
         "blocks": [
+            {"kind": "prose", "id": "package", "title": ("Instagram etkileşim satın al: ", "takip, beğeni ve yorum aynı ziyaretten."),
+             "paras": [
+                 "Etkileşim, gönderinizi görüp tepki veren insandan doğar. Bir gönderinize takılıp sizi takip eden kişi, çoğunlukla o gönderiyi beğenen ve altına bir şey yazan kişidir. Bu, tek insanın tek kararıdır; parçalara bölüp ayrı ayrı satmayız. Beğeni ve yorum her paketin içindedir.",
+                 "Kartlardaki rakamlar tipik ayların aralığıdır; çünkü kararı insanlar verir ve hiçbir ay ötekine benzemez. Ödemeniz onaylanınca profiliniz ağa girer, ilk rakamlar birkaç gün sonra panelinizde belirir.",
+             ]},
+            {"kind": "plans"},
+            {"kind": "example", "id": "price", "title": ("Instagram takipçi fiyatları: ", "hangi hesaba hangisi yeter."),
+             "lead": "Aynı aralık küçük hesapta çok, büyük hesapta az görünür. O yüzden önce cüzdanınıza değil, bugünkü takipçi sayınıza bakın.",
+             "cols": ["", "Ayda", "Fark nerede", "Kime yeter"],
+             "rows": [
+                 ("Starter Creator", "{p_starter}", "En küçük boy; öteki ikisi bunun katlarıdır", "Takipçisi henüz 1.000'i bulmamış hesaba: aralığın alt ucu bile bugünkü sayıdan büyüktür"),
+                 ("Rising Influencer", "{p_rising}", "Starter'ın iki katı aralık, iki katından az para", "Birkaç bin takipçisi olan ve düzenli paylaşan hesaba"),
+                 ("Pro Influencer", "{p_pro}", "Rising'in iki katı aralık, yine iki katından az para; üstüne öncelikli yerleşim", "Takipçisi on binleri bulmuş hesaba: 50.000 takipçiniz varken Starter'ın üst ucu bunun onda birini bulmaz"),
+             ],
+             "note": "Instagram takipçi paketleri arasında kararsız kalırsanız küçüğünden başlayın. Bir ay sonra elinizde tahmin değil, kendi rakamlarınız olur."},
             {"kind": "compare", "id": "followers", "title": ("Gerçek insan mı, toplu paket mi: ", "elinizde ne kalır."),
-             "lead": "On dakikada 10.000 takipçi satan yer çoktur. Elinizde kalanı, takip etmeye kendi karar vermiş insanlarla yan yana koyduk.",
+             "lead": "Instagram takipçi arttırma adı altında iki ayrı hizmet satılır: biri on dakikada 10.000 hesap yollar, öteki profilinizi insanlara gösterir ve kararı onlara bırakır. Aradaki fark satır satır aşağıda.",
              "cols": ["", "Toplu takipçi paketleri", "Paketlerimizle gelenler"],
              "rows": [
                  ("Kimdirler", "Yazılım hesapları ve boş profiller", "Profilinizi görüp takip etmeyi seçen insanlar"),
                  ("Ne zaman gelirler", "Ödemeden dakikalar sonra", "Ay boyunca, gün gün"),
                  ("Sonra ne yaparlar", "Hiçbir şey", "Kimi beğenir, kimi yorum yazar, kimi izler"),
                  ("Sizden ne istenir", "Çoğu zaman şifreniz", "Kullanıcı adınız"),
+                 ("Ertesi ay", "Yazılım hesapları silindikçe sayı erir", "Sürdürürseniz yeni insanlar gelir; bırakırsanız gelmiş olanlar, her takipçi gibi, istedikleri kadar kalır"),
              ]},
-            {"kind": "prose", "id": "package", "title": ("Takip, beğeni ve yorum ", "tek pakette."),
-             "paras": [
-                 "Bir gönderinize takılıp sizi takip eden kişi, çoğunlukla gönderiyi beğenen, ara sıra da altına bir şey yazan kişidir. Bu, tek insanın tek kararıdır; parçalara bölüp ayrı ayrı satmayız. Beğeni, yorum ve izlenme her paketin içindedir, hiçbirinde ayrıca satılmaz.",
-                 "Kartlardaki rakamlar tipik ayların aralığıdır; çünkü kararı insanlar verir ve hiçbir ay ötekine benzemez.",
-             ]},
-            {"kind": "plans"},
-            {"kind": "list", "id": "where", "title": ("Kimden alırsanız alın, ", "satıcıya dört soru."),
-             "lead": "Takipçi satan siteler birbirine benzer, verdikleri yanıtlar benzemez. Bize de sorun.",
+            {"kind": "list", "id": "where", "title": ("“Güvenilir takipçi satın al” diyen siteye ", "dört soru."),
+             "lead": "Takipçi satan siteler birbirine benzer, verdikleri yanıtlar benzemez. Bize de sorun; [şirketi kimin yönettiğini ve bunu nasıl doğrulayacağınızı](about) ayrıca yazdık.",
              "items": [
                  ("Takipçiler nereden geliyor?", "Belirsiz yanıt çoğu zaman yazılım demektir. Bizimki bir yer: kendi sitelerimiz ve araçlarımız. Oradaki insan önce profilinizi görür, sonra karar verir."),
-                 ("Beğeniyi tek başına satıyor musunuz?", "Satıyorsa o beğeni ziyaretsiz ve takipsiz gelir; rakamları yan yana koyan herkes bunu görür."),
+                 ("Beğeniyi takipçiden ayrı satıyor musunuz?", "Satıyorsa o beğeni, profilinize hiç uğramadan gelir; rakamları yan yana koyan herkes bunu görür."),
                  ("Kitleyi ödemeden önce görebilir miyim?", "Takipçisi insan olan satıcı, onların kim olduğunu da söyleyebilir. Biz son 30 günü dillere göre bu sayfada yayımlıyoruz."),
                  ("Daha az gelirse ne olur?", "Yazılım her zaman tam sayıyı tutturur. İnsanla çalışınca zayıf aylar olur; nasıl telafi edildiğini sorun. Biz farkı kaydeder, sonraki aylarda ek ücret almadan tamamlarız; o arada iptal etmiş olsanız da."),
              ]},
-            {"kind": "prose", "id": "likes", "title": ("Beğeni, ", "takipçiyle birlikte gelir."),
+            {"kind": "prose", "id": "likes", "title": ("Instagram beğeni satın al, ", "yanında beğenen de gelsin."),
              "paras": [
-                 "Profilinizi gören herkesten üçünü birden rica ederiz: takip, beğeni ve yorum. Bu yüzden beğeni ve yorum takipçilerle birlikte, genelde benzer sayılarda gelir. Kararı kişi verdiği için bunlara rakam yazmayız, tek bir gönderi için de söz vermeyiz.",
-                 "600 takipçili bir hesapta 4.000 beğeni almış gönderi popüler görünmez, satın alınmış görünür. Gönderiyi siz seçemezsiniz: beğeniyi son gönderiniz için rica ederiz, kimisi profilde aşağılara da bakar. En iyi gönderinizi göstermek için onu sabitleyin.",
+                 "Bizden yalnızca beğeni alamazsınız. Profilinizi kime göstersek üç ricamız olur: takip, beğeni, yorum. Bu yüzden beğeni ve yorum takipçilerle birlikte, genelde benzer sayılarda gelir. Bunları saymayız, o yüzden rakam da yazmayız; tek bir gönderi için söz de vermeyiz.",
+                 "Bunun size bir faydası var. Ayrı satılan beğeni, üstünde durduğu gönderiyle birlikte eskir; beğenen kişi sizi takip ediyorsa bir sonrakine de denk gelebilir. Kimisi son gönderide kalmaz, profilde aşağılara da bakar; en iyi gönderinizi göstermek istiyorsanız onu sabitleyin.",
              ]},
-            {"kind": "prose", "id": "comments", "title": ("Yorumu, ", "bırakan kişi kendisi yazar."),
+            {"kind": "prose", "id": "comments", "title": ("Instagram yorum satın al: ", "cümleyi kim yazıyor, önce onu sorun."),
              "paras": [
                  "Satın alınmış yorumu tanımak kolaydır: vergi hukuku üzerine bir gönderinin altında on tane “Harika paylaşım 🔥”. Listeden yorum satmayız, kimsenin yerine yorum yazmayız. Ziyaretçilerimizin yazdığı, kendi cümlesidir: fotoğraftaki ürünle ilgili bir soru ya da kendi dilinde bir söz.",
+                 "Yorum da takipçiyle birlikte gelir, tek başına satılmaz. Ziyaretçilerimiz birçok ülkede yaşar, çoğu Türkçe yazmaz. Siz Türkçe yanıt verin; çeviri Instagram'da iki taraf için de bir dokunuş uzaktadır.",
              ]},
             {"kind": "prose", "id": "views", "title": ("Reels ve hikâye izlenmesi: ", "burada satılmaz."),
              "paras": [
@@ -220,7 +233,13 @@ PAGES = {
                  ("5.000 bot takipçiden sonra", "7.000", "100", "%1,4"),
                  ("İlk 2.000 gibi davranan 5.000 takipçiden sonra", "7.000", "350", "%5,0"),
              ],
-             "note": "Ortadaki satır toplu takipçi paketidir: profilde daha büyük bir sayı, üçte ikiden fazla düşmüş bir oran. Etkileşim satın almak, ancak takip eden insanla birlikte geldiğinde anlamlıdır; o da son satırdır."},
+             "note": "Ortadaki satır toplu takipçi paketidir: profilde daha büyük bir sayı, üçte ikiden fazla düşmüş bir oran. Satın alınan etkileşim, ancak takip eden insanla birlikte geldiğinde anlamlıdır; o da son satırdır."},
+            {"kind": "prose", "title": ("Etkileşim veren takipçi, ", "ay sonunda nasıl belli olur?"),
+             "paras": [
+                 "Etkileşim veren takipçi, her gönderinize koşan takipçi değildir. Kendi takip ettiğiniz hesapları düşünün: geçen hafta kaçının gönderisini beğendiniz? Sizi takip edenler de öyledir; çoğu gün sessizdirler, bir gönderi ilgilerini çekince dokunur ya da yazarlar.",
+                 "Bu yüzden tek bir gönderiye bakıp hüküm vermeyin. Paket başlarken son on gönderinizi açıp beğeni ile yorumun ortalamasını alın, ay biterken aynısını o ay paylaştıklarınız için yapın. Takipçiyle birlikte ortalama da yükseldiyse gelenler bakıyor demektir. Takipçi artmış, ortalama yerinde saymışsa nedenini satana sorun; satan biz olsak bile.",
+                 "Ortalamayı panelimizde aramayın; orada yeni takipçi ve profil ziyareti sayılır. İşletme ya da içerik üreticisi hesabı kullanıyorsanız Instagram'ın İstatistikler ekranı, etkileşimin ne kadarının takipçilerden geldiğini ayrıca gösterir.",
+             ]},
             {"kind": "compare", "id": "boost", "title": ("Gönderiyi öne çıkarmak mı, ", "profili tanıtmak mı?"),
              "lead": "Instagram'ın Öne Çıkar düğmesi ile bizim paketlerimiz farklı şeyler satın alır. Paranızın hangisine gittiğini bilin.",
              "cols": ["", "Instagram'ın Öne Çıkar düğmesi", "Aylık tanıtım paketimiz"],
@@ -235,57 +254,77 @@ PAGES = {
                  "Kendi sitelerimizden ve araçlarımızdan oluşan, ayda 180'den fazla ülkeden 15.000'i aşkın ziyaretçisi olan bir ağ işletiyoruz (Kasım 2026 ölçümü). Tanıttığımız herkes bu ağı paylaşır. Ziyaretçiye bir öneri gösterebildiğimiz noktalarda ona bir profil öneririz. Ziyaretçi profile bakar ve karar verir; kimsenin yerine yazılım hareket etmez.",
              ]},
             {"kind": "audience"},
+            {"kind": "list", "title": ("Kartı çıkarmadan önce ", "üç küçük hazırlık."),
+             "items": [
+                 ("Bugünkü rakamı yazın", "Takipçi sayınızı ve yukarıda anlattığımız ortalamayı bir yere not edin. Ay bitince neyin değiştiğini hafızanız değil, bu not söyler."),
+                 ("Kullanıcı adı değişecekse şimdi değişsin", "Paket, ödeme sayfasında yazdığınız ada bağlanır. Ay ortasında değiştirirseniz bize haber verin; yoksa ziyaretçiyi artık kimsenin olmadığı bir adrese göndeririz."),
+                 ("Telefonunuz yanınızda olsun", "Bankanız ödeme için çoğunlukla telefonunuza bir onay gönderir. Kartın internet alışverişine ve yurt dışı işlemlere açık olması gerekir; kapalıysa bankanızın uygulamasından açabilirsiniz."),
+             ]},
             {"kind": "callout", "title": "Instagram büyütme işine para harcamadan mı başlamak istiyorsunuz?",
              "text": "Rehberimizden başlayın. Biyografiyi, ziyaretçinin ilk baktığı dokuz gönderiyi, Reels'i ve aranınca bulunmayı bu sırayla anlatır. Para değil zaman ister; aynı emek, sonradan bir paket eklediğinizde yeniden işinize yarar.",
              "to": "g_followers", "to_label": "Okuyun: Instagram'da adım adım büyümek"},
         ],
         "faqs": [
-            ("Sizde etkileşim satın almak ne kadar?", "Üç sabit fiyat var: ayda {p_starter}, {p_rising} ya da {p_pro}. Üstüne bir şey eklenmez; başka birine ödenecek reklam bütçesi de yoktur."),
-            ("Instagram'da takipçi kazandıran hesaplar işe yarar mı?", "Çoğu “takip et, takip edelim” düzeniyle çalışır: karşı taraf sizi paylaştıklarınız için değil, karşılığını almak için takip eder; sonra susar ya da çıkar. Biz böyle bir takas kurmayız, sizden kimseyi takip etmenizi istemeyiz."),
+            ("Fiyatlar dolar, kartım TL. Ne ödeyeceğim, taksit var mı?", "Üç sabit fiyat var: ayda {p_starter}, {p_rising} ya da {p_pro}. Bankanız bunu ödeme günündeki kendi kuruyla liraya çevirir; bu yüzden karttan çekilen tutar her ay biraz oynayabilir. Bizde taksit yoktur, paket zaten ay ay ödenir. Üstüne bir şey eklemeyiz; başka birine ödenecek reklam bütçesi de yoktur."),
+            ("Gelenler bir süre sonra takibi bırakır mı?", "Bir kısmı bırakır; o düğme satıcıda değil, takipçinin telefonundadır. “Düşmeyen takipçi satın al” ilanındaki sözü bu yüzden kimse tutamaz. Panelinizde bizden gelen yeni takipçiler ile hesabınızın güncel sayısı ayrı ayrı yazar; başlarken not ettiğiniz sayıyla yan yana koyunca kaçının kaldığını kabaca görürsünüz."),
+            ("Instagram'da takipçi kazandıran hesaplar işe yarar mı?", "Çoğu “takip et, takip edelim” düzeniyle çalışır: karşı taraf sizi paylaştıklarınız için değil, karşılığını almak için takip eder; sonra susar ya da çıkar. Instagram takipçi artırma uygulamalarının çoğu da aynı takası sizin adınıza yapar, bunun için hesabınızla giriş yapmanızı ister. Biz böyle bir takas kurmayız, sizden kimseyi takip etmenizi istemeyiz."),
+            ("“Organik takipçi satın al” kendi içinde çelişmiyor mu?", "Kelimenin dar anlamıyla evet: organik, para verilmeden gelen demektir; burada tanıtımın parasını siz verirsiniz. Satılmayan tek şey karardır: kişi profilinize bakar, takip eder ya da etmez. Bir satıcı “organik” derken bunu kastetmiyorsa kelime süstür. Hiç para vermeden [Instagram'da takipçi arttırma](g_followers) yolunu ise rehberimizde yazdık."),
             ("Gönderiyi ya da ülkeyi seçebilir miyim?", "Hayır. Beğeni ve yorumu son gönderiniz için rica ederiz, ziyaretçilerimiz de nerede yaşıyorsa orada yaşar. Umduğunuz bir şehir ya da ülke varsa söyleyin: oradan başlarız, sözünü vermeyiz."),
+            ("“Instagram beğeni ve yorum satın al” yazdım, takipçi istemiyorum. Olur mu?", "Bizde olmaz; üçü aynı ziyaretten çıkar, biri ötekinden ayrılmaz. Takipçi sayınız size yetiyorsa paket almayın. Tek bir gönderiye bakılsın istiyorsanız yukarıdaki tabloda anlattığımız Öne Çıkar düğmesi o işe daha uygundur."),
             ("Hesabım için güvenli mi?", "Hesabınıza hiç giriş yapmayız, ona otomatik hiçbir şey dokunmaz. İnsanlar herkese açık bir profile gelir ve takip eder. Paket sürerken hesabın herkese açık kalması gerekir; kişisel ya da işletme hesabı olması fark etmez."),
-            ("Apple Pay ya da Google Pay ile ödeyebilir miyim?", "Evet. Ödemeyi Stripe alır: kart, Apple Pay ya da Google Pay. Önce burada Google ile ya da e-postanızla hesabınızı açarsınız; Instagram kullanıcı adınızı ödeme sayfasında yazarsınız."),
+            ("İki hesabım var, bir Instagram takipçi paketi ikisine yeter mi?", "Yetmez; bir paket tek bir kullanıcı adı içindir. İkinci hesap için panelinizden ikinci bir paket eklersiniz. İkisi aynı yerde durur; birini bırakıp ötekini sürdürebilirsiniz."),
+            ("Ödeme nasıl oluyor, Apple Pay ya da Google Pay geçer mi?", "Önce burada Google ile ya da e-postanızla hesabınızı açarsınız, sonra Stripe'ın sayfasında ödersiniz; Instagram kullanıcı adınızı da orada yazarsınız. Kartınız telefonunuzda Apple Pay ya da Google Pay'e ekliyse onunla da olur, değilse kart bilgilerini elle girersiniz."),
         ],
         "related": ["marketing", "g_followers", "influencer"],
     },
     # ------------------------------------------------------------------------------------------------
-    # The one TikTok page, for somebody who types "tiktok takipçi arttırma": what happens after the payment, what a
-    # month brings, how it differs from TikTok's own Tanıt button, and who should keep the money. The product is
-    # the one on the Instagram page, the text is not: NoTemplatedPages measures what the two have in common.
-    # Likes, comments and views are sections with their own anchors; there is no page per metric.
+    # The one TikTok page, for somebody who types "tiktok takipçi satın al": what happens after the payment, what the
+    # first invoice holds, how to see whether the newcomers watch, how a package differs from TikTok's own Tanıt button,
+    # and who should keep the money. The product is the one on the Instagram page, the text is not: NoTemplatedPages
+    # measures what the two have in common. Likes, comments and views are sections with their own anchors; there is no
+    # page per metric.
     "tiktok": {
         "offer": "packages",
-        "title": "TikTok'ta Takipçi Arttırma: Bir Ay Ne Getirir, Ne Tutar",
-        "description": "TikTok'ta takipçi arttırma, gerçek kişilerle: profilinizi bir ay kendi ağımızda gösterir, takip, beğeni ve yorum rica ederiz. Ayda {p_starter}.",
+        "title": "TikTok Takipçi Satın Al: Aylık Tanıtım, Kararı İzleyen Verir",
+        "description": "TikTok takipçi satın al, beğeni ve yorum da yanında gelsin: sizi bir ay boyunca ağımızdaki insanlarla tanıştırırız. Paketler ayda {p_starter} ile başlar.",
         "eyebrow": "TikTok tanıtım",
-        "h1": ("TikTok'ta takipçi arttırma: ", "bir ay boyunca yeni insanlarla tanışın."),
-        "lede": "TikTok'ta takipçi arttırma işi, hesabınızı ilk kez açacak insanları bulmakla başlar; bir kısmı kalır, bir kısmı gider. "
-                "Biz o insanları buluruz: profilinizi bir ay boyunca kendi ağımızın ziyaretçilerine gösterir, sizi takip etmelerini, son "
-                "videonuza beğeni ve yorum bırakmalarını rica ederiz. Evet ya da hayır demek onlara kalır.",
+        "h1": ("TikTok takipçi satın al: ", "bir ay boyunca yeni insanlarla tanışın."),
+        "lede": "“TikTok takipçi satın al” bizde şu demek: profilinizi bir ay boyunca kendi ağımızın ziyaretçilerine gösterir, sizi takip "
+                "etmelerini, son videonuza beğeni ve yorum bırakmalarını rica ederiz. Evet diyen takipçiniz olur, hayır diyen de çıkar. "
+                "İnsanı yazılımdan ayıran da budur: yazılım hiç hayır demez.",
         "points": ["Tek aylık fiyat; beğeni ve yorum içinde", "Yalnızca kullanıcı adı yeter, TikTok şifrenizi istemeyiz",
                    "İptal dilediğiniz gün; ödediğiniz ay sonuna kadar sürer"],
         "blocks": [
-            {"kind": "list", "title": ("Ödemeden sonra ", "ilk günler."),
+            {"kind": "list", "title": ("TikTok'ta takipçi arttırma: ", "ödediniz, sırada ne var?"),
              "lead": "Tanışma görüşmesi yok, doldurulacak brif yok.",
              "items": [
-                 ("Bir kullanıcı adı verirsiniz", "Hesap hakkında başka bir şey sormayız. Herkese açık olması gerekir; kilitli bir profil kimseye gösterilemez."),
+                 ("Kullanıcı adınız zaten bizde", "Onu ödeme sayfasında yazdınız; hesap hakkında başka bir şey sormayız. Hesabın herkese açık olması gerekir, kilitli bir profil kimseye gösterilemez."),
                  ("İnsanlar uğramaya başlar", "Azar azar gelir, bütün aya yayılırlar. Paneliniz yeni takipçileri ve profil ziyaretlerini sayar; ilk rakamlar birkaç gün sonra belirir."),
                  ("Siz çekmeye devam edersiniz", "Her ziyaretçiden en yeni videonuzu izlemesini isteriz. Bu akşam paylaştığınız video, yarın gelenlerin karşısına çıkan videodur."),
              ]},
             {"kind": "prose", "id": "package", "title": ("Parasını ödediğiniz şey, ", "bir ay boyunca tanıştırılmaktır."),
              "paras": [
-                 "TikTok'ta takipçi kasma işi iki türlü yapılır. Birincisinde hesap alırsınız: bir yazılım, siz daha sekmeyi kapatmadan sizi bin kez takip eder ve o hesapların hiçbiri bir video açmaz. İkincisinde tanıştırmanın parasını öder, kararı tanıştığınız kişiye bırakırsınız.",
+                 "TikTok'ta takipçi kasma işi iki türlü yapılır. Birincisinde hesap alırsınız: bir yazılım, siz daha sekmeyi kapatmadan sizi bin kez takip eder ve o hesapların hiçbiri bir video açmaz. “Tik tok takipçi satın al” yazınca çıkan tekliflerin çoğu böyledir. İkincisinde tanıştırmanın parasını öder, kararı tanıştığınız kişiye bırakırsınız.",
                  "Biz ikincisini yaparız. TikTok tanıtım paketlerimizde kesin bir sayı değil bir aralık yazması bundandır. Beğeni ve yorumun takipten ayrı satılmaması da: hepsi aynı ziyaretçiden gelir.",
              ]},
             {"kind": "plans"},
-            {"kind": "prose", "id": "comments", "title": ("Yorumlar da ", "videonun parçasıdır."),
-             "paras": [
-                 "TikTok'ta video, insanlar altındaki yorumları okurken dönmeye devam eder. Gerçek bir soru onları bir tur daha tutar. On kez yazılmış “Çok doğru 😂” ise kalabalığın parayla toplandığını söyler.",
-                 "Bizde yorum takipçilerle birlikte, genelde benzer sayılarda gelir ve her birini yazan kişi kendi sözüyle yazar. Videoyu dört kelimeyle yanıtlanabilecek bir soruyla bitirirseniz yazmayı kolaylaştırırsınız.",
+            {"kind": "list", "id": "price", "title": ("TikTok takipçi fiyatları: ", "ilk faturada ne var, ne yok."),
+             "lead": "Fiyatlar yukarıdaki kartlarda, hepsi aylık. Abonelik sözünü duyan haklı olarak küçük yazıyı arar; o da burada.",
+             "items": [
+                 ("Tek satır", "Faturada yalnızca seçtiğiniz paket yazar: {p_starter}, {p_rising} ya da {p_pro}. Kurulum bedeli ya da reklam bütçesi diye ikinci bir satır yoktur; beğeni ve yorum da o tek satırın içindedir."),
+                 ("Süre", "Ay, takvimle değil ödemenizle başlar: ayın 20'sinde ödediyseniz ertesi ayın 20'sine kadar sürer. İlk haftaya bakıp ayı hesaplamak için erkendir."),
+                 ("Ekstredeki ad", "Kart ekstrenizde STERRMARKETING yazar; dolar tutarını bankanız o günkü kuruyla liraya çevirir. Ay sonunda “bu neydi?” diye bankayı aramanıza gerek kalmaz."),
+                 ("İkinci ay", "Yenilenmeden üç gün önce e-posta göndeririz, son gün bir tane daha. İstemiyorsanız panelinizden iptal edersiniz; eski faturalarınız da oradadır."),
              ]},
-            {"kind": "prose", "id": "likes", "title": ("Beğeni de ", "aynı ziyaretçiden gelir."),
+            {"kind": "prose", "id": "comments", "title": ("TikTok yorum satın al: ", "yorumlar da videonun parçasıdır."),
              "paras": [
-                 "Kalmaya karar veren ziyaretçi, onu ikna eden videoyu çoğu zaman beğenir de; bu video sık sık sabitledikleriniz arasından çıkar. Beğeni de takipçilerle birlikte, genelde benzer sayılarda gelir. Kartlarda onun için rakam yoktur, tek bir video için söz de vermeyiz.",
+                 "TikTok'ta en iyi espriyi çoğu zaman videoyu çeken değil, altına yazan yapar; yorumlar da bu yüzden videonun devamı gibi okunur. On kez yazılmış “Çok doğru 😂” ise kalabalığın parayla toplandığını söyler.",
+                 "Bizde yorum tek başına satılmaz; takipçilerle birlikte, genelde benzer sayılarda gelir. Ne yazılacağını biz de önceden bilmeyiz. Yazmayı kolaylaştırmak isterseniz videoda iki şey gösterip seçtirin: ketçap mı, mayonez mi? Bunun yanıtı her dilde tek kelimedir.",
+             ]},
+            {"kind": "prose", "id": "likes", "title": ("TikTok beğeni satın al, ", "kalbe dokunan da insan olsun."),
+             "paras": [
+                 "Beğeni için de kural aynı: ayrıca satılmaz, takiple birlikte gelir, sayısı da genelde benzerdir. TikTok'ta beğenilen video, beğenen kişinin kendi profilindeki kalpli sekmeye kaydolur; kişi, aklında kalanı sonra orada bulur. Yazılımın o sekmeyi açtığı görülmemiştir.",
+                 "Kalmaya karar veren ziyaretçi, onu ikna eden videoyu çoğu zaman beğenir de; bu video sık sık sabitledikleriniz arasından çıkar. Kartlarda beğeni için rakam yoktur, tek bir video için söz de vermeyiz.",
              ]},
             {"kind": "prose", "id": "views", "title": ("İzlenme ve Keşfet: ", "bizden sayı beklemeyin."),
              "paras": [
@@ -299,6 +338,11 @@ PAGES = {
                  ("Tek konu", "Ekmek tarifi için gelip altında halı saha maçı bulan kişi, neyi takip edeceğini bilemez."),
                  ("Birkaç günde bir video", "İkinci hafta gelenler, ilk hafta gelenlerin görmediği bir şey bulmalı."),
              ]},
+            {"kind": "prose", "title": ("Gelenler izliyor mu? ", "Bunu TikTok'un kendi ekranından okuyun."),
+             "paras": [
+                 "Etkileşim veren takipçi, videolarınıza geri dönen takipçidir. TikTok, her videonun istatistiklerinde izlenmelerin nereden geldiğini yazar: Sana Özel akışı, sizi takip edenlerin akışı, profiliniz, arama. Paket başlamadan önce son birkaç videonuzu açın; takipçilerden ve profilinizden gelen payı, toplam izlenmeyle birlikte bir yere yazın.",
+                 "Ay sonunda yeni videolarda aynı iki satıra bakın. Büyümüşlerse gelenler takip etmekle kalmamış, izliyor da demektir. Takipçi artmış, bu satırlar yerinde kalmışsa sayı büyümüş, kitle büyümemiştir. Bizim panelimiz bunu saymaz, yalnızca yeni takipçiyi ve profil ziyaretini sayar. TikTok'un rakamı bizden bağımsızdır; zaten ona bakmalısınız.",
+             ]},
             {"kind": "compare", "id": "promote", "title": ("TikTok tanıtım yapmanın iki yolu: ", "Tanıt düğmesi ve paketimiz."),
              "lead": "Tanıt (Promote) TikTok'un kendi düğmesidir: bir video, bir hedef ve bir bütçe seçersiniz, para bitene kadar video reklam olarak gösterilir. Biz başka bir iş yaparız; ikisi yan yana da yürür.",
              "cols": ["", "TikTok'un Tanıt düğmesi", "Aylık paketimiz"],
@@ -310,14 +354,14 @@ PAGES = {
              ]},
             {"kind": "prose", "id": "where", "title": ("Bu insanlar ", "nereden geliyor?"),
              "paras": [
-                 "Kendi sitelerimizden ve araçlarımızdan. Bir ayda 180'den fazla ülkeden 15.000'den fazla kişi buralara uğruyor (Kasım 2026 ölçümü). Bu, ağın tamamıdır; hiçbir profil hepsini almaz. Bir şey önerebildiğimiz yerde bir profil öneririz, paketiniz sürerken sizinki de onların arasındadır.",
-                 "Ülke sipariş edilemez. İzleyicilerinizin belli bir yerden gelmesini umuyorsanız bunu bize söyleyin: önce orada deneriz, söz vermeyiz.",
+                 "Kendi sitelerimizden ve araçlarımızdan. Bir ayda 180'den fazla ülkeden 15.000'den fazla kişi buralara uğruyor (Kasım 2026 ölçümü). Bu, ağın tamamıdır; hiçbir profil hepsini almaz. Bir şey önerebildiğimiz yerde profil öneririz, paketiniz sürerken sizinki de onların arasındadır.",
+                 "Ülke sipariş edilemez. Ziyaretçilerin çoğu Türkçe konuşmaz; dillerin payı hemen aşağıda yazıyor. İzleyicilerinizin belli bir yerden gelmesini umuyorsanız bunu bize söyleyin: önce orada deneriz, söz vermeyiz.",
              ]},
             {"kind": "audience"},
             {"kind": "list", "title": ("Kimler ", "parasını cebinde tutmalı."),
              "items": [
                  ("Videosu olmayan hesaplar", "Boş profil, ziyaretçiyi dolu profille aynı fiyata geri çevirir. Önce on video koyun."),
-                 ("Belli bir güne belli bir sayı isteyenler", "Takipçiler bir aya yayılarak gelir, hızı onlar belirler. Cumaya rakam yetiştirmek için doğru adres biz değiliz."),
+                 ("Belli bir güne belli bir sayı isteyenler", "Kimin hangi gün uğrayacağı belli olmaz. Cumaya rakam yetiştirmek için doğru adres biz değiliz."),
                  ("Müşterisi tek bir semtte olan dükkânlar", "Ziyaretçilerimiz birçok ülkede yaşıyor. Yan sokaktaki insana haritadaki kayıt ve bir web sitesi daha kolay ulaşır."),
              ],
              "to": "local", "to_label": "Yerel dükkânlar için: web sitesi ve Google Haritalar"},
@@ -326,12 +370,15 @@ PAGES = {
              "to": "influencer", "to_label": "Markalar küçük bir hesapta neye bakar"},
         ],
         "faqs": [
+            ("Takipçi satın aldım diye hesabım kapanır mı?", "O kararı TikTok verir, onun adına söz veremeyiz. Kendi payımıza şunu söyleyebiliriz: hesabınıza girmeyiz, sizin adınıza kimseyi takip etmeyiz, yazılımla takip göndermeyiz. Profilinizi açıp takip düğmesine basan, bunu kendi hesabıyla yapan bir insandır."),
+            ("TikTok takipçi arttırma siteleri neden şifre istiyor?", "Çoğu zaman sizin hesabınızı da işe koşmak için: giriş yaptığınız an hesabınız tanımadığınız kişileri takip etmeye başlar. Takipçi aldığınızı sanırken takipçi olursunuz. Bize ödeme sayfasında yazdığınız kullanıcı adı yeter; bizim adımıza TikTok şifrenizi soran olursa o biz değiliz."),
+            ("“TikTok beğeni ve takipçi satın al” paketlerinde iki rakam yazar, sizde neden tek?", "İki rakam çoğu zaman iki ayrı yazılım demektir: biri takip eder, öteki beğenir, ikisi de izlemez. Bizde ikisi tek bir ziyarette istenir. Takip için bir aralık verebiliyoruz, çünkü onu sayıyoruz. Beğeni genelde benzer sayılarda gelir ama onu saymıyoruz; saymadığımız şeye rakam yazmayız."),
             ("Para ödemeden TikTok'ta takipçi arttırma olur mu?", "Olur. Tek konuda haftada birkaç kez paylaşın; ilk iki saniye videonun neyle ilgili olduğunu göstersin. Yorumlara yanıt verin, izleyicilerinizin zaten baktığı hesaplarla Düet yapın. Bizim sattığımız, bunları yapan bir hesaba fazladan ziyaretçidir."),
             ("TikTok'ta nasıl 1000 takipçi olunur?", "Belli bir sayıya söz veren paketimiz yok. Starter tipik bir ayda {r_starter} yeni takipçi getirir; düzenli paylaşan bir hesap için 1.000 çoğunlukla ilk ayın içindedir. Kimin canlı yayın açabileceğine ise takipçi sayısına ve yaşa bakarak TikTok karar verir."),
-            ("TikTok hesap satın alma daha kolay bir yol mu?", "Kolay görünür. Ama o hesabın takipçileri başkasının videoları için gelmiştir; karşılarına sizinkiler çıkınca kalmaları için bir neden yoktur. Biz hesap alıp satmayız, var olan hesabınıza insan getiririz."),
-            ("Gelen takipçiler kalır mı?", "Bunlar insan; her hesapta olduğu gibi bir kısmı bir gün takibi bırakır. Onları tutan şey bir sonraki videodur."),
-            ("Bir ay sonra bırakırsam ne olur?", "Ödediğiniz ay sonuna kadar sürer, başka ücret alınmaz. Ay, aralığının altında bittiyse eksik takipçiler ek ücret alınmadan yine gelir."),
-            ("Apple Pay ya da Google Pay ile ödeyebilir miyim?", "Evet. Ödemeyi Stripe alır: kart, Apple Pay ya da Google Pay. Önce burada Google ile ya da e-postanızla hesabınızı açarsınız; TikTok kullanıcı adınızı ödeme sayfasında yazarsınız."),
+            ("TikTok hesap satın alma daha kolay bir yol mu?", "İlk gün öyle görünür. Ama hesabı kedi videolarıyla büyüten kişi gider, takipçiler kedi beklemeye devam eder; siz araba anlatınca birer birer çıkarlar. Biz hesap alıp satmayız, var olan hesabınıza insan getiririz."),
+            ("Gelen takipçiler kalır mı?", "Bunlar insan: kimi kalır, kimi bir gün takibi bırakır. Onları tutan şey bir sonraki videodur."),
+            ("Bir ay sonra bırakırsam ne olur?", "Bir daha ücret alınmaz, başlamış ay da yarıda kesilmez. Ay, aralığının altında bittiyse eksik takipçiler ek ücret alınmadan yine gelir."),
+            ("Kart numarasını elle yazmadan ödeyebilir miyim?", "Kartınız telefonunuzda Apple Pay ya da Google Pay'e ekliyse evet; değilse bir kez elle yazarsınız. Ödemeyi Stripe alır; ondan önce sitemizde Google ile ya da e-postanızla hesabınızı açarsınız."),
         ],
         "related": ["influencer", "g_influencer", "about"],
     },
